@@ -1,0 +1,29 @@
+@inject GalleryImages Images
+
+<article class="story-card @(Lead ? "lead" : "")">
+    <a href="community/stories/@Story.Id" class="story-link">
+        <div class="story-media">
+            @if (Story.CoverPhotoId is { } cover)
+            {
+                <img src="@(Lead ? Images.Large(cover) : Images.Thumb(cover))" alt="" loading="lazy" decoding="async" />
+            }
+            else
+            {
+                <MountainScene Class="" Seed="@Seed" Road="@(Story.Kind == "RideStory")" Lines="@(Story.Kind != "RideStory")" />
+            }
+        </div>
+        <div class="story-text">
+            <p class="kicker">@StoryKinds.Label(Story.Kind)</p>
+            <h3>@Story.Title</h3>
+            <p class="story-summary">@Story.Summary</p>
+            <p class="story-meta">@Story.AuthorName · @Story.PublishedAt.LocalDateTime.ToString("d MMM yyyy") · @Story.ReadMinutes min read</p>
+        </div>
+    </a>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public StorySummary Story { get; set; } = default!;
+    [Parameter] public bool Lead { get; set; }
+
+    private int Seed => Math.Abs(Story.Id.GetHashCode());
+}

@@ -1,0 +1,106 @@
+@page "/community"
+@inject ICommunityApi Community
+
+<PageTitle>Community · BBG MOTORRAD</PageTitle>
+
+<section class="hero compact" aria-labelledby="community-title">
+    <Photo Slot="community" Class="hero-media photo-fill" Seed="4" Road="true" Priority="true" />
+    <div class="hero-content">
+        <p class="eyebrow">The brotherhood</p>
+        <h1 id="community-title"><span class="hero-line"><span>One road.</span></span><span class="hero-line"><span style="--d:.1s"><em>One brotherhood.</em></span></span></h1>
+        <p class="lede fade-in">We ride for the road and for each other. Stories from the saddle, the habits that bring everyone home, and the headspace that keeps us riding.</p>
+    </div>
+</section>
+
+<div class="container">
+    <section class="values" aria-label="What we stand for">
+        <div class="pillar" data-reveal>
+            <Icon Name="users" Size="28" />
+            <h2 class="h3">Brotherhood</h2>
+            <p>Nobody rides alone and nobody is left behind. The sweep rider waits, every time.</p>
+        </div>
+        <div class="pillar" data-reveal style="--d:.08s">
+            <Icon Name="shield" Size="28" />
+            <h2 class="h3">Road safety</h2>
+            <p>Full gear, sober riders, a briefing before every start. Live tracking and SOS on every ride.</p>
+        </div>
+        <div class="pillar" data-reveal style="--d:.16s">
+            <Icon Name="heart" Size="28" />
+            <h2 class="h3">Mind &amp; wellness</h2>
+            <p>The road clears the head. We talk about the hard days too, and we check in on each other.</p>
+        </div>
+    </section>
+
+    <header class="section-head">
+        <div>
+            <p class="eyebrow">Stories</p>
+            <h2>From the saddle</h2>
+        </div>
+        <AuthorizeView Roles="admin">
+            <a class="btn" href="admin/stories/new"><Icon Name="edit" Size="18" StrokeWidth="2" /> Write a story</a>
+        </AuthorizeView>
+    </header>
+
+    <div class="filters" role="group" aria-label="Show stories about">
+        <button type="button" class="filter @(_kind is null ? "on" : "")" aria-pressed="@(_kind is null ? "true" : "false")" @onclick="() => Filter(null)">All</button>
+        @foreach (var (key, label) in StoryKinds.All)
+        {
+            <button type="button" class="filter @(_kind == key ? "on" : "")" aria-pressed="@(_kind == key ? "true" : "false")" @onclick="() => Filter(key)">@label</button>
+        }
+    </div>
+
+    <ErrorAlert Message="@_error" />
+
+    @if (_stories is null && _error is null)
+    {
+        <div class="story-grid" style="margin-top:28px">
+            @for (var i = 0; i < 3; i++) { <div class="skeleton" style="height:360px"></div> }
+        </div>
+    }
+    else if (_stories is { Count: 0 })
+    {
+        <div class="card empty" style="margin-top:28px">
+            <h3>@(_kind is null ? "The first stories are being written" : "Nothing here yet")</h3>
+            <p>@(_kind is null ? "Ride reports, safety notes and words on keeping your head right. The captains are on it." : "No stories of this kind yet. Try another.")</p>
+        </div>
+    }
+    else if (_stories is not null)
+    {
+        <div class="story-grid" style="margin-top:28px">
+            @for (var i = 0; i < _stories.Count; i++)
+            {
+                <div data-reveal class="@(i == 0 ? "lead-cell" : "")"><StoryCard Story="_stories[i]" Lead="@(i == 0)" /></div>
+            }
+        </div>
+    }
+
+    <section class="cta-band" data-reveal>
+        <div>
+            <p class="eyebrow">The wall</p>
+            <h2>Seen from the saddle</h2>
+            <p class="muted">Passes, rivers and roadside chai. Photos from every ride, shot by the riders.</p>
+        </div>
+        <a class="btn primary" href="gallery">Open the gallery <Icon Name="arrow" Size="18" StrokeWidth="2" /></a>
+    </section>
+</div>
+
+@code {
+    private List<StorySummary>? _stories;
+    private string? _error;
+    private string? _kind;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task Filter(string? kind)
+    {
+        _kind = kind;
+        _stories = null;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await Community.ListStoriesAsync(_kind);
+        (_stories, _error) = (result.Value, result.Error);
+    }
+}

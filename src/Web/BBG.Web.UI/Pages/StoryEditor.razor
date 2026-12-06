@@ -1,0 +1,98 @@
+@page "/admin/stories/new"
+@page "/admin/stories/{StoryId:guid}/edit"
+@attribute [Authorize(Roles = "admin")]
+@inject ICommunityApi Community
+@inject GalleryImages Images
+@inject NavigationManager Nav
+
+<PageTitle>@(StoryId is null ? "Write a story" : "Edit story") · BBG MOTORRAD</PageTitle>
+
+<div class="container narrow-page">
+    <p class="eyebrow">Captains</p>
+    <h1>@(StoryId is null ? "Write a story" : "Edit story")</h1>
+
+    <ErrorAlert Message="@_error" />
+
+    <div class="card raised" style="margin-top:24px">
+        <p class="label" style="margin:0 0 10px">What is it about?</p>
+        <div class="segmented" role="radiogroup" aria-label="Kind of story">
+            @foreach (var (key, label) in StoryKinds.All)
+            {
+                <button type="button" role="radio" aria-checked="@(_form.Kind == key ? "true" : "false")" class="@(_form.Kind == key ? "on" : "")" @onclick="() => _form.Kind = key">@label</button>
+            }
+        </div>
+
+        <label style="margin-top:22px">Title
+            <input maxlength="120" @bind="_form.Title" placeholder="Five days in West Sikkim" />
+        </label>
+        <label>Summary <span class="muted">(optional: the first lines are used otherwise)</span>
+            <textarea maxlength="300" rows="2" @bind="_form.Summary"></textarea>
+        </label>
+        <label>Story <span class="muted">(leave a blank line between paragraphs)</span>
+            <textarea maxlength="12000" rows="16" @bind="_form.Body"></textarea>
+        </label>
+
+        <p class="label" style="margin:8px 0 10px">Cover photo</p>
+        @if (_photos is { Count: > 0 })
+        {
+            <div class="cover-picker" role="radiogroup" aria-label="Cover photo">
+                <button type="button" role="radio" aria-checked="@(_form.CoverPhotoId is null ? "true" : "false")" class="cover-option none @(_form.CoverPhotoId is null ? "on" : "")"
+                        @onclick="() => _form.CoverPhotoId = null">Club artwork</button>
+                @foreach (var p in _photos)
+                {
+                    <button type="button" role="radio" aria-checked="@(_form.CoverPhotoId == p.Id ? "true" : "false")" aria-label="@p.Caption"
+                            class="cover-option @(_form.CoverPhotoId == p.Id ? "on" : "")" @onclick="() => _form.CoverPhotoId = p.Id">
+                        <img src="@Images.Thumb(p.Id)" alt="" loading="lazy" />
+                    </button>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="muted small">Stories use the club artwork until there are photos in the <a href="gallery">gallery</a>.</p>
+        }
+
+        <div class="row" style="margin-top:28px">
+            <button type="button" class="btn primary" disabled="@_busy" @onclick="Save">@(_busy ? "Saving…" : StoryId is null ? "Publish story" : "Save changes")</button>
+            <a class="btn" href="@(StoryId is null ? "community" : $"community/stories/{StoryId}")">Cancel</a>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid? StoryId { get; set; }
+
+    private StoryForm _form = new();
+    private List<GalleryPhoto>? _photos;
+    private string? _error;
+    private bool _busy;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _photos = (await Community.ListPhotosAsync(take: 36)).Value;
+        if (StoryId is { } id)
+        {
+            var story = await Community.GetStoryAsync(id);
+            _error = story.Error;
+            if (story.Value is { } s) _form = StoryForm.From(s);
+        }
+    }
+
+    private async Task Save()
+    {
+        _busy = true;
+        if (StoryId is { } id)
+        {
+            var result = await Community.EditStoryAsync(id, _form);
+            _error = result.Error;
+            if (result.IsSuccess) Nav.NavigateTo($"community/stories/{id}");
+        }
+        else
+        {
+            var result = await Community.PublishStoryAsync(_form);
+            _error = result.Error;
+            if (result.IsSuccess) Nav.NavigateTo($"community/stories/{result.Value}");
+        }
+        _busy = false;
+    }
+}

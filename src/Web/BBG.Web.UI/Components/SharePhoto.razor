@@ -1,0 +1,109 @@
+@implements IAsyncDisposable
+@inject ICommunityApi Community
+@inject IJSRuntime JS
+
+@* Share a photo: the browser prepares it (resized, metadata removed), the rider adds a caption, and it goes to the
+   gallery (captains) or to the captains' review queue (riders). *@
+<section class="card share-photo" id="@Id" aria-labelledby="@($"{Id}-title")">
+    <header class="row" style="justify-content:space-between">
+        <h2 id="@($"{Id}-title")" class="h3" style="margin:0">Share a photo</h2>
+        <button type="button" class="icon-button" aria-label="Close" @onclick="OnClose"><Icon Name="close" Size="20" /></button>
+    </header>
+
+    <div class="share-body">
+        <label class="drop @(_photo is null ? "" : "has-photo")">
+            @if (_photo is { } p)
+            {
+                <img src="@p.PreviewUrl" alt="Your photo" />
+                <span class="drop-hint">Choose another</span>
+            }
+            else
+            {
+                <Icon Name="upload" Size="32" />
+                <strong>@(_preparing ? "Preparing…" : "Choose a photo")</strong>
+                <span class="muted small">JPEG, PNG, WebP or HEIC. We resize it and strip location data before it leaves your device.</span>
+            }
+            <input type="file" accept="image/*" class="sr-only" @ref="_input" @onchange="Prepare" disabled="@_preparing" />
+        </label>
+
+        <div class="share-fields">
+            <label>Caption
+                <input maxlength="200" @bind="_caption" @bind:event="oninput" placeholder="Dawn at Zuluk, nine hairpins in" />
+            </label>
+            <label>Place <span class="muted">(optional)</span>
+                <input maxlength="80" @bind="_place" placeholder="Old Silk Route, Sikkim" />
+            </label>
+            <AuthorizeView Roles="admin">
+                <Authorized><p class="muted small">As a captain, your photo goes straight into the gallery.</p></Authorized>
+                <NotAuthorized><p class="muted small">A captain looks at every photo before it goes public.</p></NotAuthorized>
+            </AuthorizeView>
+            <ErrorAlert Message="@_error" />
+            <button type="button" class="btn primary block" disabled="@(_photo is null || string.IsNullOrWhiteSpace(_caption) || _busy)" @onclick="Share">
+                @(_busy ? "Sharing…" : "Share photo")
+            </button>
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public string Id { get; set; } = "share-photo";
+    [Parameter] public EventCallback<GalleryPhoto> OnShared { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private ElementReference _input;
+    private IJSObjectReference? _module;
+    private PreparedPhoto? _photo;
+    private string _caption = string.Empty;
+    private string? _place;
+    private string? _error;
+    private bool _preparing;
+    private bool _busy;
+
+    private async Task Prepare()
+    {
+        _preparing = true;
+        _error = null;
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/BBG.Web.UI/js/photo-prep.js");
+            var prepared = await _module.InvokeAsync<PreparedPhoto?>("prepare", _input);
+            if (prepared is not null)
+            {
+                if (_photo is not null) await _module.InvokeVoidAsync("discard", _photo.Key);
+                _photo = prepared;
+            }
+        }
+        catch (JSException e)
+        {
+            _error = e.Message.Split('\n')[0];
+        }
+        _preparing = false;
+    }
+
+    private async Task Share()
+    {
+        if (_photo is null) return;
+        _busy = true;
+        var result = await Community.SharePhotoAsync(_photo, _caption.Trim(), _place);
+        _busy = false;
+        _error = result.Error;
+        if (result.Value is { } shared)
+        {
+            _photo = null;
+            _caption = string.Empty;
+            _place = null;
+            await OnShared.InvokeAsync(shared);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null) return;
+        try
+        {
+            if (_photo is not null) await _module.InvokeVoidAsync("discard", _photo.Key);
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+}

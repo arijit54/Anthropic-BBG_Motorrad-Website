@@ -1,0 +1,76 @@
+@page "/community/stories/{StoryId:guid}"
+@inject ICommunityApi Community
+@inject GalleryImages Images
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>@(_story?.Title ?? "Story") · BBG MOTORRAD</PageTitle>
+
+@if (_story is null)
+{
+    <div class="container narrow-page">
+        <ErrorAlert Message="@_error" />
+        @if (_error is null) { <div class="skeleton" style="height:420px"></div> }
+    </div>
+}
+else
+{
+    <article class="story">
+        <header class="hero compact story-hero">
+            @if (_story.CoverPhotoId is { } cover)
+            {
+                <img class="hero-media photo-fill" src="@Images.Large(cover)" alt="" fetchpriority="high" />
+            }
+            else
+            {
+                <div class="hero-media photo-fill"><MountainScene Class="" Seed="@Math.Abs(_story.Id.GetHashCode())" Road="true" /></div>
+            }
+            <div class="hero-content">
+                <p class="eyebrow"><a href="community">Community</a> · @StoryKinds.Label(_story.Kind)</p>
+                <h1>@_story.Title</h1>
+                <p class="story-meta">@_story.AuthorName · @_story.PublishedAt.LocalDateTime.ToString("d MMMM yyyy") · @_story.ReadMinutes min read</p>
+            </div>
+        </header>
+
+        <div class="container narrow-page story-body">
+            @if (!string.IsNullOrWhiteSpace(_story.Summary))
+            {
+                <p class="lede">@_story.Summary</p>
+            }
+            @foreach (var paragraph in _story.Paragraphs)
+            {
+                <p>@foreach (var (line, i) in paragraph.Split('\n').Select((l, i) => (l, i))) { @if (i > 0) { <br /> } @line }</p>
+            }
+
+            <AuthorizeView Roles="admin">
+                <div class="row admin-row">
+                    <a class="btn" href="admin/stories/@StoryId/edit"><Icon Name="edit" Size="18" StrokeWidth="2" /> Edit story</a>
+                    <button type="button" class="btn danger" @onclick="Delete">Delete</button>
+                </div>
+            </AuthorizeView>
+
+            <a class="text-link" href="community" style="margin-top:40px;display:inline-flex">← All stories</a>
+        </div>
+    </article>
+}
+
+@code {
+    [Parameter] public Guid StoryId { get; set; }
+
+    private Story? _story;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var result = await Community.GetStoryAsync(StoryId);
+        (_story, _error) = (result.Value, result.Error);
+    }
+
+    private async Task Delete()
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", "Delete this story? This can't be undone.")) return;
+        var result = await Community.DeleteStoryAsync(StoryId);
+        _error = result.Error;
+        if (result.IsSuccess) Nav.NavigateTo("community");
+    }
+}

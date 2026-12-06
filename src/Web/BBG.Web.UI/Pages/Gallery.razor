@@ -1,0 +1,310 @@
+@page "/gallery"
+@implements IAsyncDisposable
+@inject ICommunityApi Community
+@inject GalleryImages Images
+@inject IJSRuntime JS
+
+<PageTitle>Gallery · BBG MOTORRAD</PageTitle>
+
+<section class="hero compact" aria-labelledby="gallery-title">
+    <Photo Slot="gallery" Class="hero-media photo-fill" Seed="3" Priority="true" />
+    <div class="hero-content">
+        <p class="eyebrow">Gallery</p>
+        <h1 id="gallery-title"><span class="hero-line"><span>The road,</span></span><span class="hero-line"><span style="--d:.1s"><em>framed.</em></span></span></h1>
+        <p class="lede fade-in">Mountain passes, monsoon mornings and the faces that ride them. Shot by the brotherhood.</p>
+    </div>
+</section>
+
+<div class="container">
+    <div class="gallery-bar">
+        <AuthorizeView>
+            <Authorized>
+                <button type="button" class="btn primary" @onclick="() => _sharing = !_sharing" aria-expanded="@(_sharing ? "true" : "false")" aria-controls="share-photo">
+                    <Icon Name="camera" Size="18" StrokeWidth="2" /> Share a photo
+                </button>
+                <AuthorizeView Roles="admin" Context="admin">
+                    <button type="button" class="filter @(_reviewing ? "on" : "")" aria-pressed="@(_reviewing ? "true" : "false")" @onclick="ToggleReview">
+                        Review queue<span class="n">@(_pending?.Count ?? 0)</span>
+                    </button>
+                </AuthorizeView>
+            </Authorized>
+            <NotAuthorized>
+                <p class="muted small" style="margin:0"><a href="login?returnUrl=gallery">Sign in</a> to share your photos from the road.</p>
+            </NotAuthorized>
+        </AuthorizeView>
+    </div>
+
+    @if (_sharing)
+    {
+        <SharePhoto Id="share-photo" OnShared="Shared" OnClose="() => _sharing = false" />
+    }
+
+    @if (_mine is { Count: > 0 } && _mine.Any(p => !p.IsPublished))
+    {
+        <section class="card review" aria-labelledby="mine-title">
+            <h2 id="mine-title" class="h3">Waiting for a captain</h2>
+            <p class="muted small">Your photos appear in the gallery once a captain has looked at them.</p>
+            <div class="review-grid">
+                @foreach (var p in _mine.Where(p => !p.IsPublished))
+                {
+                    <figure class="review-item">
+                        <img src="@Images.Thumb(p.Id)" alt="@p.Caption" loading="lazy" decoding="async" />
+                        <figcaption>@p.Caption</figcaption>
+                        <button type="button" class="link danger small" @onclick="() => Remove(p)">Remove</button>
+                    </figure>
+                }
+            </div>
+        </section>
+    }
+
+    @if (_reviewing && _pending is not null)
+    {
+        <section class="card review" aria-labelledby="review-title">
+            <h2 id="review-title" class="h3">Review queue</h2>
+            @if (_pending.Count == 0)
+            {
+                <p class="muted">Nothing waiting. Riders' photos show up here before they go public.</p>
+            }
+            else
+            {
+                <div class="review-grid">
+                    @foreach (var p in _pending)
+                    {
+                        <figure class="review-item">
+                            <img src="@Images.Thumb(p.Id)" alt="@p.Caption" loading="lazy" decoding="async" />
+                            <figcaption>@p.Caption<span class="muted"> · @p.UploaderName@(p.Place is null ? "" : $" · {p.Place}")</span></figcaption>
+                            <div class="row">
+                                <button type="button" class="btn primary small-btn" @onclick="() => Publish(p)">Publish</button>
+                                <button type="button" class="link danger small" @onclick="() => Remove(p)">Remove</button>
+                            </div>
+                        </figure>
+                    }
+                </div>
+            }
+        </section>
+    }
+
+    <ErrorAlert Message="@_error" />
+
+    @if (_photos is null && _error is null)
+    {
+        <div class="gallery-grid" aria-hidden="true">
+            @for (var i = 0; i < 8; i++) { <div class="tile skeleton @(i % 5 == 0 ? "big" : "")"></div> }
+        </div>
+    }
+    else if (_photos is { Count: 0 })
+    {
+        <div class="gallery-grid placeholder">
+            @for (var i = 0; i < 6; i++)
+            {
+                <div class="tile @(i == 0 ? "big" : i == 3 ? "wide" : "")"><MountainScene Class="tile-art" Seed="@i" Road="@(i % 2 == 0)" /></div>
+            }
+            <div class="gallery-empty card">
+                <h2 class="h3">The first photos are on their way</h2>
+                <p class="muted">Every expedition adds to this wall. Ride with us, and your shots can be here too.</p>
+            </div>
+        </div>
+    }
+    else if (_photos is not null)
+    {
+        <ul class="gallery-grid" role="list">
+            @for (var i = 0; i < _photos.Count; i++)
+            {
+                var index = i;
+                var p = _photos[i];
+                <li class="tile @Shape(p, i)">
+                    <button type="button" class="tile-button" @onclick="() => Open(index)" aria-label="View @p.Caption">
+                        <img src="@Images.Thumb(p.Id)" alt="" loading="@(i < 4 ? "eager" : "lazy")" decoding="async" width="@p.Width" height="@p.Height" />
+                        <span class="tile-caption">
+                            <strong>@p.Caption</strong>
+                            @if (p.Place is not null) { <span><Icon Name="pin" Size="14" /> @p.Place</span> }
+                        </span>
+                    </button>
+                </li>
+            }
+        </ul>
+        @if (_more)
+        {
+            <div style="text-align:center;margin-top:32px">
+                <button type="button" class="btn" disabled="@_loading" @onclick="LoadOlder">@(_loading ? "Loading…" : "Show older photos")</button>
+            </div>
+        }
+    }
+</div>
+
+@if (_open is { } open && _photos is not null)
+{
+    var p = _photos[open];
+    <div class="lightbox" role="dialog" aria-modal="true" aria-label="@p.Caption" tabindex="-1" @ref="_dialog"
+         @onkeydown="OnKey" @onpointerdown="PointerDown" @onpointerup="PointerUp">
+        <button type="button" class="lightbox-close" aria-label="Close" @onclick="Close"><Icon Name="close" Size="26" /></button>
+        <figure class="lightbox-figure">
+            @* The thumbnail is already cached: it shows at once and the large copy paints over it. *@
+            <img class="lightbox-thumb" src="@Images.Thumb(p.Id)" alt="" aria-hidden="true" />
+            <img class="lightbox-image" src="@Images.Large(p.Id)" alt="@p.Caption" decoding="async" @key="p.Id" />
+            <figcaption>
+                <span class="kicker">@(open + 1) / @_photos.Count</span>
+                <strong>@p.Caption</strong>
+                <span class="muted">@(p.Place is null ? "" : $"{p.Place} · ")Shared by @p.UploaderName</span>
+                <AuthorizeView Roles="admin">
+                    <button type="button" class="link danger small" @onclick="() => Remove(p)">Remove from gallery</button>
+                </AuthorizeView>
+            </figcaption>
+        </figure>
+        @if (open > 0)
+        {
+            <button type="button" class="lightbox-nav prev" aria-label="Previous photo" @onclick="() => Step(-1)"><Icon Name="arrow" Size="26" /></button>
+        }
+        @if (open < _photos.Count - 1)
+        {
+            <button type="button" class="lightbox-nav next" aria-label="Next photo" @onclick="() => Step(1)"><Icon Name="arrow" Size="26" /></button>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private List<GalleryPhoto>? _photos;
+    private List<GalleryPhoto>? _pending;
+    private List<GalleryPhoto>? _mine;
+    private string? _error;
+    private bool _more;
+    private bool _loading;
+    private bool _sharing;
+    private bool _reviewing;
+    private int? _open;
+    private ElementReference _dialog;
+    private double _pointerX;
+    private bool _focusDialog;
+
+    private const int Page = 24;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Community.ListPhotosAsync(take: Page);
+        (_photos, _error) = (result.Value, result.Error);
+        _more = _photos?.Count == Page;
+
+        if (AuthState is not null && (await AuthState).User is { Identity.IsAuthenticated: true } user)
+        {
+            _mine = (await Community.ListMyPhotosAsync()).Value;
+            if (user.IsInRole("admin")) _pending = (await Community.ListPendingPhotosAsync()).Value;
+        }
+    }
+
+    /// <summary>An editorial rhythm: the first photo and every seventh after it large; wide shots span two columns.</summary>
+    private static string Shape(GalleryPhoto p, int i) =>
+        i % 7 == 0 ? "big" : p.IsLandscape && i % 3 == 1 ? "wide" : p.IsPortrait ? "tall" : "";
+
+    private async Task LoadOlder()
+    {
+        if (_photos is not { Count: > 0 }) return;
+        _loading = true;
+        var older = await Community.ListPhotosAsync(_photos[^1].PublishedAt, Page);
+        if (older.Value is { } list)
+        {
+            _photos.AddRange(list.Where(o => _photos.All(p => p.Id != o.Id)));
+            _more = list.Count == Page;
+        }
+        _error = older.Error;
+        _loading = false;
+    }
+
+    private async Task ToggleReview()
+    {
+        _reviewing = !_reviewing;
+        if (_reviewing) _pending = (await Community.ListPendingPhotosAsync()).Value ?? [];
+    }
+
+    private async Task Shared(GalleryPhoto photo)
+    {
+        _sharing = false;
+        if (photo.IsPublished) _photos?.Insert(0, photo);
+        else (_mine ??= []).Insert(0, photo);
+        if (!photo.IsPublished && _pending is not null) _pending.Add(photo);
+        await Task.CompletedTask;
+    }
+
+    private async Task Publish(GalleryPhoto photo)
+    {
+        var result = await Community.PublishPhotoAsync(photo.Id);
+        _error = result.Error;
+        if (!result.IsSuccess) return;
+        _pending?.Remove(photo);
+        _photos?.Insert(0, photo with { Status = "Published", PublishedAt = DateTimeOffset.UtcNow });
+    }
+
+    private async Task Remove(GalleryPhoto photo)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Remove \"{photo.Caption}\"? This can't be undone.")) return;
+        var result = await Community.RemovePhotoAsync(photo.Id);
+        _error = result.Error;
+        if (!result.IsSuccess) return;
+        _pending?.RemoveAll(p => p.Id == photo.Id);
+        _mine?.RemoveAll(p => p.Id == photo.Id);
+        if (_photos?.FindIndex(p => p.Id == photo.Id) is >= 0 and var index)
+        {
+            _photos.RemoveAt(index);
+            if (_open is not null) await (_photos.Count == 0 ? Close() : Task.FromResult(_open = Math.Min(index, _photos.Count - 1)));
+        }
+    }
+
+    private async Task Open(int index)
+    {
+        _open = index;
+        _focusDialog = true;
+        await SetScrollLock(true);
+    }
+
+    private async Task Close()
+    {
+        _open = null;
+        await SetScrollLock(false);
+    }
+
+    private void Step(int by)
+    {
+        if (_open is not { } open || _photos is null) return;
+        _open = Math.Clamp(open + by, 0, _photos.Count - 1);
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "Escape": await Close(); break;
+            case "ArrowLeft": Step(-1); break;
+            case "ArrowRight": Step(1); break;
+        }
+    }
+
+    private void PointerDown(PointerEventArgs e) => _pointerX = e.ClientX;
+
+    // A horizontal swipe of more than 60 px turns the page.
+    private void PointerUp(PointerEventArgs e)
+    {
+        var dx = e.ClientX - _pointerX;
+        if (Math.Abs(dx) > 60) Step(dx < 0 ? 1 : -1);
+    }
+
+    private async Task SetScrollLock(bool locked)
+    {
+        try { await JS.InvokeVoidAsync(locked ? "document.documentElement.classList.add" : "document.documentElement.classList.remove", "lightbox-open"); }
+        catch (JSException) { }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusDialog && _open is not null)
+        {
+            _focusDialog = false;
+            await _dialog.FocusAsync();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_open is not null) await SetScrollLock(false);
+    }
+}
