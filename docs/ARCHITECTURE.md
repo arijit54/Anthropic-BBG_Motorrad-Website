@@ -53,7 +53,7 @@ flowchart LR
 | **Members** | Rider profiles, garage (motorcycles) | `/api/members/me`, `/me/motorcycles` | `GET /internal/members/{id}/contact`, `/internal/members/contacts` | – |
 | **Rides** | Rides, **seat capacity**, seat reservations | `GET /api/rides`, `GET /api/rides/{id}`, `POST /api/rides` (admin), `POST /api/rides/{id}/cancel` (admin) | `GET /internal/rides/{id}` | consumes `RideRegistrationSubmitted`, `RideRegistrationCancelled`; publishes `RideRegistrationConfirmed/Rejected`, `RideScheduled`, `RideCancelled` |
 | **Registrations** | A member's request to join a ride and its status | `POST /api/registrations`, `GET /me`, `GET /{id}`, `POST /{id}/cancel` | `GET /internal/registrations/rides/{id}/confirmed-members` | publishes `RideRegistrationSubmitted`, `RideRegistrationCancelled`; consumes `Confirmed`, `Rejected`, `RideCancelled` |
-| **Notifications** | In-app inbox; e-mail delivery | `GET /api/notifications/me`, `POST /{id}/read` | – | consumes `Confirmed`, `Rejected`, `RideScheduled`, `RideCancelled`, `SosRaised`, `SosResolved` |
+| **Notifications** | In-app inbox; e-mail; push (SOS) to the app and website | `GET /api/notifications/me`, `POST /{id}/read`, `PUT /push/devices` | – | consumes `Confirmed`, `Rejected`, `RideScheduled`, `RideCancelled`, `SosRaised`, `SosResolved` |
 | **Tracking** | Live sessions, each rider's latest position, SOS alerts | `GET /api/tracking/rides/{id}`, `POST …/session/start` and `…/end` (leader), `POST …/positions`, `POST …/sos`, `POST /api/tracking/sos/{id}/acknowledge` and `/resolve`; SignalR hub `/api/tracking/hub` | – | publishes `SosRaised`, `SosResolved` (outbox) |
 | **Gateway** | Nothing (no business logic) | Routes `/api/**` only | – | – |
 
@@ -135,7 +135,27 @@ sequenceDiagram
 - **Push is best effort.** The change is committed before it is pushed. A client that reconnects
   calls `JoinRide` (or `GET /api/tracking/rides/{id}`) to catch up.
 
-### In the website and app
+### SOS push alerts
+
+Push is one more `INotificationChannel` in the Notifications service, so the broker rule is unchanged:
+`SosRaised` and `SosResolved` arrive as before, and the push channel is registered first.
+
+- **Opt-in per device.** The website (Web Push, VAPID) and the app (Firebase Cloud Messaging)
+  register at `PUT /api/notifications/push/devices`. Tokens travel only in request bodies. A token
+  registered by someone else moves to them (a shared phone), each member keeps at most 10 devices,
+  and signing out removes the device first.
+- **Only what is worth interrupting for.** A message is pushed only if its handler gives it
+  `PushContent` (SOS today). `SosResolved` reuses the alert's collapse key (`apns-collapse-id`, Android
+  tag, Web Push `Topic`), so "Asha is safe" replaces "Asha needs help" on the phone.
+- **Fast and loud.** The dispatcher works channel by channel across all recipients, so every phone
+  buzzes before e-mail starts. FCM messages are high priority on the app's `sos` channel (heads-up,
+  sound, lock screen), and time-sensitive on iOS. Web Push uses urgency `high`, and the service
+  worker keeps an SOS on screen until it is dismissed.
+- **Self-cleaning.** A device the push service reports as gone (FCM `UNREGISTERED`, Web Push 404/410)
+  is deleted. Other failures are logged; the inbox and e-mail still carry the alert.
+- **No SSRF.** A Web Push "token" is a URL the server POSTs to, so only the browsers' push services
+  (Google, Mozilla, Apple, Microsoft) are accepted.
+
 
 The live page (`/rides/{id}/live`, in `BBG.Web.UI`) is shared by the website and the app. It opens
 from the ride page and from My rides for the ride's leader and confirmed riders.
@@ -269,8 +289,8 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
 - **Observability.** Add OpenTelemetry tracing across the gateway, REST and RabbitMQ hops, plus centralised logs.
 - **Mobile app.** `src/Mobile/BBG.Mobile` hosts the `BBG.Web.UI` pages in a BlazorWebView. It swaps in a
   `SecureStorage`-backed `ITokenStore` and sets the gateway URL at build time. Native features (push
-  notifications, offline ride details) can be added behind interfaces in the app project, as
-  `MauiLocationSource` is for GPS.
+  offline ride details) can be added behind interfaces in the app project, as `MauiLocationSource` (GPS)
+  and `MauiPushRegistrar` (Firebase push) are.
 - **Runtime support.** Everything targets .NET 10 (LTS, supported until November 2028). MAUI versions
   have a shorter support window than the .NET runtime, so plan to move the app to the next MAUI release
   before MAUI 10 support ends.
@@ -283,6 +303,11 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
   and Play Store review of that permission.
 - **Map tiles.** OpenStreetMap's tile servers suit light use only; for a larger club, point `LiveMapOptions`
   at a tile provider or a self-hosted tile server.
-- **SOS reach.** SOS goes to the in-app inbox and e-mail. Push notifications and SMS to an emergency
-  contact are the next channels (each is one `INotificationChannel`). Emergency contacts would live in Members.
+- **SOS reach.** SOS goes out as push (app and website), to the in-app inbox and by e-mail. SMS to an
+  emergency contact is the next channel (one `INotificationChannel`); emergency contacts would live in Members.
+- **Push needs set-up per deployment.** The website needs a VAPID key pair, and the app needs a Firebase
+  project (build settings in the app, a service account in Notifications). Without them, that platform
+  shows "not set up" and everything else still works. iOS push (APNs through Firebase) is not wired yet.
+- **FCM token rotation.** A rotated FCM token is re-registered the next time the app starts with the rider
+  signed in; until then, pushes to the old token fail and the inbox and e-mail still deliver.
 - **Kubernetes manifests / Helm** once the club outgrows a single host.

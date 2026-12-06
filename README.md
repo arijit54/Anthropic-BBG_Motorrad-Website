@@ -100,6 +100,20 @@ Debug builds call the gateway at `http://10.0.2.2:5100/`, which is your machine 
 emulator. For a real phone or a release build, pass the gateway's public HTTPS address:
 `-p:GatewayUrl=https://api.your-domain/`. CI builds the Android app on every push.
 
+### SOS push alerts
+
+Riders turn alerts on per device (Profile → *SOS alerts on this device*, or the prompt on the live map).
+Development needs nothing more: the website uses the development VAPID key in
+`appsettings.Development.json`, and app (FCM) pushes are written to the Notifications log. For a deployment:
+
+1. **Website (Web Push).** Generate a VAPID key pair once, e.g. `npx web-push generate-vapid-keys`.
+   Put it in `WEBPUSH_PUBLIC_KEY` / `WEBPUSH_PRIVATE_KEY` (see `.env.example`). Web Push needs HTTPS.
+2. **App (Firebase).** Create a Firebase project and add an Android app with id `com.bbgmotorrad.app`.
+   Build the app with the four client values from the `google-services.json` it gives you:
+   `-p:FirebaseProjectId=… -p:FirebaseAppId=… -p:FirebaseApiKey=… -p:FirebaseSenderId=…`.
+   For the server, create a service account key with the *Firebase Cloud Messaging API Admin* role and
+   set `FCM_PROJECT_ID` and `FCM_SERVICE_ACCOUNT_JSON`.
+
 ### Tests
 
 ```bash
@@ -118,9 +132,9 @@ dotnet ef migrations add <Name> \
 
 ## Roadmap
 
-- 📱 Publish the app: signing keys, store listings, a public HTTPS gateway; push notifications
+- 📱 Publish the app: signing keys, store listings, a public HTTPS gateway; iOS push (APNs via Firebase)
 - 🖼️ Ride gallery and ride reports (a new service, with its own storage)
-- 🔔 Push and WhatsApp notification channels (new `INotificationChannel` implementations)
+- 🔔 SMS (emergency contact) and WhatsApp notification channels (new `INotificationChannel` implementations)
 - 🔭 OpenTelemetry tracing and central logging
 - 🔐 Asymmetric JWT signing (JWKS); secrets in a vault
 - ☸️ Kubernetes / Helm deployment

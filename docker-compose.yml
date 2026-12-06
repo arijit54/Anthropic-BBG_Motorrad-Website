@@ -177,6 +177,12 @@ services:
       ServiceAuth__ClientId: notifications-service
       ServiceAuth__ClientSecret: ${NOTIFICATIONS_CLIENT_SECRET:?}
       Email__Provider: Log
+      # SOS push alerts. Empty = that platform is off (the inbox and e-mail still work).
+      Push__WebPush__PublicKey: ${WEBPUSH_PUBLIC_KEY:-}
+      Push__WebPush__PrivateKey: ${WEBPUSH_PRIVATE_KEY:-}
+      Push__WebPush__Subject: ${WEBPUSH_SUBJECT:-mailto:rides@bbg-motorrad.example}
+      Push__Fcm__ProjectId: ${FCM_PROJECT_ID:-}
+      Push__Fcm__ServiceAccountJson: ${FCM_SERVICE_ACCOUNT_JSON:-}
     depends_on:
       notifications-db: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
