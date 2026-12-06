@@ -60,6 +60,12 @@ docker compose up --build
 The account whose e-mail matches `ADMIN_EMAIL` becomes a ride captain (admin) when it signs up,
 and can plan and cancel rides.
 
+### Put it online for free
+
+[docs/DEPLOY-FREE.md](docs/DEPLOY-FREE.md) runs the whole system on one free Oracle Cloud VM, with a free
+DuckDNS address and an automatic HTTPS certificate (`deploy/server/`). HTTPS is what browsers need for
+location sharing and SOS alerts.
+
 ### From your IDE (debugging)
 
 Start only the infrastructure in Docker, then run the services with their `Development` launch profiles
@@ -132,7 +138,7 @@ dotnet ef migrations add <Name> \
 
 ## Roadmap
 
-- 📱 Publish the app: signing keys, store listings, a public HTTPS gateway; iOS push (APNs via Firebase)
+- 📱 Publish the app: signing keys, store listings; iOS push (APNs via Firebase)
 - 🖼️ Ride gallery and ride reports (a new service, with its own storage)
 - 🔔 SMS (emergency contact) and WhatsApp notification channels (new `INotificationChannel` implementations)
 - 🔭 OpenTelemetry tracing and central logging
