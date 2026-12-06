@@ -1,0 +1,46 @@
+@page "/login"
+@inject IIdentityApi Identity
+@inject JwtAuthenticationStateProvider Auth
+@inject NavigationManager Nav
+
+<PageTitle>Sign in · BBG Motorrad</PageTitle>
+
+<div class="card narrow">
+    <h1>Sign in</h1>
+    <ErrorAlert Message="@_error" />
+    <EditForm Model="_form" OnSubmit="Submit" FormName="login">
+        <label>E-mail <InputText type="email" @bind-Value="_form.Email" autocomplete="username" /></label>
+        <label>Password <InputText type="password" @bind-Value="_form.Password" autocomplete="current-password" /></label>
+        <button class="btn primary" type="submit" disabled="@_busy">Sign in</button>
+    </EditForm>
+    <p class="muted">New here? <a href="join">Join the club</a>.</p>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    private readonly LoginForm _form = new();
+    private string? _error;
+    private bool _busy;
+
+    private async Task Submit()
+    {
+        _busy = true;
+        var result = await Identity.LoginAsync(_form.Email, _form.Password);
+        _busy = false;
+        if (!result.IsSuccess) { _error = result.Error; return; }
+
+        await Auth.SignInAsync(result.Value!.AccessToken);
+        Nav.NavigateTo(SafeReturnUrl(ReturnUrl));
+    }
+
+    /// <summary>Only allow relative return URLs (prevents open redirects).</summary>
+    internal static string SafeReturnUrl(string? url) =>
+        !string.IsNullOrEmpty(url) && !url.Contains("//") && !url.Contains(':') ? url.TrimStart('/') : "";
+
+    private sealed class LoginForm
+    {
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+}

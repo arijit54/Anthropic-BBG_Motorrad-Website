@@ -1,0 +1,18 @@
+<a class="card ride-card" href="rides/@Ride.Id">
+    <div class="ride-date">
+        <span class="day">@Ride.StartsAt.LocalDateTime.ToString("dd")</span>
+        <span class="month">@Ride.StartsAt.LocalDateTime.ToString("MMM").ToUpperInvariant()</span>
+    </div>
+    <div class="ride-body">
+        <h3>@Ride.Title</h3>
+        <p class="muted">@Ride.MeetingPoint → @Ride.Destination · @Ride.DistanceKm km · @Ride.StartsAt.LocalDateTime.ToString("HH:mm")</p>
+        <p>
+            <span class="badge @Ride.Difficulty.ToLowerInvariant()">@Ride.Difficulty</span>
+            <span class="seats">@(Ride.SeatsAvailable > 0 ? $"{Ride.SeatsAvailable} of {Ride.Capacity} seats left" : "Full")</span>
+        </p>
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public RideSummary Ride { get; set; } = default!;
+}

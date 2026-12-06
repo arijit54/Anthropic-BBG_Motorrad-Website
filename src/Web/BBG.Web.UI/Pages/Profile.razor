@@ -1,0 +1,109 @@
+@page "/profile"
+@attribute [Authorize]
+@inject IMembersApi Members
+
+<PageTitle>My profile · BBG Motorrad</PageTitle>
+
+<h1>My profile</h1>
+
+@if (Reason == "welcome")
+{
+    <div class="alert info">Welcome aboard! Complete your rider profile to start registering for rides.</div>
+}
+else if (Reason == "required" && _profile is null)
+{
+    <div class="alert info">Please complete your rider profile before registering for a ride.</div>
+}
+
+<ErrorAlert Message="@_error" />
+
+@if (_loaded)
+{
+    <section class="card">
+        <h2>@(_profile is null ? "Create profile" : "Details")</h2>
+        <EditForm Model="_form" OnSubmit="SaveProfile" FormName="profile">
+            <label>Full name <InputText @bind-Value="_form.FullName" /></label>
+            <label>Phone <InputText type="tel" @bind-Value="_form.PhoneNumber" /></label>
+            <label>City <InputText @bind-Value="_form.City" /></label>
+            <button class="btn primary" type="submit" disabled="@_busy">Save</button>
+            @if (_saved) { <span class="muted"> Saved.</span> }
+        </EditForm>
+    </section>
+
+    @if (_profile is not null)
+    {
+        <section class="card">
+            <h2>My garage</h2>
+            @if (_profile.Motorcycles.Count == 0)
+            {
+                <p class="muted">No motorcycles yet.</p>
+            }
+            <ul class="garage">
+                @foreach (var bike in _profile.Motorcycles)
+                {
+                    <li>
+                        <strong>@bike.Make @bike.Model</strong> (@bike.Year) @bike.RegistrationNumber
+                        <button class="link danger" @onclick="() => RemoveBike(bike.Id)">Remove</button>
+                    </li>
+                }
+            </ul>
+            <EditForm Model="_bike" OnSubmit="AddBike" FormName="bike" class="inline-form">
+                <InputText placeholder="Make" @bind-Value="_bike.Make" />
+                <InputText placeholder="Model" @bind-Value="_bike.Model" />
+                <InputNumber placeholder="Year" @bind-Value="_bike.Year" />
+                <InputText placeholder="Reg. no. (optional)" @bind-Value="_bike.RegistrationNumber" />
+                <button class="btn" type="submit" disabled="@_busy">Add</button>
+            </EditForm>
+        </section>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? Reason { get; set; }
+
+    private MemberProfile? _profile;
+    private ProfileForm _form = new();
+    private MotorcycleForm _bike = new();
+    private string? _error;
+    private bool _loaded, _busy, _saved;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        var result = await Members.GetMyProfileAsync();
+        _profile = result.Value;
+        _error = result.Status == System.Net.HttpStatusCode.NotFound ? null : result.Error;
+        if (_profile is not null)
+        {
+            _form = new ProfileForm { FullName = _profile.FullName, PhoneNumber = _profile.PhoneNumber, City = _profile.City };
+        }
+        _loaded = true;
+    }
+
+    private async Task SaveProfile()
+    {
+        _busy = true; _saved = false;
+        var result = _profile is null ? await Members.CreateProfileAsync(_form) : await Members.UpdateProfileAsync(_form);
+        _error = result.Error;
+        _saved = result.IsSuccess;
+        if (result.IsSuccess) await Load();
+        _busy = false;
+    }
+
+    private async Task AddBike()
+    {
+        _busy = true;
+        var result = await Members.AddMotorcycleAsync(_bike);
+        _error = result.Error;
+        if (result.IsSuccess) { _bike = new MotorcycleForm(); await Load(); }
+        _busy = false;
+    }
+
+    private async Task RemoveBike(Guid id)
+    {
+        var result = await Members.RemoveMotorcycleAsync(id);
+        _error = result.Error;
+        if (result.IsSuccess) await Load();
+    }
+}

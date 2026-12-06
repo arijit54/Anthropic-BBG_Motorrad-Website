@@ -1,0 +1,102 @@
+@page "/rides/{RideId:guid}"
+@inject IRidesApi Rides
+@inject IRegistrationsApi Registrations
+@inject NavigationManager Nav
+
+<PageTitle>@(_ride?.Title ?? "Ride") · BBG Motorrad</PageTitle>
+
+<ErrorAlert Message="@_error" />
+
+@if (_ride is not null)
+{
+    <article class="card">
+        <h1>@_ride.Title</h1>
+        <p class="muted">@_ride.StartsAt.LocalDateTime.ToString("dddd, d MMMM yyyy 'at' HH:mm")</p>
+        <dl class="facts">
+            <dt>Meeting point</dt><dd>@_ride.MeetingPoint</dd>
+            <dt>Destination</dt><dd>@_ride.Destination</dd>
+            <dt>Distance</dt><dd>@_ride.DistanceKm km</dd>
+            <dt>Difficulty</dt><dd><span class="badge @_ride.Difficulty.ToLowerInvariant()">@_ride.Difficulty</span></dd>
+            <dt>Seats</dt><dd>@_ride.SeatsAvailable of @_ride.Capacity available</dd>
+        </dl>
+        @if (!string.IsNullOrEmpty(_ride.Description))
+        {
+            <p class="description">@_ride.Description</p>
+        }
+
+        @if (_ride.Status == "Cancelled")
+        {
+            <div class="alert error">This ride was cancelled: @_ride.CancellationReason</div>
+        }
+        else
+        {
+            <AuthorizeView>
+                <Authorized>
+                    @if (_registration is not null)
+                    {
+                        <div class="alert info">
+                            Registration <StatusBadge Status="@_registration.Status" />
+                            @if (_registration.Status == "Pending")
+                            {
+                                <span> – we're reserving your seat. You'll get a notification shortly.</span>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <button class="btn primary" disabled="@(_busy || _ride.SeatsAvailable == 0)" @onclick="Register">
+                            @(_ride.SeatsAvailable == 0 ? "Ride is full" : "Register for this ride")
+                        </button>
+                    }
+                    <AuthorizeView Roles="admin" Context="admin">
+                        <details class="admin-tools">
+                            <summary>Captain tools</summary>
+                            <input placeholder="Reason for cancelling" @bind="_cancelReason" />
+                            <button class="btn danger" disabled="@_busy" @onclick="CancelRide">Cancel ride</button>
+                        </details>
+                    </AuthorizeView>
+                </Authorized>
+                <NotAuthorized>
+                    <a class="btn primary" href="login?returnUrl=rides/@RideId">Sign in to register</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        }
+    </article>
+}
+
+@code {
+    [Parameter] public Guid RideId { get; set; }
+
+    private RideDetails? _ride;
+    private Registration? _registration;
+    private string? _error;
+    private string _cancelReason = string.Empty;
+    private bool _busy;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var result = await Rides.GetAsync(RideId);
+        (_ride, _error) = (result.Value, result.Error);
+    }
+
+    private async Task Register()
+    {
+        _busy = true;
+        var result = await Registrations.RegisterAsync(RideId);
+        (_registration, _error) = (result.Value, result.Error);
+        if (result.Status == System.Net.HttpStatusCode.BadRequest && _error?.Contains("profile", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            Nav.NavigateTo("profile?reason=required");
+        }
+        _busy = false;
+    }
+
+    private async Task CancelRide()
+    {
+        _busy = true;
+        var result = await Rides.CancelAsync(RideId, _cancelReason);
+        _error = result.Error;
+        if (result.IsSuccess) await OnParametersSetAsync();
+        _busy = false;
+    }
+}

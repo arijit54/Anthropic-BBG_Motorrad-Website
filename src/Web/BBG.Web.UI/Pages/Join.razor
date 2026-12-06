@@ -1,0 +1,42 @@
+@page "/join"
+@inject IIdentityApi Identity
+@inject JwtAuthenticationStateProvider Auth
+@inject NavigationManager Nav
+
+<PageTitle>Join · BBG Motorrad</PageTitle>
+
+<div class="card narrow">
+    <h1>Join BBG Motorrad</h1>
+    <ErrorAlert Message="@_error" />
+    <EditForm Model="_form" OnSubmit="Submit" FormName="join">
+        <label>Name shown to other riders <InputText @bind-Value="_form.DisplayName" /></label>
+        <label>E-mail <InputText type="email" @bind-Value="_form.Email" autocomplete="username" /></label>
+        <label>Password <InputText type="password" @bind-Value="_form.Password" autocomplete="new-password" /></label>
+        <p class="muted small">At least 10 characters, with a letter and a digit.</p>
+        <button class="btn primary" type="submit" disabled="@_busy">Create account</button>
+    </EditForm>
+</div>
+
+@code {
+    private readonly JoinForm _form = new();
+    private string? _error;
+    private bool _busy;
+
+    private async Task Submit()
+    {
+        _busy = true;
+        var result = await Identity.RegisterAsync(_form.Email, _form.DisplayName, _form.Password);
+        _busy = false;
+        if (!result.IsSuccess) { _error = result.Error; return; }
+
+        await Auth.SignInAsync(result.Value!.AccessToken);
+        Nav.NavigateTo("profile?reason=welcome");
+    }
+
+    private sealed class JoinForm
+    {
+        public string DisplayName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+}

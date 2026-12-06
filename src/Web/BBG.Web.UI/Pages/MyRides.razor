@@ -1,0 +1,55 @@
+@page "/my-rides"
+@attribute [Authorize]
+@inject IRegistrationsApi Registrations
+
+<PageTitle>My rides · BBG Motorrad</PageTitle>
+
+<h1>My rides</h1>
+<ErrorAlert Message="@_error" />
+
+@if (_items is { Count: 0 })
+{
+    <div class="card"><p>You haven't registered for any rides yet. <a href="">Find one!</a></p></div>
+}
+else if (_items is not null)
+{
+    <table class="table">
+        <thead><tr><th>Ride</th><th>Date</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var r in _items)
+            {
+                <tr>
+                    <td><a href="rides/@r.RideId">@r.RideTitle</a></td>
+                    <td>@r.RideStartsAt.LocalDateTime.ToString("d MMM yyyy HH:mm")</td>
+                    <td><StatusBadge Status="@r.Status" /> <span class="muted small">@r.StatusReason</span></td>
+                    <td>
+                        @if (r.Status is "Pending" or "Confirmed" && r.RideStartsAt > DateTimeOffset.UtcNow)
+                        {
+                            <button class="link danger" @onclick="() => Cancel(r.Id)">Withdraw</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Registration>? _items;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        var result = await Registrations.ListMineAsync();
+        (_items, _error) = (result.Value, result.Error);
+    }
+
+    private async Task Cancel(Guid id)
+    {
+        var result = await Registrations.CancelAsync(id);
+        _error = result.Error;
+        if (result.IsSuccess) await Load();
+    }
+}

@@ -1,0 +1,47 @@
+@page "/notifications"
+@attribute [Authorize]
+@inject INotificationsApi NotificationsApi
+
+<PageTitle>Inbox · BBG Motorrad</PageTitle>
+
+<h1>Inbox</h1>
+<ErrorAlert Message="@_error" />
+
+@if (_items is { Count: 0 })
+{
+    <div class="card"><p>Nothing here yet.</p></div>
+}
+else if (_items is not null)
+{
+    <ul class="inbox">
+        @foreach (var n in _items)
+        {
+            <li class="card @(n.IsRead ? "read" : "unread")" @onclick="() => MarkRead(n)">
+                <strong>@n.Title</strong>
+                <span class="muted small">@n.CreatedAt.LocalDateTime.ToString("d MMM HH:mm")</span>
+                <p>@n.Body</p>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private List<NotificationItem>? _items;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await NotificationsApi.ListMineAsync();
+        (_items, _error) = (result.Value, result.Error);
+    }
+
+    private async Task MarkRead(NotificationItem item)
+    {
+        if (item.IsRead || _items is null) return;
+        var result = await NotificationsApi.MarkReadAsync(item.Id);
+        if (result.IsSuccess)
+        {
+            _items[_items.IndexOf(item)] = item with { IsRead = true };
+        }
+    }
+}

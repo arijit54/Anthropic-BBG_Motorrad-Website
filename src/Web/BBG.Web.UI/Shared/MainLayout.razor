@@ -1,0 +1,39 @@
+@inherits LayoutComponentBase
+@inject JwtAuthenticationStateProvider Auth
+@inject NavigationManager Nav
+
+<header class="topbar">
+    <a class="brand" href="">BBG <span>MOTORRAD</span></a>
+    <nav>
+        <NavLink href="" Match="NavLinkMatch.All">Rides</NavLink>
+        <AuthorizeView>
+            <Authorized>
+                <NavLink href="my-rides">My rides</NavLink>
+                <NavLink href="notifications">Inbox</NavLink>
+                <NavLink href="profile">Profile</NavLink>
+                <AuthorizeView Roles="admin" Context="admin">
+                    <NavLink href="admin/rides/new">Plan a ride</NavLink>
+                </AuthorizeView>
+                <button class="link" @onclick="SignOut">Sign out (@context.User.Identity?.Name)</button>
+            </Authorized>
+            <NotAuthorized>
+                <NavLink href="login">Sign in</NavLink>
+                <NavLink href="join" class="cta">Join the club</NavLink>
+            </NotAuthorized>
+        </AuthorizeView>
+    </nav>
+</header>
+
+<main class="container">
+    @Body
+</main>
+
+<footer class="footer">BBG Motorrad · Ride together, ride safe.</footer>
+
+@code {
+    private async Task SignOut()
+    {
+        await Auth.SignOutAsync();
+        Nav.NavigateTo("");
+    }
+}

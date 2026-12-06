@@ -1,0 +1,43 @@
+@page "/admin/rides/new"
+@attribute [Authorize(Roles = "admin")]
+@inject IRidesApi Rides
+@inject NavigationManager Nav
+
+<PageTitle>Plan a ride · BBG Motorrad</PageTitle>
+
+<div class="card narrow">
+    <h1>Plan a ride</h1>
+    <ErrorAlert Message="@_error" />
+    <EditForm Model="_form" OnSubmit="Submit" FormName="schedule">
+        <label>Title <InputText @bind-Value="_form.Title" /></label>
+        <label>Meeting point <InputText @bind-Value="_form.MeetingPoint" /></label>
+        <label>Destination <InputText @bind-Value="_form.Destination" /></label>
+        <label>Starts at <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="_form.StartsAtLocal" /></label>
+        <label>Distance (km) <InputNumber @bind-Value="_form.DistanceKm" /></label>
+        <label>Seats <InputNumber @bind-Value="_form.Capacity" /></label>
+        <label>Difficulty
+            <InputSelect @bind-Value="_form.Difficulty">
+                <option>Easy</option>
+                <option>Moderate</option>
+                <option>Challenging</option>
+            </InputSelect>
+        </label>
+        <label>Description <InputTextArea rows="5" @bind-Value="_form.Description" /></label>
+        <button class="btn primary" type="submit" disabled="@_busy">Publish ride</button>
+    </EditForm>
+</div>
+
+@code {
+    private readonly ScheduleRideForm _form = new();
+    private string? _error;
+    private bool _busy;
+
+    private async Task Submit()
+    {
+        _busy = true;
+        var result = await Rides.ScheduleAsync(_form);
+        _busy = false;
+        if (!result.IsSuccess) { _error = result.Error; return; }
+        Nav.NavigateTo("");
+    }
+}

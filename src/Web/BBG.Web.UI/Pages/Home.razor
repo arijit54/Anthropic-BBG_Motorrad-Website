@@ -1,0 +1,40 @@
+@page "/"
+@inject IRidesApi Rides
+
+<PageTitle>BBG Motorrad · Upcoming rides</PageTitle>
+
+<section class="hero">
+    <h1>Upcoming rides</h1>
+    <p>Pick a ride, grab a seat, and meet the crew at dawn.</p>
+</section>
+
+<ErrorAlert Message="@_error" />
+
+@if (_rides is null && _error is null)
+{
+    <p class="muted">Loading rides…</p>
+}
+else if (_rides is { Count: 0 })
+{
+    <div class="card"><p>No rides planned yet. Check back soon!</p></div>
+}
+else if (_rides is not null)
+{
+    <div class="grid">
+        @foreach (var ride in _rides)
+        {
+            <RideCard Ride="ride" />
+        }
+    </div>
+}
+
+@code {
+    private List<RideSummary>? _rides;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Rides.ListUpcomingAsync();
+        (_rides, _error) = (result.Value, result.Error);
+    }
+}
