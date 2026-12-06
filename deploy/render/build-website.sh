@@ -3,7 +3,7 @@
 # so this installs the SDK into the build folder first, then publishes the Blazor app.
 #   GATEWAY_URL   public address of the API gateway, e.g. https://bbgmotorrad-gateway.onrender.com/
 set -euo pipefail
-: "${GATEWAY_URL:?set GATEWAY_URL to the gateway's public address}"
+: "${GATEWAY_URL:?set GATEWAY_URL to the public address of the gateway}"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 dotnet_dir="$root/.dotnet"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
