@@ -24,11 +24,12 @@ The website (Blazor WebAssembly) and the app (MAUI Blazor Hybrid) render the sam
 | Registration states | `Components/RegistrationStatusPanel.razor`, `Components/StatusBadge.razor` |
 | Icons | `Components/Icon.razor` (inline stroke SVG) |
 | Navigation | `Shared/MainLayout.razor`: top bar on wide screens; below 760 px, and so always in the app, a compact header and a bottom tab bar |
+| Live map and SOS | `Pages/LiveRide.razor`, `Components/LiveMap.razor` (dark map: light tiles inverted in CSS), `Components/SosButton.razor` (press and hold, progress ring) |
 | App icon and splash | `src/Mobile/BBG.Mobile/Resources` (logo badge on #0B0D0F) |
 
 Bottom tabs are Rides, My rides, Inbox and Profile: the sections the backend supports today.
-The design's Community tab arrives with its service. The Tracking service (live positions and SOS) is built;
-its Live Map page and SOS button are the next UI step.
+The design's Community tab arrives with its service. The live map opens from a ride (ride page and My rides)
+rather than from a tab, because it only makes sense on ride day.
 Fonts load from Google Fonts with system fallbacks; self-host them for fully offline app use.
 
 ## Principles

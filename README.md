@@ -38,6 +38,7 @@ src/
     BBG.Mobile      .NET MAUI Blazor Hybrid app (Android; iOS when built on a Mac)
 tests/
   BBG.<Service>.UnitTests    domain and use-case tests
+  BBG.Web.UI.UnitTests       live-map state and position sharing
   BBG.ArchitectureTests      enforces service boundaries and layering
 deploy/                      Dockerfiles and nginx config
 docker-compose.yml           everything, with one PostgreSQL per service
@@ -91,6 +92,9 @@ sign-in token in the device keystore. It has its own solution, because it needs 
 dotnet workload install maui-android     # once; also install the Android SDK (e.g. via Android Studio)
 dotnet build src/Mobile/BBG.Mobile -f net10.0-android -t:Run   # runs on a connected device/emulator
 ```
+
+The live ride map asks for location permission the first time a rider shares their position or
+raises an SOS. iOS builds also need `NSLocationWhenInUseUsageDescription` in `Info.plist`.
 
 Debug builds call the gateway at `http://10.0.2.2:5100/`, which is your machine as seen from the Android
 emulator. For a real phone or a release build, pass the gateway's public HTTPS address:

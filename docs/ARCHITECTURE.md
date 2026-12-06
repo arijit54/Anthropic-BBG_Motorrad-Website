@@ -124,8 +124,8 @@ sequenceDiagram
   is unavailable, it keeps using a roster it already has for up to 12 h, so SOS keeps working through
   an outage. Only a ride Tracking has never seen gets `503`.
 - **Writes are REST, the hub only pushes.** REST survives flaky mobile connections, retries and
-  offline queues. A phone that loses signal buffers its fixes and posts them as one batch when the
-  signal returns. Only the newest usable fix is applied; older ones never move a rider backwards.
+  offline queues. A client that loses signal can post its buffered fixes as one batch when the
+  signal returns (the website and app simply keep the newest fix and send that). Only the newest usable fix is applied; older ones never move a rider backwards.
   Fixes more than 6 h old or over 2 min in the future are ignored.
 - **SOS never depends on a live session.** Pressing it again updates the open alert instead of
   alerting everyone twice; a unique index backs that up. Another rider acknowledges the alert. The rider
@@ -134,6 +134,21 @@ sequenceDiagram
   leader ends the session; a multi-day expedition is ended each evening and started again the next morning.
 - **Push is best effort.** The change is committed before it is pushed. A client that reconnects
   calls `JoinRide` (or `GET /api/tracking/rides/{id}`) to catch up.
+
+### In the website and app
+
+The live page (`/rides/{id}/live`, in `BBG.Web.UI`) is shared by the website and the app. It opens
+from the ride page and from My rides for the ride's leader and confirmed riders.
+
+| Piece | Role |
+|---|---|
+| `ITrackingApi` | REST client: snapshot, start/end, positions, SOS, acknowledge, resolve |
+| `LiveRideConnection` | SignalR, listen-only. Reconnects for ever (backing off to 30 s) and calls `JoinRide` again after every reconnect. While it is down the page polls the snapshot every 15 s |
+| `LiveRideView` | Pure state: the snapshot plus pushes. Late or repeated pushes never move a rider backwards or reopen a closed SOS |
+| `ILocationSource` | The device's GPS, supplied by the host: browser geolocation on the website (`BrowserLocationSource`), MAUI `Geolocation` in the app (`MauiLocationSource`). Both keep the screen on while sharing |
+| `PositionSharer` | Opt-in. Keeps only the newest fix and sends it every 5 s; on a network failure it retries with whatever is newest by then. It stops by itself when tracking ends |
+| `LiveMap` | Leaflet (vendored in `wwwroot/lib/leaflet`, BSD-2) with OpenStreetMap tiles, set through `LiveMapOptions` |
+| `SosButton` | Press and hold for 2 s (touch, mouse, or holding Enter/Space), with an optional reason. It uses the position being shared if it is fresh, otherwise asks the GPS for up to 6 s, and sends without a position rather than not at all |
 
 ## 4. The ride-registration saga (choreography)
 
@@ -254,7 +269,8 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
 - **Observability.** Add OpenTelemetry tracing across the gateway, REST and RabbitMQ hops, plus centralised logs.
 - **Mobile app.** `src/Mobile/BBG.Mobile` hosts the `BBG.Web.UI` pages in a BlazorWebView. It swaps in a
   `SecureStorage`-backed `ITokenStore` and sets the gateway URL at build time. Native features (push
-  notifications, offline ride details, maps) can be added behind interfaces in the app project.
+  notifications, offline ride details) can be added behind interfaces in the app project, as
+  `MauiLocationSource` is for GPS.
 - **Runtime support.** Everything targets .NET 10 (LTS, supported until November 2028). MAUI versions
   have a shorter support window than the .NET runtime, so plan to move the app to the next MAUI release
   before MAUI 10 support ends.
@@ -262,6 +278,11 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
   backplane (Redis or Azure SignalR Service) so a push reaches clients connected to any instance.
 - **Roster freshness.** A rider confirmed or withdrawn a moment ago is seen by Tracking within 30 s.
   A rider who withdraws keeps receiving pushes for a ride they already joined until they reconnect.
+- **Foreground location only.** Positions are shared while the live page is open (the screen is kept on).
+  Sharing with the screen off needs an Android foreground service with background-location permission,
+  and Play Store review of that permission.
+- **Map tiles.** OpenStreetMap's tile servers suit light use only; for a larger club, point `LiveMapOptions`
+  at a tile provider or a self-hosted tile server.
 - **SOS reach.** SOS goes to the in-app inbox and e-mail. Push notifications and SMS to an emergency
   contact are the next channels (each is one `INotificationChannel`). Emergency contacts would live in Members.
 - **Kubernetes manifests / Helm** once the club outgrows a single host.
