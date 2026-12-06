@@ -24,8 +24,9 @@ network, and use RabbitMQ for registrations and notifications only. They just sh
   availability domain. Your *home region* is chosen at sign-up and cannot be changed, so pick one near your
   riders.
 - **The free Arm allowance has changed before.** For years it was 4 CPUs and 24 GB of memory; reports in 2026
-  say Oracle cut it to 2 CPUs and 12 GB. Use whatever the console offers. BBG Motorrad needs about 3 GB of
-  memory, and 2 CPUs with 12 GB is plenty.
+  say Oracle cut it to 2 CPUs and 12 GB. Use whatever the console offers. All 16 containers together use
+  about 1 GB of memory while running (building the images needs more for a while), so even 1 CPU with 6 GB
+  is enough.
 - **Oracle can reclaim idle free machines.** Its rules call a free VM idle when, over 7 days, its CPU use
   (95th percentile) stays under 20%. A club website is usually that quiet. Watch for Oracle's warning e-mail.
   Many users upgrade the account to *Pay As You Go* to stop reclamation: Always Free resources stay free
