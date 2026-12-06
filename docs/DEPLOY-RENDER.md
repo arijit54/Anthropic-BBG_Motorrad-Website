@@ -1,6 +1,7 @@
 # Putting BBG Motorrad online with Render's free plan
 
-This puts the website online at `https://bbgmotorrad.onrender.com` so you can share it with friends. It
+This puts the website online at `https://bbgmotorrad.onrender.com` (and at your own domain, see
+*Your own domain*) so you can share it with friends. It
 costs nothing and needs no credit card or computer: every step works in a phone browser.
 
 Three free services do the work:
@@ -81,6 +82,35 @@ find each other: the prefix in `render.yaml` needs changing to one of your own.
 1. Open **https://bbgmotorrad.onrender.com** on your phone. The first time, give it a minute or two.
 2. Sign up with the e-mail you put in `Bootstrap__AdminEmails__0`; you're the ride captain and can plan rides.
 3. Share the address with your friends. In Chrome, **⋮ → Add to Home screen** puts it on the phone like an app.
+
+## Your own domain (bbgmotorrad.com)
+
+`render.yaml` already asks Render for these addresses:
+
+| Address | Goes to |
+|---|---|
+| `bbgmotorrad.com` | the website (`www.bbgmotorrad.com` redirects to it) |
+| `api.bbgmotorrad.com` | the gateway, for the Android app |
+
+The website keeps calling the gateway at `bbgmotorrad-gateway.onrender.com`, so it works on the new domain
+as soon as the domain itself is connected. All that's left is pointing the domain at Render, in GoDaddy:
+
+1. In Render, open **bbgmotorrad** → **Settings → Custom Domains**. It lists `bbgmotorrad.com` and
+   `www.bbgmotorrad.com` with the records it expects. Use the values shown there if they differ from below.
+2. In GoDaddy, open **My Products → bbgmotorrad.com → DNS** (*Manage DNS*), and set:
+
+   | Type | Name | Value | Notes |
+   |---|---|---|---|
+   | A | `@` | `216.24.57.1` | edit GoDaddy's existing `@` record (often "Parked"); there must be only one `A @` |
+   | CNAME | `www` | `bbgmotorrad.onrender.com` | edit the existing `www` record, which points to `@` |
+   | CNAME | `api` | `bbgmotorrad-gateway.onrender.com` | add it |
+
+   Delete any **AAAA** record for `@`; Render uses IPv4 only and a leftover AAAA record breaks it.
+3. Back in Render, press **Verify** next to each domain (on `bbgmotorrad` for the first two, on
+   `bbgmotorrad-gateway` for `api`). DNS changes take from a few minutes to a few hours; Render then issues the
+   HTTPS certificates by itself.
+
+When `https://bbgmotorrad.com` opens the site, share that address. The `onrender.com` addresses keep working.
 
 ## Updating
 

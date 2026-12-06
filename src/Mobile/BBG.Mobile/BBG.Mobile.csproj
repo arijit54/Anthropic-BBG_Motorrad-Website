@@ -27,7 +27,7 @@
     <!-- The app talks only to the API gateway. Override with -p:GatewayUrl=... for each deployment.
          10.0.2.2 is the host machine as seen from the Android emulator. -->
     <GatewayUrl Condition="'$(GatewayUrl)' == '' and '$(Configuration)' == 'Debug'">http://10.0.2.2:5100/</GatewayUrl>
-    <GatewayUrl Condition="'$(GatewayUrl)' == ''">https://api.bbg-motorrad.example/</GatewayUrl>
+    <GatewayUrl Condition="'$(GatewayUrl)' == ''">https://api.bbgmotorrad.com/</GatewayUrl>
   </PropertyGroup>
 
   <!-- SOS push alerts: the Firebase app's (public) client settings, per deployment, e.g.

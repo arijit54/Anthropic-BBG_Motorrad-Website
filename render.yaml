@@ -35,6 +35,8 @@ services:
     name: bbgmotorrad-gateway
     runtime: docker
     plan: free
+    domains:
+      - api.bbgmotorrad.com             # for the Android app; the website keeps the onrender.com address
     region: singapore
     dockerfilePath: ./deploy/service.Dockerfile
     dockerContext: .
@@ -53,7 +55,11 @@ services:
         value: src/Gateway/BBG.Gateway/BBG.Gateway.csproj
       - key: ASSEMBLY
         value: BBG.Gateway.dll
-      - key: Cors__AllowedOrigins__0
+      - key: Cors__AllowedOrigins__0      # the website, at every address it is served from
+        value: "https://bbgmotorrad.com"
+      - key: Cors__AllowedOrigins__1
+        value: "https://www.bbgmotorrad.com"
+      - key: Cors__AllowedOrigins__2
         value: "https://bbgmotorrad.onrender.com"
       - key: WakeUp__Enabled
         value: "true"
@@ -259,6 +265,8 @@ services:
   - type: web
     name: bbgmotorrad
     runtime: static
+    domains:
+      - bbgmotorrad.com                 # Render also serves www.bbgmotorrad.com and redirects it here
     buildCommand: ./deploy/render/build-website.sh
     staticPublishPath: ./publish/web/wwwroot
     buildFilter:
