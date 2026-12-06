@@ -7,7 +7,9 @@ public enum NotificationCategory
     RegistrationConfirmed,
     RegistrationRejected,
     RideScheduled,
-    RideCancelled
+    RideCancelled,
+    SosRaised,
+    SosResolved
 }
 
 /// <summary>An in-app notification in a member's inbox.</summary>

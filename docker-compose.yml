@@ -67,6 +67,15 @@ services:
     ports: ["5437:5432"]
     volumes: ["notifications-data:/var/lib/postgresql/data"]
 
+  tracking-db:
+    <<: *db
+    environment:
+      POSTGRES_DB: tracking
+      POSTGRES_USER: bbg
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports: ["5438:5432"]
+    volumes: ["tracking-data:/var/lib/postgresql/data"]
+
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     restart: unless-stopped
@@ -94,6 +103,7 @@ services:
       ConnectionStrings__IdentityDb: Host=identity-db;Database=identity;Username=bbg;Password=${POSTGRES_PASSWORD}
       ServiceClients__Clients__registrations-service: ${REGISTRATIONS_CLIENT_SECRET:?}
       ServiceClients__Clients__notifications-service: ${NOTIFICATIONS_CLIENT_SECRET:?}
+      ServiceClients__Clients__tracking-service: ${TRACKING_CLIENT_SECRET:?}
       Bootstrap__AdminEmails__0: ${ADMIN_EMAIL:-}
     depends_on:
       identity-db: { condition: service_healthy }
@@ -171,6 +181,27 @@ services:
       notifications-db: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
 
+  tracking-api:
+    build:
+      context: .
+      dockerfile: deploy/service.Dockerfile
+      args:
+        PROJECT: src/Services/Tracking/BBG.Tracking.Api/BBG.Tracking.Api.csproj
+        ASSEMBLY: BBG.Tracking.Api.dll
+    image: bbg/tracking-api
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      ConnectionStrings__TrackingDb: Host=tracking-db;Database=tracking;Username=bbg;Password=${POSTGRES_PASSWORD}
+      Services__Rides: http://rides-api:8080/
+      Services__Registrations: http://registrations-api:8080/
+      ServiceAuth__TokenEndpoint: http://identity-api:8080/internal/identity/token
+      ServiceAuth__ClientId: tracking-service
+      ServiceAuth__ClientSecret: ${TRACKING_CLIENT_SECRET:?}
+    depends_on:
+      tracking-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
   gateway:
     build:
       context: .
@@ -187,8 +218,9 @@ services:
       ReverseProxy__Clusters__rides__Destinations__d1__Address: http://rides-api:8080/
       ReverseProxy__Clusters__registrations__Destinations__d1__Address: http://registrations-api:8080/
       ReverseProxy__Clusters__notifications__Destinations__d1__Address: http://notifications-api:8080/
+      ReverseProxy__Clusters__tracking__Destinations__d1__Address: http://tracking-api:8080/
     ports: ["5100:8080"]
-    depends_on: [identity-api, members-api, rides-api, registrations-api, notifications-api]
+    depends_on: [identity-api, members-api, rides-api, registrations-api, notifications-api, tracking-api]
 
   web:
     build:
@@ -205,4 +237,5 @@ volumes:
   rides-data:
   registrations-data:
   notifications-data:
+  tracking-data:
   rabbitmq-data:

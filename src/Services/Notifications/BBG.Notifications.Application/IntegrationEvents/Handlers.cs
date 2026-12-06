@@ -2,6 +2,7 @@ using System.Globalization;
 using BBG.BuildingBlocks.Messaging.Abstractions;
 using BBG.Contracts.Registrations;
 using BBG.Contracts.Rides;
+using BBG.Contracts.Tracking;
 using BBG.Notifications.Application.Abstractions;
 using BBG.Notifications.Application.Channels;
 using BBG.Notifications.Domain;
@@ -11,6 +12,10 @@ namespace BBG.Notifications.Application.IntegrationEvents;
 internal static class Format
 {
     public static string When(DateTimeOffset at) => at.ToString("ddd d MMM yyyy, HH:mm 'UTC'zzz", CultureInfo.InvariantCulture);
+
+    /// <summary>A link any phone opens in its maps app.</summary>
+    public static string MapLink(double latitude, double longitude) =>
+        string.Create(CultureInfo.InvariantCulture, $"https://maps.google.com/?q={latitude:0.######},{longitude:0.######}");
 }
 
 public sealed class RegistrationConfirmedNotifier(INotificationDispatcher dispatcher) : IIntegrationEventHandler<RideRegistrationConfirmed>
@@ -50,5 +55,35 @@ public sealed class RideCancelledNotifier(INotificationDispatcher dispatcher) : 
             e.EventId, NotificationCategory.RideCancelled,
             $"Ride cancelled: {e.Title}",
             $"The ride on {Format.When(e.StartsAt)} has been cancelled. Reason: {e.Reason}"),
+            cancellationToken);
+}
+
+/// <summary>An emergency on a ride: tell the leader and every other confirmed rider, with where it is.</summary>
+public sealed class SosRaisedNotifier(INotificationDispatcher dispatcher) : IIntegrationEventHandler<SosRaised>
+{
+    public Task HandleAsync(SosRaised e, CancellationToken cancellationToken)
+    {
+        var where = e is { Latitude: { } lat, Longitude: { } lon }
+            ? $"Location: {Format.MapLink(lat, lon)}"
+            : "Location: not available (no GPS fix). Check the live map for their last position.";
+        var said = string.IsNullOrEmpty(e.Message) ? "" : $"\nMessage: \"{e.Message}\"";
+
+        return dispatcher.SendToMembersAsync(e.RecipientIds, new NotificationMessage(
+            e.EventId, NotificationCategory.SosRaised,
+            $"SOS: {e.MemberName} needs help",
+            $"{e.MemberName} raised SOS on \"{e.RideTitle}\" at {Format.When(e.RaisedAt)}.\n{where}{said}\nOpen the live map to respond."),
+            cancellationToken);
+    }
+}
+
+public sealed class SosResolvedNotifier(INotificationDispatcher dispatcher) : IIntegrationEventHandler<SosResolved>
+{
+    public Task HandleAsync(SosResolved e, CancellationToken cancellationToken) =>
+        dispatcher.SendToMembersAsync(e.RecipientIds, new NotificationMessage(
+            e.EventId, NotificationCategory.SosResolved,
+            e.ResolvedByRider ? $"{e.MemberName} is safe" : $"SOS closed: {e.MemberName}",
+            e.ResolvedByRider
+                ? $"{e.MemberName} marked themselves safe on \"{e.RideTitle}\"."
+                : $"{e.ResolvedByName} closed {e.MemberName}'s SOS on \"{e.RideTitle}\"."),
             cancellationToken);
 }

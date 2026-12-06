@@ -1,4 +1,5 @@
 using BBG.Registrations.Application.Abstractions;
+using BBG.Registrations.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace BBG.Registrations.Infrastructure.Persistence;
@@ -16,5 +17,11 @@ internal sealed class RegistrationReadModel(RegistrationsDbContext db) : IRegist
             .Where(r => r.MemberId == memberId)
             .OrderByDescending(r => r.RideStartsAt)
             .Select(r => new RegistrationDto(r.Id, r.RideId, r.RideTitle, r.RideStartsAt, r.Status.ToString(), r.StatusReason, r.SubmittedAt))
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> ListConfirmedMemberIdsAsync(Guid rideId, CancellationToken cancellationToken) =>
+        await db.Registrations.AsNoTracking()
+            .Where(r => r.RideId == rideId && r.Status == RegistrationStatus.Confirmed)
+            .Select(r => r.MemberId)
             .ToListAsync(cancellationToken);
 }

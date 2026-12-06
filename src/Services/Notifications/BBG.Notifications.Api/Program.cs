@@ -2,6 +2,7 @@ using BBG.BuildingBlocks.Messaging.RabbitMQ;
 using BBG.BuildingBlocks.Web;
 using BBG.Contracts.Registrations;
 using BBG.Contracts.Rides;
+using BBG.Contracts.Tracking;
 using BBG.Notifications.Application;
 using BBG.Notifications.Application.IntegrationEvents;
 using BBG.Notifications.Infrastructure;
@@ -19,7 +20,9 @@ builder.Services.AddRabbitMqMessaging(builder.Configuration)
     .Subscribe<RideRegistrationConfirmed, RegistrationConfirmedNotifier>()
     .Subscribe<RideRegistrationRejected, RegistrationRejectedNotifier>()
     .Subscribe<RideScheduled, RideScheduledNotifier>()
-    .Subscribe<RideCancelled, RideCancelledNotifier>();
+    .Subscribe<RideCancelled, RideCancelledNotifier>()
+    .Subscribe<SosRaised, SosRaisedNotifier>()
+    .Subscribe<SosResolved, SosResolvedNotifier>();
 
 var app = builder.Build();
 

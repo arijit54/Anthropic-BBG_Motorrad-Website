@@ -20,3 +20,12 @@ internal sealed class ListMyRegistrationsHandler(IRegistrationReadModel readMode
     public async Task<Result<IReadOnlyList<RegistrationDto>>> HandleAsync(ListMyRegistrationsQuery query, CancellationToken cancellationToken) =>
         Result<IReadOnlyList<RegistrationDto>>.Success(await readModel.ListForMemberAsync(query.MemberId, cancellationToken));
 }
+
+/// <summary>Who holds a confirmed seat on a ride. Read by the Tracking service to decide who may share and see live positions.</summary>
+public sealed record ListConfirmedRidersQuery(Guid RideId) : IQuery<IReadOnlyList<Guid>>;
+
+internal sealed class ListConfirmedRidersHandler(IRegistrationReadModel readModel) : IQueryHandler<ListConfirmedRidersQuery, IReadOnlyList<Guid>>
+{
+    public async Task<Result<IReadOnlyList<Guid>>> HandleAsync(ListConfirmedRidersQuery query, CancellationToken cancellationToken) =>
+        Result<IReadOnlyList<Guid>>.Success(await readModel.ListConfirmedMemberIdsAsync(query.RideId, cancellationToken));
+}
