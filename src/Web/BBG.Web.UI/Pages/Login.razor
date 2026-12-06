@@ -3,18 +3,20 @@
 @inject JwtAuthenticationStateProvider Auth
 @inject NavigationManager Nav
 
-<PageTitle>Sign in · BBG Motorrad</PageTitle>
+<PageTitle>Sign in · BBG MOTORRAD</PageTitle>
 
-<div class="card narrow">
+<div class="container"><div class="card raised narrow auth-card">
+    <LogoPatch Size="72" Decorative="true" />
+    <p class="eyebrow">Welcome back, rider</p>
     <h1>Sign in</h1>
     <ErrorAlert Message="@_error" />
     <EditForm Model="_form" OnSubmit="Submit" FormName="login">
         <label>E-mail <InputText type="email" @bind-Value="_form.Email" autocomplete="username" /></label>
         <label>Password <InputText type="password" @bind-Value="_form.Password" autocomplete="current-password" /></label>
-        <button class="btn primary" type="submit" disabled="@_busy">Sign in</button>
+        <button class="btn primary block" type="submit" disabled="@_busy">Sign in</button>
     </EditForm>
-    <p class="muted">New here? <a href="join">Join the club</a>.</p>
-</div>
+    <p class="muted small" style="margin:20px 0 0">New here? <a href="join">Join BBG MOTORRAD</a>.</p>
+</div></div>
 
 @code {
     [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }

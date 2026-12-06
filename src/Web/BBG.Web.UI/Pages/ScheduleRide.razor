@@ -3,18 +3,23 @@
 @inject IRidesApi Rides
 @inject NavigationManager Nav
 
-<PageTitle>Plan a ride · BBG Motorrad</PageTitle>
+<PageTitle>Plan a ride · BBG MOTORRAD</PageTitle>
 
-<div class="card narrow">
-    <h1>Plan a ride</h1>
+<div class="container"><div class="card raised" style="max-width:720px;margin:0 auto">
+    <p class="eyebrow">Captain</p>
+    <h1 style="margin-bottom:24px">Plan a ride</h1>
     <ErrorAlert Message="@_error" />
     <EditForm Model="_form" OnSubmit="Submit" FormName="schedule">
         <label>Title <InputText @bind-Value="_form.Title" /></label>
-        <label>Meeting point <InputText @bind-Value="_form.MeetingPoint" /></label>
-        <label>Destination <InputText @bind-Value="_form.Destination" /></label>
+        <div class="form-grid">
+            <label>Meeting point <InputText @bind-Value="_form.MeetingPoint" /></label>
+            <label>Destination <InputText @bind-Value="_form.Destination" /></label>
+        </div>
         <label>Starts at <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="_form.StartsAtLocal" /></label>
-        <label>Distance (km) <InputNumber @bind-Value="_form.DistanceKm" /></label>
-        <label>Seats <InputNumber @bind-Value="_form.Capacity" /></label>
+        <div class="form-grid">
+            <label>Distance (km) <InputNumber @bind-Value="_form.DistanceKm" /></label>
+            <label>Seats <InputNumber @bind-Value="_form.Capacity" /></label>
+        </div>
         <label>Difficulty
             <InputSelect @bind-Value="_form.Difficulty">
                 <option>Easy</option>
@@ -25,7 +30,7 @@
         <label>Description <InputTextArea rows="5" @bind-Value="_form.Description" /></label>
         <button class="btn primary" type="submit" disabled="@_busy">Publish ride</button>
     </EditForm>
-</div>
+</div></div>
 
 @code {
     private readonly ScheduleRideForm _form = new();

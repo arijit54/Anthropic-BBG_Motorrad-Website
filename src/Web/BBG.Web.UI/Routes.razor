@@ -3,8 +3,13 @@
         <Found Context="routeData">
             <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
                 <NotAuthorized>
-                    <div class="card">
-                        <p>You need to <a href="login">sign in</a> to see this page.</p>
+                    <div class="container">
+                        <div class="card raised narrow auth-card">
+                            <LogoPatch Size="72" Decorative="true" />
+                            <h1 style="font-size:28px">Members only</h1>
+                            <p class="muted">You need to sign in to see this page.</p>
+                            <a class="btn primary block" href="login">Sign in</a>
+                        </div>
                     </div>
                 </NotAuthorized>
             </AuthorizeRouteView>
@@ -12,8 +17,13 @@
         </Found>
         <NotFound>
             <LayoutView Layout="@typeof(MainLayout)">
-                <h1>Wrong turn</h1>
-                <p>This road doesn't exist. <a href="">Back to the rides.</a></p>
+                <div class="container">
+                    <div class="card empty">
+                        <h1>Wrong turn</h1>
+                        <p>This road doesn't exist.</p>
+                        <a class="btn primary" href="">Back to the rides</a>
+                    </div>
+                </div>
             </LayoutView>
         </NotFound>
     </Router>

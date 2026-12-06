@@ -2,61 +2,90 @@
 @attribute [Authorize]
 @inject IMembersApi Members
 
-<PageTitle>My profile · BBG Motorrad</PageTitle>
+<PageTitle>My profile · BBG MOTORRAD</PageTitle>
 
-<h1>My profile</h1>
-
-@if (Reason == "welcome")
-{
-    <div class="alert info">Welcome aboard! Complete your rider profile to start registering for rides.</div>
-}
-else if (Reason == "required" && _profile is null)
-{
-    <div class="alert info">Please complete your rider profile before registering for a ride.</div>
-}
-
-<ErrorAlert Message="@_error" />
-
-@if (_loaded)
-{
-    <section class="card">
-        <h2>@(_profile is null ? "Create profile" : "Details")</h2>
-        <EditForm Model="_form" OnSubmit="SaveProfile" FormName="profile">
-            <label>Full name <InputText @bind-Value="_form.FullName" /></label>
-            <label>Phone <InputText type="tel" @bind-Value="_form.PhoneNumber" /></label>
-            <label>City <InputText @bind-Value="_form.City" /></label>
-            <button class="btn primary" type="submit" disabled="@_busy">Save</button>
-            @if (_saved) { <span class="muted"> Saved.</span> }
-        </EditForm>
-    </section>
-
-    @if (_profile is not null)
-    {
-        <section class="card">
-            <h2>My garage</h2>
-            @if (_profile.Motorcycles.Count == 0)
+<div class="container">
+    <div class="profile-head">
+        <span class="avatar" aria-hidden="true">@Initials</span>
+        <div>
+            <p class="eyebrow">Rider profile</p>
+            <h1>@(_profile?.FullName ?? "My profile")</h1>
+            @if (_profile is not null)
             {
-                <p class="muted">No motorcycles yet.</p>
+                <p class="muted small" style="margin:8px 0 0">Member since @_profile.JoinedAt.LocalDateTime.ToString("MMMM yyyy")@(string.IsNullOrEmpty(_profile.City) ? "" : $" · {_profile.City}")</p>
+                <div class="actions" style="gap:8px;margin-top:12px">
+                    <span class="badge">Brotherhood member</span>
+                    <span class="badge">@_profile.Motorcycles.Count @(_profile.Motorcycles.Count == 1 ? "motorcycle" : "motorcycles")</span>
+                </div>
             }
-            <ul class="garage">
-                @foreach (var bike in _profile.Motorcycles)
-                {
-                    <li>
-                        <strong>@bike.Make @bike.Model</strong> (@bike.Year) @bike.RegistrationNumber
-                        <button class="link danger" @onclick="() => RemoveBike(bike.Id)">Remove</button>
-                    </li>
-                }
-            </ul>
-            <EditForm Model="_bike" OnSubmit="AddBike" FormName="bike" class="inline-form">
-                <InputText placeholder="Make" @bind-Value="_bike.Make" />
-                <InputText placeholder="Model" @bind-Value="_bike.Model" />
-                <InputNumber placeholder="Year" @bind-Value="_bike.Year" />
-                <InputText placeholder="Reg. no. (optional)" @bind-Value="_bike.RegistrationNumber" />
-                <button class="btn" type="submit" disabled="@_busy">Add</button>
-            </EditForm>
-        </section>
+        </div>
+    </div>
+
+    @if (Reason == "welcome")
+    {
+        <div class="alert success" role="status">Welcome aboard! Complete your rider profile to start registering for rides.</div>
     }
-}
+    else if (Reason == "required" && _profile is null)
+    {
+        <div class="alert info" role="status">Please complete your rider profile before registering for a ride.</div>
+    }
+
+    <ErrorAlert Message="@_error" />
+
+    @if (!_loaded)
+    {
+        <div class="skeleton" style="height:240px" aria-label="Loading profile"></div>
+    }
+    else
+    {
+        <div class="split" style="gap:24px">
+            <section class="card" aria-labelledby="details-title">
+                <h2 id="details-title" style="margin-bottom:20px">@(_profile is null ? "Create profile" : "Details")</h2>
+                <EditForm Model="_form" OnSubmit="SaveProfile" FormName="profile">
+                    <label>Full name <InputText @bind-Value="_form.FullName" autocomplete="name" /></label>
+                    <div class="form-grid">
+                        <label>Phone <InputText type="tel" @bind-Value="_form.PhoneNumber" autocomplete="tel" /></label>
+                        <label>City <InputText @bind-Value="_form.City" autocomplete="address-level2" /></label>
+                    </div>
+                    <button class="btn primary" type="submit" disabled="@_busy">Save</button>
+                    @if (_saved)
+                    {
+                        <span class="small" role="status" style="margin-left:12px;color:var(--bbg-success)">Saved.</span>
+                    }
+                </EditForm>
+            </section>
+
+            @if (_profile is not null)
+            {
+                <section class="card" aria-labelledby="garage-title">
+                    <h2 id="garage-title" style="margin-bottom:12px">My garage</h2>
+                    @if (_profile.Motorcycles.Count == 0)
+                    {
+                        <p class="muted">No motorcycles yet. Add the one you ride.</p>
+                    }
+                    @foreach (var bike in _profile.Motorcycles)
+                    {
+                        <div class="garage-item">
+                            <Icon Name="bike" Size="32" StrokeWidth="1.4" />
+                            <div style="flex:1;min-width:0">
+                                <strong>@bike.Make @bike.Model</strong>
+                                <p class="small muted" style="margin:2px 0 0">@bike.Year@(string.IsNullOrEmpty(bike.RegistrationNumber) ? "" : $" · {bike.RegistrationNumber}")</p>
+                            </div>
+                            <button class="link danger small" @onclick="() => RemoveBike(bike.Id)" aria-label="Remove @bike.Make @bike.Model">Remove</button>
+                        </div>
+                    }
+                    <EditForm Model="_bike" OnSubmit="AddBike" FormName="bike" class="inline-form">
+                        <InputText placeholder="Make" aria-label="Make" @bind-Value="_bike.Make" />
+                        <InputText placeholder="Model" aria-label="Model" @bind-Value="_bike.Model" />
+                        <InputNumber placeholder="Year" aria-label="Year" @bind-Value="_bike.Year" />
+                        <InputText placeholder="Reg. no. (optional)" aria-label="Registration number" @bind-Value="_bike.RegistrationNumber" />
+                        <button class="btn" type="submit" disabled="@_busy">Add</button>
+                    </EditForm>
+                </section>
+            }
+        </div>
+    }
+</div>
 
 @code {
     [SupplyParameterFromQuery] public string? Reason { get; set; }
@@ -66,6 +95,9 @@ else if (Reason == "required" && _profile is null)
     private MotorcycleForm _bike = new();
     private string? _error;
     private bool _loaded, _busy, _saved;
+
+    private string Initials => string.Concat(((_profile?.FullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        .Take(2).Select(part => char.ToUpperInvariant(part[0])));
 
     protected override Task OnInitializedAsync() => Load();
 

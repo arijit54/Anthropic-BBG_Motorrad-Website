@@ -2,28 +2,49 @@
 @attribute [Authorize]
 @inject INotificationsApi NotificationsApi
 
-<PageTitle>Inbox · BBG Motorrad</PageTitle>
+<PageTitle>Inbox · BBG MOTORRAD</PageTitle>
 
-<h1>Inbox</h1>
-<ErrorAlert Message="@_error" />
-
-@if (_items is { Count: 0 })
-{
-    <div class="card"><p>Nothing here yet.</p></div>
-}
-else if (_items is not null)
-{
-    <ul class="inbox">
-        @foreach (var n in _items)
+<div class="container">
+    <div class="page-head">
+        <div><p class="eyebrow">Notifications</p><h1>Inbox</h1></div>
+        @if (_items is not null)
         {
-            <li class="card @(n.IsRead ? "read" : "unread")" @onclick="() => MarkRead(n)">
-                <strong>@n.Title</strong>
-                <span class="muted small">@n.CreatedAt.LocalDateTime.ToString("d MMM HH:mm")</span>
-                <p>@n.Body</p>
-            </li>
+            <span class="muted small">@_items.Count(n => !n.IsRead) unread</span>
         }
-    </ul>
-}
+    </div>
+    <ErrorAlert Message="@_error" />
+
+    @if (_items is null && _error is null)
+    {
+        <div class="skeleton" style="height:96px" aria-label="Loading notifications"></div>
+    }
+    else if (_items is { Count: 0 })
+    {
+        <div class="card empty"><h3>All quiet</h3><p>Ride updates and confirmations will land here.</p></div>
+    }
+    else if (_items is not null)
+    {
+        <ul class="list">
+            @foreach (var n in _items)
+            {
+                <li>
+                    <button class="card list-item inbox-item @(n.IsRead ? "read" : "unread")" @onclick="() => MarkRead(n)"
+                            aria-label="@((n.IsRead ? "" : "Unread: ") + n.Title)">
+                        @if (!n.IsRead)
+                        {
+                            <span class="unread-dot" aria-hidden="true"></span>
+                        }
+                        <span class="grow">
+                            <strong>@n.Title</strong>
+                            <p>@n.Body</p>
+                        </span>
+                        <span class="muted small">@n.CreatedAt.LocalDateTime.ToString("d MMM HH:mm")</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+</div>
 
 @code {
     private List<NotificationItem>? _items;

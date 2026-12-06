@@ -2,37 +2,50 @@
 @attribute [Authorize]
 @inject IRegistrationsApi Registrations
 
-<PageTitle>My rides · BBG Motorrad</PageTitle>
+<PageTitle>My rides · BBG MOTORRAD</PageTitle>
 
-<h1>My rides</h1>
-<ErrorAlert Message="@_error" />
+<div class="container">
+    <div class="page-head">
+        <div><p class="eyebrow">Registrations</p><h1>My rides</h1></div>
+    </div>
+    <ErrorAlert Message="@_error" />
 
-@if (_items is { Count: 0 })
-{
-    <div class="card"><p>You haven't registered for any rides yet. <a href="">Find one!</a></p></div>
-}
-else if (_items is not null)
-{
-    <table class="table">
-        <thead><tr><th>Ride</th><th>Date</th><th>Status</th><th></th></tr></thead>
-        <tbody>
+    @if (_items is null && _error is null)
+    {
+        <div class="skeleton" style="height:96px" aria-label="Loading registrations"></div>
+    }
+    else if (_items is { Count: 0 })
+    {
+        <div class="card empty">
+            <h3>No rides yet</h3>
+            <p>Pick a ride and grab a seat. Your registrations show up here.</p>
+            <a class="btn primary" href="">Explore rides</a>
+        </div>
+    }
+    else if (_items is not null)
+    {
+        <ul class="list">
             @foreach (var r in _items)
             {
-                <tr>
-                    <td><a href="rides/@r.RideId">@r.RideTitle</a></td>
-                    <td>@r.RideStartsAt.LocalDateTime.ToString("d MMM yyyy HH:mm")</td>
-                    <td><StatusBadge Status="@r.Status" /> <span class="muted small">@r.StatusReason</span></td>
-                    <td>
-                        @if (r.Status is "Pending" or "Confirmed" && r.RideStartsAt > DateTimeOffset.UtcNow)
+                <li class="card list-item">
+                    <div class="grow">
+                        <p class="ride-when">@r.RideStartsAt.LocalDateTime.ToString("ddd d MMM yyyy · HH:mm")</p>
+                        <h3 style="margin-top:4px"><a href="rides/@r.RideId" style="color:var(--bbg-text)">@r.RideTitle</a></h3>
+                        @if (!string.IsNullOrEmpty(r.StatusReason))
                         {
-                            <button class="link danger" @onclick="() => Cancel(r.Id)">Withdraw</button>
+                            <p class="small muted" style="margin:6px 0 0">@r.StatusReason</p>
                         }
-                    </td>
-                </tr>
+                    </div>
+                    <StatusBadge Status="@r.Status" />
+                    @if (r.Status is "Pending" or "Confirmed" && r.RideStartsAt > DateTimeOffset.UtcNow)
+                    {
+                        <button class="link danger small" @onclick="() => Cancel(r.Id)" aria-label="Withdraw from @r.RideTitle">Withdraw</button>
+                    }
+                </li>
             }
-        </tbody>
-    </table>
-}
+        </ul>
+    }
+</div>
 
 @code {
     private List<Registration>? _items;

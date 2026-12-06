@@ -3,69 +3,132 @@
 @inject IRegistrationsApi Registrations
 @inject NavigationManager Nav
 
-<PageTitle>@(_ride?.Title ?? "Ride") · BBG Motorrad</PageTitle>
+<PageTitle>@(_ride?.Title ?? "Ride") · BBG MOTORRAD</PageTitle>
 
-<ErrorAlert Message="@_error" />
-
-@if (_ride is not null)
+@if (_ride is null)
 {
-    <article class="card">
-        <h1>@_ride.Title</h1>
-        <p class="muted">@_ride.StartsAt.LocalDateTime.ToString("dddd, d MMMM yyyy 'at' HH:mm")</p>
-        <dl class="facts">
-            <dt>Meeting point</dt><dd>@_ride.MeetingPoint</dd>
-            <dt>Destination</dt><dd>@_ride.Destination</dd>
-            <dt>Distance</dt><dd>@_ride.DistanceKm km</dd>
-            <dt>Difficulty</dt><dd><span class="badge @_ride.Difficulty.ToLowerInvariant()">@_ride.Difficulty</span></dd>
-            <dt>Seats</dt><dd>@_ride.SeatsAvailable of @_ride.Capacity available</dd>
-        </dl>
-        @if (!string.IsNullOrEmpty(_ride.Description))
+    <div class="container">
+        <a href="" class="text-link">← All rides</a>
+        <ErrorAlert Message="@_error" />
+        @if (_error is null)
         {
-            <p class="description">@_ride.Description</p>
+            <div class="skeleton" style="height:360px;margin-top:24px" aria-label="Loading ride"></div>
         }
+    </div>
+}
+else
+{
+    <section class="hero compact" aria-label="@_ride.Title">
+        <MountainScene Road="false" />
+        <div class="hero-content" style="padding-bottom:56px">
+            <div class="actions" style="gap:8px;margin-bottom:20px">
+                <RideAvailability Ride="Summary" />
+                <span class="badge @_ride.Difficulty.ToLowerInvariant()">@_ride.Difficulty</span>
+            </div>
+            <h1 style="font-size:clamp(36px,5.4vw,80px);max-width:16ch">@_ride.Title</h1>
+            <p class="meta">@_ride.StartsAt.LocalDateTime.ToString("dddd d MMMM yyyy · HH:mm").ToUpperInvariant()</p>
+            <p class="lede" style="margin:10px 0 0">@_ride.MeetingPoint → @_ride.Destination</p>
+        </div>
+    </section>
 
-        @if (_ride.Status == "Cancelled")
-        {
-            <div class="alert error">This ride was cancelled: @_ride.CancellationReason</div>
-        }
-        else
-        {
-            <AuthorizeView>
-                <Authorized>
-                    @if (_registration is not null)
+    <div class="container">
+        <a href="" class="text-link">← All rides</a>
+        <ErrorAlert Message="@_error" />
+
+        <div class="detail-layout" style="margin-top:32px">
+            <div style="display:flex;flex-direction:column;gap:48px;min-width:0">
+                @if (_ride.Status == "Cancelled")
+                {
+                    <div class="alert error" role="status">This ride was cancelled: @_ride.CancellationReason</div>
+                }
+
+                <section aria-labelledby="facts-title">
+                    <h2 id="facts-title" style="margin-bottom:20px">The ride</h2>
+                    <dl class="facts">
+                        <div><dt>Distance</dt><dd>@_ride.DistanceKm km</dd></div>
+                        <div><dt>Difficulty</dt><dd>@_ride.Difficulty</dd></div>
+                        <div><dt>Flag-off</dt><dd>@_ride.StartsAt.LocalDateTime.ToString("HH:mm")</dd></div>
+                    </dl>
+                </section>
+
+                @if (!string.IsNullOrEmpty(_ride.Description))
+                {
+                    <section aria-labelledby="plan-title">
+                        <h2 id="plan-title" style="margin-bottom:20px">Route plan</h2>
+                        <p class="description">@_ride.Description</p>
+                    </section>
+                }
+
+                <section aria-labelledby="rules-title" class="pillars">
+                    <h2 id="rules-title" style="grid-column:1/-1">Ride code</h2>
+                    <div class="card pillar">
+                        <Icon Name="shield" Size="26" StrokeWidth="1.6" />
+                        <h3>Rider requirements</h3>
+                        <p>Valid licence, RC, insurance and PUC. Full riding gear: helmet, jacket, gloves and boots.</p>
+                    </div>
+                    <div class="card pillar">
+                        <Icon Name="group" Size="26" StrokeWidth="1.6" />
+                        <h3>In formation</h3>
+                        <p>Never overtake the ride leader. Keep the rider behind you in your mirror. Zero alcohol until the bikes are parked.</p>
+                    </div>
+                </section>
+            </div>
+
+            <aside aria-label="Registration">
+                <div class="card raised">
+                    <p class="label" style="margin:0">Meeting point</p>
+                    <p style="margin:6px 0 0;font:600 18px var(--bbg-font-display)">@_ride.MeetingPoint</p>
+
+                    <div class="meter-row"><span>Seats filled</span><span>@(_ride.Capacity - _ride.SeatsAvailable) / @_ride.Capacity</span></div>
+                    <div class="meter" role="progressbar" aria-label="Seats filled" aria-valuemin="0" aria-valuemax="@_ride.Capacity"
+                         aria-valuenow="@(_ride.Capacity - _ride.SeatsAvailable)"><span style="width:@FilledPercent%"></span></div>
+                    @if (_ride.SeatsAvailable > 0)
                     {
-                        <div class="alert info">
-                            Registration <StatusBadge Status="@_registration.Status" />
-                            @if (_registration.Status == "Pending")
-                            {
-                                <span> – we're reserving your seat. You'll get a notification shortly.</span>
-                            }
+                        <p class="small" style="margin:8px 0 0;color:var(--bbg-warning)">@_ride.SeatsAvailable seats left</p>
+                    }
+
+                    @if (_ride.Status != "Cancelled")
+                    {
+                        <div style="margin-top:24px">
+                            <AuthorizeView>
+                                <Authorized>
+                                    @if (_registration is not null)
+                                    {
+                                        <RegistrationStatusPanel Registration="_registration" />
+                                        <a class="btn block" href="my-rides" style="margin-top:12px">My rides</a>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn primary block" disabled="@(_busy || _ride.SeatsAvailable == 0)" @onclick="Register">
+                                            @(_ride.SeatsAvailable == 0 ? "Ride is full" : "Register for this ride")
+                                        </button>
+                                        <p class="small muted" style="margin:12px 0 0">Your seat is held as Pending until it is confirmed. You can withdraw from My rides.</p>
+                                    }
+                                    <AuthorizeView Roles="admin" Context="admin">
+                                        <details class="admin-tools">
+                                            <summary>Captain tools</summary>
+                                            <label class="sr-only" for="cancel-reason">Reason for cancelling</label>
+                                            <input id="cancel-reason" placeholder="Reason for cancelling" @bind="_cancelReason" />
+                                            <button class="btn danger block" disabled="@_busy" @onclick="CancelRide">Cancel ride</button>
+                                        </details>
+                                    </AuthorizeView>
+                                </Authorized>
+                                <NotAuthorized>
+                                    <a class="btn primary block" href="login?returnUrl=rides/@RideId">Sign in to register</a>
+                                    <p class="small muted" style="margin:12px 0 0">New to BBG MOTORRAD? <a href="join">Join the brotherhood</a>.</p>
+                                </NotAuthorized>
+                            </AuthorizeView>
                         </div>
                     }
-                    else
-                    {
-                        <button class="btn primary" disabled="@(_busy || _ride.SeatsAvailable == 0)" @onclick="Register">
-                            @(_ride.SeatsAvailable == 0 ? "Ride is full" : "Register for this ride")
-                        </button>
-                    }
-                    <AuthorizeView Roles="admin" Context="admin">
-                        <details class="admin-tools">
-                            <summary>Captain tools</summary>
-                            <input placeholder="Reason for cancelling" @bind="_cancelReason" />
-                            <button class="btn danger" disabled="@_busy" @onclick="CancelRide">Cancel ride</button>
-                        </details>
-                    </AuthorizeView>
-                </Authorized>
-                <NotAuthorized>
-                    <a class="btn primary" href="login?returnUrl=rides/@RideId">Sign in to register</a>
-                </NotAuthorized>
-            </AuthorizeView>
-        }
-    </article>
+                </div>
+            </aside>
+        </div>
+    </div>
 }
 
 @code {
     [Parameter] public Guid RideId { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private RideDetails? _ride;
     private Registration? _registration;
@@ -73,10 +136,27 @@
     private string _cancelReason = string.Empty;
     private bool _busy;
 
+    private RideSummary Summary => new(_ride!.Id, _ride.Title, _ride.MeetingPoint, _ride.Destination, _ride.StartsAt,
+        _ride.DistanceKm, _ride.Difficulty, _ride.Status, _ride.Capacity, _ride.SeatsAvailable);
+
+    private int FilledPercent => _ride is { Capacity: > 0 } r ? (r.Capacity - r.SeatsAvailable) * 100 / r.Capacity : 0;
+
     protected override async Task OnParametersSetAsync()
     {
         var result = await Rides.GetAsync(RideId);
         (_ride, _error) = (result.Value, result.Error);
+        _registration = await FindMyRegistrationAsync();
+    }
+
+    /// <summary>The signed-in rider's latest registration for this ride, so the page shows its status on return visits.</summary>
+    private async Task<Registration?> FindMyRegistrationAsync()
+    {
+        if (AuthState is null || (await AuthState).User.Identity?.IsAuthenticated != true) return null;
+        var mine = await Registrations.ListMineAsync();
+        return mine.Value?
+            .Where(r => r.RideId == RideId && r.Status is "Pending" or "Confirmed")
+            .OrderByDescending(r => r.SubmittedAt)
+            .FirstOrDefault();
     }
 
     private async Task Register()
