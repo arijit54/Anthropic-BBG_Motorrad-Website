@@ -84,7 +84,7 @@ else
                          aria-valuenow="@(_ride.Capacity - _ride.SeatsAvailable)"><span style="width:@FilledPercent%"></span></div>
                     @if (_ride.SeatsAvailable > 0)
                     {
-                        <p class="small" style="margin:8px 0 0;color:var(--bbg-warning)">@_ride.SeatsAvailable seats left</p>
+                        <p class="small" style="margin:8px 0 0;color:var(--bbg-warning)">@(_ride.SeatsAvailable == 1 ? "1 seat left" : $"{_ride.SeatsAvailable} seats left")</p>
                     }
 
                     @if (_ride.Status != "Cancelled")

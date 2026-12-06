@@ -21,7 +21,7 @@
         </div>
     </div>
 
-    @if (Reason == "welcome")
+    @if (Reason == "welcome" && _profile is null)
     {
         <div class="alert success" role="status">Welcome aboard! Complete your rider profile to start registering for rides.</div>
     }

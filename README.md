@@ -8,6 +8,7 @@ each other over **REST**, and use a **message broker (RabbitMQ) only for ride re
 Inside each service, the code follows **SOLID** and Clean Architecture.
 
 ➡️ **Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for the design, patterns and rules.
+➡️ **Read [docs/design/DESIGN-SYSTEM.md](docs/design/DESIGN-SYSTEM.md)** for the UI design system and where it lives in the code.
 
 ## Repository layout
 

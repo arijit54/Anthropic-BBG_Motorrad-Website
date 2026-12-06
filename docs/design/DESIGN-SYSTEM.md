@@ -9,8 +9,26 @@ The high-fidelity design lives on a design canvas:
 | Mobile app | Splash, Home, Ride discovery, Registration (new / pending / waitlist / confirmed / cancelled), Live Ride Mode, SOS, Profile, Community feed |
 | Design system | Logo usage, colour, type, spacing, buttons, inputs, badges, cards, avatars, map markers, navigation, modal, bottom sheet, toast, skeleton |
 
-Tokens are in `src/Web/BBG.Web.UI/wwwroot/css/tokens.css`, so the Blazor website and the
-MAUI Blazor Hybrid app read the same values.
+## In the code
+
+The website (Blazor WebAssembly) and the app (MAUI Blazor Hybrid) render the same pages from
+`BBG.Web.UI`, so the design is implemented once:
+
+| Piece | Where |
+|---|---|
+| Tokens | `wwwroot/css/tokens.css` (loaded by both host pages) |
+| Styles | `wwwroot/css/app.css`, built only from the tokens |
+| Logo badge | `wwwroot/brand/bbg-motorrad-patch.png` (generated from the original; artwork unaltered) · `Components/LogoPatch.razor` |
+| Hero art | `Components/MountainScene.razor` |
+| Ride cards, availability | `Components/RideCard.razor`, `Components/RideAvailability.razor` |
+| Registration states | `Components/RegistrationStatusPanel.razor`, `Components/StatusBadge.razor` |
+| Icons | `Components/Icon.razor` (inline stroke SVG) |
+| Navigation | `Shared/MainLayout.razor`: top bar on wide screens; below 760 px, and so always in the app, a compact header and a bottom tab bar |
+| App icon and splash | `src/Mobile/BBG.Mobile/Resources` (logo badge on #0B0D0F) |
+
+Bottom tabs are Rides, My rides, Inbox and Profile: the sections the backend supports today.
+The design's Live Map and Community tabs, live tracking and SOS arrive with their services.
+Fonts load from Google Fonts with system fallbacks; self-host them for fully offline app use.
 
 ## Principles
 
