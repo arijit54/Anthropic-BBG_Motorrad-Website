@@ -44,6 +44,10 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("tracking", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 1200, Window = TimeSpan.FromMinutes(1) }));
+    // One gallery page shows a few dozen thumbnails, each its own request; browsers cache them for a year after that.
+    o.AddPolicy("gallery", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 600, Window = TimeSpan.FromMinutes(1) }));
 });
 
 builder.Services.AddHealthChecks();

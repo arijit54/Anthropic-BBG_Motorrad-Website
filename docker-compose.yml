@@ -76,6 +76,15 @@ services:
     ports: ["5438:5432"]
     volumes: ["tracking-data:/var/lib/postgresql/data"]
 
+  community-db:
+    <<: *db
+    environment:
+      POSTGRES_DB: community
+      POSTGRES_USER: bbg
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports: ["5439:5432"]
+    volumes: ["community-data:/var/lib/postgresql/data"]
+
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     restart: unless-stopped
@@ -208,6 +217,23 @@ services:
       tracking-db: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
 
+  community-api:
+    build:
+      context: .
+      dockerfile: deploy/service.Dockerfile
+      args:
+        PROJECT: src/Services/Community/BBG.Community.Api/BBG.Community.Api.csproj
+        ASSEMBLY: BBG.Community.Api.dll
+    image: bbg/community-api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__MigrateOnStartup: "true"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}
+      ConnectionStrings__CommunityDb: Host=community-db;Database=community;Username=bbg;Password=${POSTGRES_PASSWORD}
+    depends_on:
+      community-db: { condition: service_healthy }
+
   gateway:
     build:
       context: .
@@ -225,8 +251,9 @@ services:
       ReverseProxy__Clusters__registrations__Destinations__d1__Address: http://registrations-api:8080/
       ReverseProxy__Clusters__notifications__Destinations__d1__Address: http://notifications-api:8080/
       ReverseProxy__Clusters__tracking__Destinations__d1__Address: http://tracking-api:8080/
+      ReverseProxy__Clusters__community__Destinations__d1__Address: http://community-api:8080/
     ports: ["5100:8080"]
-    depends_on: [identity-api, members-api, rides-api, registrations-api, notifications-api, tracking-api]
+    depends_on: [identity-api, members-api, rides-api, registrations-api, notifications-api, tracking-api, community-api]
 
   web:
     build:
@@ -244,4 +271,5 @@ volumes:
   registrations-data:
   notifications-data:
   tracking-data:
+  community-data:
   rabbitmq-data:

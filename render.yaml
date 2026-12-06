@@ -79,6 +79,8 @@ services:
         value: "https://bbgmotorrad-notifications.onrender.com/"
       - key: ReverseProxy__Clusters__tracking__Destinations__d1__Address
         value: "https://bbgmotorrad-tracking.onrender.com/"
+      - key: ReverseProxy__Clusters__community__Destinations__d1__Address
+        value: "https://bbgmotorrad-community.onrender.com/"
   - type: web
     name: bbgmotorrad-identity
     runtime: docker
@@ -264,6 +266,29 @@ services:
         value: "tracking-service"
       - key: ServiceAuth__ClientSecret
         generateValue: true
+  - type: web
+    name: bbgmotorrad-community          # gallery photos and brotherhood stories
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/service.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/live
+    buildFilter:
+      paths:
+        - src/Services/Community/**
+        - src/BuildingBlocks/**
+        - src/Contracts/**
+        - deploy/service.Dockerfile
+        - Directory.Build.props
+        - Directory.Packages.props
+    envVars:
+      - fromGroup: bbgmotorrad-shared
+      - fromGroup: bbgmotorrad-secrets
+      - key: PROJECT                    # build arguments for deploy/service.Dockerfile
+        value: src/Services/Community/BBG.Community.Api/BBG.Community.Api.csproj
+      - key: ASSEMBLY
+        value: BBG.Community.Api.dll
   - type: web
     name: bbgmotorrad
     runtime: static
