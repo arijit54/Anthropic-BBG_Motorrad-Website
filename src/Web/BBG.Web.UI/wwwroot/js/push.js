@@ -40,7 +40,7 @@ export async function current() {
 export async function subscribe(publicKey) {
     if (!supported()) return { problem: "This browser can't receive alerts." };
     if (!publicKey) return { problem: "SOS alerts aren't switched on for the club yet." };
-    const answer = await Notification.requestPermission();
+    const answer = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
     if (answer !== "granted") return { problem: answer === "denied" ? "Notifications are blocked for this site." : "Alerts stay off until you allow notifications." };
     try {
         const registration = await activeRegistration();

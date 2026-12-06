@@ -29,8 +29,8 @@ self.addEventListener("notificationclick", event => {
         const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
         const open = windows.find(w => w.url.startsWith(siteRoot));
         if (open) {
-            await open.focus();
             open.postMessage({ type: "bbg-open", link });   // the page navigates inside the app
+            try { await open.focus(); } catch { /* focusing can be refused; the page has navigated anyway */ }
         } else {
             await self.clients.openWindow(url);
         }
