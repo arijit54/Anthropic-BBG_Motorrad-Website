@@ -125,6 +125,22 @@ Development needs nothing more: the website uses the development VAPID key in
    For the server, create a service account key with the *Firebase Cloud Messaging API Admin* role and
    set `FCM_PROJECT_ID` and `FCM_SERVICE_ACCOUNT_JSON`.
 
+### Ride routes
+
+Captains plan a ride by putting its stops on a map (*Plan a ride*, or *Edit ride & route* on a ride's page).
+The Rides service measures the route through every stop along the roads with [OSRM](https://project-osrm.org)
+and names places with [Nominatim](https://nominatim.org); both default to OpenStreetMap's free public
+servers, which suit a club planning a few rides. When the router can't be reached the distance is measured
+in straight lines between the stops, and the planner says so. Settings (`Maps__…` on the Rides service):
+
+| Setting | Default |
+|---|---|
+| `Maps__OsrmBaseUrl` | `https://router.project-osrm.org/` (empty: straight lines only) |
+| `Maps__NominatimBaseUrl` | `https://nominatim.openstreetmap.org/` (empty: no place search; tapping the map still works) |
+| `Maps__CountryCodes` | none; e.g. `in` keeps place search to India |
+
+Riders holding seats are told when a captain changes a ride's time, route or name.
+
 ### Tests
 
 ```bash

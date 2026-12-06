@@ -112,6 +112,13 @@ as soon as the domain itself is connected. All that's left is pointing the domai
 
 When `https://bbgmotorrad.com` opens the site, share that address. The `onrender.com` addresses keep working.
 
+## Planning rides on the map
+
+Nothing to set up. When you plan or edit a ride, you put its start, stops and finish on the map, and the Rides
+service measures the distance along the roads using OpenStreetMap's free route and place servers. Place
+search keeps to India (`Maps__CountryCodes` on `bbgmotorrad-rides`). If the route server is busy, the
+distance is a straight-line estimate and the planner says so; save again later for the road distance.
+
 ## Updating
 
 Every push to the branch makes Render rebuild only the parts that changed (the `buildFilter` sections in

@@ -510,7 +510,7 @@ button.chip.on { background: var(--bbg-text); color: var(--bbg-bg-base); border-
 .timeline.readonly .timeline-leg { margin-left: 15px; height: 22px; }
 
 /* Sticky summary and publish bar */
-.editor-bar { position: sticky; bottom: 16px; z-index: 1100; display: flex; align-items: center; gap: 20px; padding: 14px 14px 14px 24px;
+.editor-bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 20px; padding: 14px 14px 14px 24px;
     border-radius: 14px; background: rgb(17 20 24 / .86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     border: 1px solid rgb(255 255 255 / .08); box-shadow: 0 18px 48px rgb(0 0 0 / .55); }
 .editor-bar-summary { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -533,7 +533,7 @@ button.chip.on { background: var(--bbg-text); color: var(--bbg-bg-base); border-
     .planner-stats .stat.main strong { font-size: 28px; }
     .planner-hint { bottom: 100px; }
     .editor-step p { margin-left: 0; }
-    .editor-bar { bottom: 8px; padding: 12px 12px 12px 16px; flex-wrap: wrap; }
+    .editor-bar { padding: 12px 12px 12px 16px; flex-wrap: wrap; }
     .editor-bar .btn { flex: 1 0 100%; }
     .timeline-actions { opacity: 1; }
 }

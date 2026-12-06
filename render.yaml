@@ -163,6 +163,8 @@ services:
         value: src/Services/Rides/BBG.Rides.Api/BBG.Rides.Api.csproj
       - key: ASSEMBLY
         value: BBG.Rides.Api.dll
+      - key: Maps__CountryCodes          # place search keeps to India; remove to search everywhere
+        value: in
   - type: web
     name: bbgmotorrad-registrations
     runtime: docker
