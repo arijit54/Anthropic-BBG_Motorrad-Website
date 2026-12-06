@@ -31,6 +31,9 @@
     <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="8.0.11" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="8.0.11" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="8.0.1" />
+    <!-- Mobile (MAUI): keep in step with the installed maui workload -->
+    <PackageVersion Include="Microsoft.Maui.Controls" Version="8.0.100" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="8.0.100" />
     <!-- Tests -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageVersion Include="xunit" Version="2.9.2" />

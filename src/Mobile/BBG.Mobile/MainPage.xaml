@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:BBG.Web.UI;assembly=BBG.Web.UI"
+             xmlns:web="clr-namespace:Microsoft.AspNetCore.Components.Web;assembly=Microsoft.AspNetCore.Components.Web"
+             x:Class="BBG.Mobile.MainPage"
+             BackgroundColor="{StaticResource Background}">
+    <BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html">
+        <BlazorWebView.RootComponents>
+            <RootComponent Selector="#app" ComponentType="{x:Type ui:Routes}" />
+            <RootComponent Selector="head::after" ComponentType="{x:Type web:HeadOutlet}" />
+        </BlazorWebView.RootComponents>
+    </BlazorWebView>
+</ContentPage>

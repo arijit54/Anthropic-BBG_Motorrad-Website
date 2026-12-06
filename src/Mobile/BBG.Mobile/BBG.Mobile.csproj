@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!--
+    BBG Motorrad mobile app: a .NET MAUI Blazor Hybrid shell around the SAME pages as the website
+    (BBG.Web.UI). Only the token store and the gateway address are app-specific.
+    Android builds on Linux, macOS and Windows; iOS needs a Mac.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net8.0-android</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">$(TargetFrameworks);net8.0-ios</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>BBG.Mobile</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <EnableDefaultCssItems>false</EnableDefaultCssItems>
+
+    <ApplicationTitle>BBG Motorrad</ApplicationTitle>
+    <ApplicationId>com.bbgmotorrad.app</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+
+    <!-- The app talks only to the API gateway. Override with -p:GatewayUrl=... for each deployment.
+         10.0.2.2 is the host machine as seen from the Android emulator. -->
+    <GatewayUrl Condition="'$(GatewayUrl)' == '' and '$(Configuration)' == 'Debug'">http://10.0.2.2:5100/</GatewayUrl>
+    <GatewayUrl Condition="'$(GatewayUrl)' == ''">https://api.bbg-motorrad.example/</GatewayUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="GatewayUrl" Value="$(GatewayUrl)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" Color="#0F1115" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0F1115" BaseSize="160,160" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Web\BBG.Web.UI\BBG.Web.UI.csproj" />
+  </ItemGroup>
+</Project>
