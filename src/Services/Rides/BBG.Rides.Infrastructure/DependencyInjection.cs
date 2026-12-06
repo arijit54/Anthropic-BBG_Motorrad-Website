@@ -1,6 +1,7 @@
 using BBG.BuildingBlocks.Common.Cqrs;
 using BBG.BuildingBlocks.Messaging.Outbox.EntityFrameworkCore;
 using BBG.Rides.Application.Abstractions;
+using BBG.Rides.Infrastructure.Maps;
 using BBG.Rides.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -19,6 +20,22 @@ public static class DependencyInjection
         services.AddScoped<IRideRepository, RideRepository>();
         services.AddScoped<IRideReadModel, RideReadModel>();
         services.AddEfCoreOutbox<RidesDbContext>(configuration);
+
+        services.AddMemoryCache();
+        services.AddOptions<MapsOptions>().Bind(configuration.GetSection(MapsOptions.SectionName));
+        foreach (var name in new[] { OsrmRoadRouter.HttpClientName, NominatimPlaceDirectory.HttpClientName })
+        {
+            services.AddHttpClient(name, (sp, http) =>
+            {
+                var maps = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<MapsOptions>>().Value;
+                http.Timeout = maps.RequestTimeout;
+                http.DefaultRequestHeaders.UserAgent.ParseAdd(maps.UserAgent);
+            });
+        }
+        services.AddScoped<IRoadRouter>(sp => ActivatorUtilities.CreateInstance<OsrmRoadRouter>(sp,
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(OsrmRoadRouter.HttpClientName)));
+        services.AddScoped<IPlaceDirectory>(sp => ActivatorUtilities.CreateInstance<NominatimPlaceDirectory>(sp,
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(NominatimPlaceDirectory.HttpClientName)));
         return services;
     }
 }

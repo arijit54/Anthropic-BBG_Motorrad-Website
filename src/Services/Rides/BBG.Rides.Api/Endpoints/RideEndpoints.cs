@@ -11,9 +11,15 @@ namespace BBG.Rides.Api.Endpoints;
 
 internal sealed class RideEndpoints : IEndpointModule
 {
-    public sealed record ScheduleRideRequest(
-        string Title, string? Description, string MeetingPoint, string Destination,
-        DateTimeOffset StartsAt, int DistanceKm, int Capacity, RideDifficulty Difficulty);
+    /// <summary>
+    /// A ride and its route. The stops run from the start to the finish; the distance is measured from them
+    /// here, so clients don't send one.
+    /// </summary>
+    public sealed record RideRequest(
+        string Title, string? Description, DateTimeOffset StartsAt, int Capacity, RideDifficulty Difficulty,
+        IReadOnlyList<RouteStopDto> Stops);
+
+    public sealed record RoutePreviewRequest(IReadOnlyList<RouteStopDto> Stops);
 
     public sealed record CancelRideRequest(string Reason);
 
@@ -29,13 +35,26 @@ internal sealed class RideEndpoints : IEndpointModule
                 (await handler.HandleAsync(new GetRideQuery(rideId), ct)).ToHttpResult(r => Results.Ok(r)))
             .AllowAnonymous();
 
-        rides.MapPost("/", async (ScheduleRideRequest body, ClaimsPrincipal user, ICommandHandler<ScheduleRideCommand, Guid> handler, CancellationToken ct) =>
-            {
-                var details = new RideDetails(body.Title, body.Description, body.MeetingPoint, body.Destination,
-                    body.StartsAt, body.DistanceKm, body.Capacity, body.Difficulty);
-                return (await handler.HandleAsync(new ScheduleRideCommand(details, user.GetUserId()), ct))
-                    .ToHttpResult(id => Results.Created($"/api/rides/{id}", new { id }));
-            })
+        rides.MapPost("/", async (RideRequest body, ClaimsPrincipal user, ICommandHandler<ScheduleRideCommand, Guid> handler, CancellationToken ct) =>
+                (await handler.HandleAsync(new ScheduleRideCommand(Details(body), body.Stops ?? [], user.GetUserId()), ct))
+                    .ToHttpResult(id => Results.Created($"/api/rides/{id}", new { id })))
+            .RequireAuthorization(Policies.Admin);
+
+        rides.MapPut("/{rideId:guid}", async (Guid rideId, RideRequest body, ICommandHandler<UpdateRideCommand> handler, CancellationToken ct) =>
+                (await handler.HandleAsync(new UpdateRideCommand(rideId, Details(body), body.Stops ?? []), ct)).ToHttpResult(Results.NoContent))
+            .RequireAuthorization(Policies.Admin);
+
+        // Planning helpers for the captain's route map.
+        rides.MapPost("/route-preview", async (RoutePreviewRequest body, IQueryHandler<PreviewRouteQuery, RoutePlanDto> handler, CancellationToken ct) =>
+                (await handler.HandleAsync(new PreviewRouteQuery(body.Stops ?? []), ct)).ToHttpResult(r => Results.Ok(r)))
+            .RequireAuthorization(Policies.Admin);
+
+        rides.MapGet("/places", async (string? q, double? lat, double? lon, IQueryHandler<SearchPlacesQuery, IReadOnlyList<PlaceDto>> handler, CancellationToken ct) =>
+                (await handler.HandleAsync(new SearchPlacesQuery(q ?? string.Empty, lat, lon), ct)).ToHttpResult(r => Results.Ok(r)))
+            .RequireAuthorization(Policies.Admin);
+
+        rides.MapGet("/places/at", async (double lat, double lon, IQueryHandler<NamePlaceQuery, PlaceDto> handler, CancellationToken ct) =>
+                (await handler.HandleAsync(new NamePlaceQuery(lat, lon), ct)).ToHttpResult(r => Results.Ok(r)))
             .RequireAuthorization(Policies.Admin);
 
         rides.MapPost("/{rideId:guid}/cancel", async (Guid rideId, CancelRideRequest body, ICommandHandler<CancelRideCommand> handler, CancellationToken ct) =>
@@ -48,4 +67,7 @@ internal sealed class RideEndpoints : IEndpointModule
             .WithTags("Internal")
             .RequireAuthorization(Policies.Service);
     }
+
+    private static RideDetails Details(RideRequest body) =>
+        new(body.Title, body.Description, body.StartsAt, body.Capacity, body.Difficulty);
 }

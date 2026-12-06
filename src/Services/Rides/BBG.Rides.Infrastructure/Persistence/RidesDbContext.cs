@@ -26,6 +26,8 @@ public sealed class RidesDbContext(DbContextOptions<RidesDbContext> options) : D
             b.Property(x => x.CancellationReason).HasMaxLength(500);
             b.Property(x => x.Difficulty).HasConversion<string>().HasMaxLength(20);
             b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            b.Property(x => x.RouteSource).HasConversion<string>().HasMaxLength(20);
+            b.Property(x => x.RouteGeometry).HasMaxLength(RideRoute.MaxGeometryLength);
             b.Ignore(x => x.SeatsAvailable);
             b.HasIndex(x => new { x.Status, x.StartsAt });
 
@@ -41,6 +43,14 @@ public sealed class RidesDbContext(DbContextOptions<RidesDbContext> options) : D
                 r.HasIndex("RideId", nameof(SeatReservation.MemberId)).IsUnique();
             });
             b.Navigation(x => x.Reservations).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+            // The stops are always read and written with their ride, in order: one JSON column keeps them together.
+            b.OwnsMany(x => x.Stops, s =>
+            {
+                s.ToJson("stops");
+                s.Property(x => x.Name).HasMaxLength(RouteStop.MaxNameLength);
+            });
+            b.Navigation(x => x.Stops).UsePropertyAccessMode(PropertyAccessMode.Field);
         });
     }
 

@@ -9,19 +9,30 @@ public enum RideDifficulty
     Challenging
 }
 
+/// <summary>What an update changed, so riders are told only about what matters to them.</summary>
+[Flags]
+public enum RideChanges
+{
+    None = 0,
+    Title = 1,
+    Description = 2,
+    StartTime = 4,
+    Capacity = 8,
+    Difficulty = 16,
+    Route = 32
+}
+
 public enum RideStatus
 {
     Scheduled,
     Cancelled
 }
 
+/// <summary>What a captain decides about a ride apart from its route.</summary>
 public sealed record RideDetails(
     string Title,
     string? Description,
-    string MeetingPoint,
-    string Destination,
     DateTimeOffset StartsAt,
-    int DistanceKm,
     int Capacity,
     RideDifficulty Difficulty);
 
@@ -34,6 +45,7 @@ public sealed class Ride
     public const int MaxCapacity = 500;
 
     private readonly List<SeatReservation> _reservations = [];
+    private readonly List<RouteStop> _stops = [];
 
     private Ride() { } // EF Core
 
@@ -44,6 +56,11 @@ public sealed class Ride
     public string Destination { get; private set; } = string.Empty;
     public DateTimeOffset StartsAt { get; private set; }
     public int DistanceKm { get; private set; }
+    public int? DurationMinutes { get; private set; }
+    public RouteSource RouteSource { get; private set; }
+
+    /// <summary>The road line through the stops as an encoded polyline; null when it is drawn as straight lines.</summary>
+    public string? RouteGeometry { get; private set; }
     public int Capacity { get; private set; }
     public RideDifficulty Difficulty { get; private set; }
     public RideStatus Status { get; private set; }
@@ -58,39 +75,90 @@ public sealed class Ride
     public int ReservedSeats { get; private set; }
 
     public IReadOnlyCollection<SeatReservation> Reservations => _reservations.AsReadOnly();
+
+    /// <summary>Start, stops along the way and finish, in riding order. Empty for rides planned before routes existed.</summary>
+    public IReadOnlyList<RouteStop> Stops => _stops.AsReadOnly();
     public int SeatsAvailable => Math.Max(0, Capacity - ReservedSeats);
 
-    public static Result<Ride> Schedule(RideDetails details, Guid captainId, DateTimeOffset now)
+    public static Result<Ride> Schedule(RideDetails details, RideRoute route, Guid captainId, DateTimeOffset now)
     {
-        var title = details.Title?.Trim() ?? string.Empty;
-        var description = string.IsNullOrWhiteSpace(details.Description) ? null : details.Description.Trim();
-        var meetingPoint = details.MeetingPoint?.Trim() ?? string.Empty;
-        var destination = details.Destination?.Trim() ?? string.Empty;
+        var validation = Validate(details, route, now);
+        if (validation.IsFailure) return validation.Error;
 
-        if (title.Length is < 3 or > 120) return RideErrors.InvalidTitle;
-        if (description is { Length: > 4000 }) return RideErrors.InvalidDescription;
-        if (meetingPoint.Length is 0 or > 200 || destination.Length is 0 or > 200) return RideErrors.InvalidLocation;
-        if (details.StartsAt <= now) return RideErrors.StartInPast;
-        if (details.Capacity is < 1 or > MaxCapacity) return RideErrors.InvalidCapacity;
-        if (details.DistanceKm is < 1 or > 5000) return RideErrors.InvalidDistance;
-
-        return new Ride
+        var ride = new Ride
         {
             Id = Guid.NewGuid(),
-            Title = title,
-            Description = description,
-            MeetingPoint = meetingPoint,
-            Destination = destination,
-            // Stored as UTC: clients send local times (e.g. +05:30), and PostgreSQL timestamptz takes UTC only.
-            StartsAt = details.StartsAt.ToUniversalTime(),
-            DistanceKm = details.DistanceKm,
-            Capacity = details.Capacity,
-            Difficulty = details.Difficulty,
             Status = RideStatus.Scheduled,
             CaptainId = captainId,
             CreatedAt = now
         };
+        ride.Apply(details, route);
+        return ride;
     }
+
+    /// <summary>
+    /// Changes a ride that hasn't started yet. Seats already taken stay taken, so the capacity can't drop below them.
+    /// </summary>
+    public Result<RideChanges> Update(RideDetails details, RideRoute route, DateTimeOffset now)
+    {
+        if (Status == RideStatus.Cancelled) return RideErrors.Cancelled;
+        if (now >= StartsAt) return RideErrors.AlreadyStarted;
+
+        var validation = Validate(details, route, now);
+        if (validation.IsFailure) return validation.Error;
+        if (details.Capacity < ReservedSeats) return RideErrors.CapacityBelowReserved(ReservedSeats);
+
+        var before = (Title, Description, StartsAt, Capacity, Difficulty, Route: RouteKey());
+        Apply(details, route);
+
+        var changes = RideChanges.None;
+        if (Title != before.Title) changes |= RideChanges.Title;
+        if (Description != before.Description) changes |= RideChanges.Description;
+        if (StartsAt != before.StartsAt) changes |= RideChanges.StartTime;
+        if (Capacity != before.Capacity) changes |= RideChanges.Capacity;
+        if (Difficulty != before.Difficulty) changes |= RideChanges.Difficulty;
+        if (RouteKey() != before.Route) changes |= RideChanges.Route;
+        return changes;
+    }
+
+    private string RouteKey() =>
+        string.Join('|', _stops.Select(s => FormattableString.Invariant($"{s.Name}@{s.Latitude},{s.Longitude}"))) + "#" + DistanceKm;
+
+    private static Result Validate(RideDetails details, RideRoute route, DateTimeOffset now)
+    {
+        var title = details.Title?.Trim() ?? string.Empty;
+        if (title.Length is < 3 or > 120) return RideErrors.InvalidTitle;
+        if (details.Description?.Trim() is { Length: > 4000 }) return RideErrors.InvalidDescription;
+        if (details.StartsAt <= now) return RideErrors.StartInPast;
+        if (details.Capacity is < 1 or > MaxCapacity) return RideErrors.InvalidCapacity;
+
+        if (route.Stops is null || route.Stops.Count is < RideRoute.MinStops or > RideRoute.MaxStops) return RideErrors.InvalidStopCount;
+        if (route.Geometry is { Length: > RideRoute.MaxGeometryLength }) return RideErrors.InvalidRoute;
+        if (route.DurationMinutes is < 0) return RideErrors.InvalidRoute;
+        if (!double.IsFinite(route.DistanceKm) || RoundKm(route.DistanceKm) is < 1 or > 5000) return RideErrors.InvalidDistance;
+        return Result.Success();
+    }
+
+    private void Apply(RideDetails details, RideRoute route)
+    {
+        Title = details.Title.Trim();
+        Description = string.IsNullOrWhiteSpace(details.Description) ? null : details.Description.Trim();
+        // Stored as UTC: clients send local times (e.g. +05:30), and PostgreSQL timestamptz takes UTC only.
+        StartsAt = details.StartsAt.ToUniversalTime();
+        Capacity = details.Capacity;
+        Difficulty = details.Difficulty;
+
+        _stops.Clear();
+        _stops.AddRange(route.Stops);
+        MeetingPoint = route.Stops[0].Name;
+        Destination = route.Stops[^1].Name;
+        DistanceKm = RoundKm(route.DistanceKm);
+        DurationMinutes = route.DurationMinutes;
+        RouteGeometry = route.Geometry;
+        RouteSource = route.Source;
+    }
+
+    private static int RoundKm(double km) => (int)Math.Round(km, MidpointRounding.AwayFromZero);
 
     /// <summary>
     /// Reserves a seat for a registration. Idempotent per registration id, so a redelivered

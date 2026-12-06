@@ -7,14 +7,22 @@ public class RideTests
 {
     private static readonly FixedClock Clock = FixedClock.At(2026, 3, 1);
 
+    internal static RouteStop Stop(string name, double lat, double lon) => RouteStop.Create(name, lat, lon).Value;
+
+    internal static RideRoute Route(double km = 120, params RouteStop[] stops) =>
+        new(stops.Length > 0 ? stops : [Stop("Fuel station, NH48", 13.0359, 77.5970), Stop("Nandi Hills", 13.3702, 77.6835)],
+            km, 150, "abc", RouteSource.Road);
+
+    internal static RideDetails Details(DateTimeOffset startsAt, int capacity = 2, string title = "Sunrise to the hills") =>
+        new(title, null, startsAt, capacity, RideDifficulty.Easy);
+
     internal static Ride NewRide(int capacity = 2, DateTimeOffset? startsAt = null) =>
-        Ride.Schedule(new RideDetails("Sunrise to the hills", null, "Fuel station, NH48", "Nandi Hills",
-            startsAt ?? Clock.Now.AddDays(7), 120, capacity, RideDifficulty.Easy), Guid.NewGuid(), Clock.Now).Value;
+        Ride.Schedule(Details(startsAt ?? Clock.Now.AddDays(7), capacity), Route(), Guid.NewGuid(), Clock.Now).Value;
 
     [Fact]
     public void Schedule_rejects_a_start_in_the_past()
     {
-        var result = Ride.Schedule(new RideDetails("Night ride", null, "A", "B", Clock.Now.AddMinutes(-1), 50, 10, RideDifficulty.Easy), Guid.NewGuid(), Clock.Now);
+        var result = Ride.Schedule(Details(Clock.Now.AddMinutes(-1), 10), Route(), Guid.NewGuid(), Clock.Now);
         Assert.Equal(RideErrors.StartInPast, result.Error);
     }
 
@@ -35,7 +43,7 @@ public class RideTests
     [InlineData(Ride.MaxCapacity + 1)]
     public void Schedule_rejects_invalid_capacity(int capacity)
     {
-        var result = Ride.Schedule(new RideDetails("Ride", null, "A", "B", Clock.Now.AddDays(1), 50, capacity, RideDifficulty.Easy), Guid.NewGuid(), Clock.Now);
+        var result = Ride.Schedule(Details(Clock.Now.AddDays(1), capacity), Route(), Guid.NewGuid(), Clock.Now);
         Assert.Equal(RideErrors.InvalidCapacity, result.Error);
     }
 
@@ -100,6 +108,115 @@ public class RideTests
         Assert.True(ride.ReleaseSeat(registrationId));
         Assert.False(ride.ReleaseSeat(registrationId));
         Assert.Equal(1, ride.SeatsAvailable);
+    }
+
+    [Fact]
+    public void Schedule_takes_meeting_point_destination_and_distance_from_the_route()
+    {
+        var stops = new[] { Stop("  Esplanade ", 22.5646, 88.3433), Stop("Kolaghat", 22.4333, 87.8667), Stop("Digha beach", 21.6266, 87.5074) };
+
+        var ride = Ride.Schedule(Details(Clock.Now.AddDays(3)), Route(184.6, stops), Guid.NewGuid(), Clock.Now).Value;
+
+        Assert.Equal("Esplanade", ride.MeetingPoint);
+        Assert.Equal("Digha beach", ride.Destination);
+        Assert.Equal(185, ride.DistanceKm);
+        Assert.Equal(3, ride.Stops.Count);
+        Assert.Equal(RouteSource.Road, ride.RouteSource);
+        Assert.Equal(150, ride.DurationMinutes);
+    }
+
+    [Fact]
+    public void Schedule_needs_a_start_and_a_finish()
+    {
+        var oneStop = Route(10, Stop("Only here", 22.5, 88.3));
+        Assert.Equal(RideErrors.InvalidStopCount, Ride.Schedule(Details(Clock.Now.AddDays(1)), oneStop, Guid.NewGuid(), Clock.Now).Error);
+
+        var tooMany = Route(100, Enumerable.Range(0, RideRoute.MaxStops + 1).Select(i => Stop($"Stop {i}", 22 + i * 0.01, 88)).ToArray());
+        Assert.Equal(RideErrors.InvalidStopCount, Ride.Schedule(Details(Clock.Now.AddDays(1)), tooMany, Guid.NewGuid(), Clock.Now).Error);
+    }
+
+    [Theory]
+    [InlineData(0.4)]
+    [InlineData(5001)]
+    public void Schedule_rejects_a_route_that_is_too_short_or_too_long(double km)
+    {
+        Assert.Equal(RideErrors.InvalidDistance, Ride.Schedule(Details(Clock.Now.AddDays(1)), Route(km), Guid.NewGuid(), Clock.Now).Error);
+    }
+
+    [Theory]
+    [InlineData("", 22.5, 88.3)]
+    [InlineData("Somewhere", 91, 88.3)]
+    [InlineData("Somewhere", 22.5, -181)]
+    public void A_stop_needs_a_name_and_a_position_on_the_map(string name, double lat, double lon)
+    {
+        Assert.True(RouteStop.Create(name, lat, lon).IsFailure);
+    }
+
+    [Fact]
+    public void Straight_line_distance_follows_every_stop_in_order()
+    {
+        // Kolkata → Kolaghat → Digha is longer than Kolkata → Digha directly.
+        var kolkata = Stop("Kolkata", 22.5726, 88.3639);
+        var kolaghat = Stop("Kolaghat", 22.4333, 87.8667);
+        var digha = Stop("Digha", 21.6266, 87.5074);
+
+        var direct = GeoMath.PathKm([kolkata, digha]);
+        var viaKolaghat = GeoMath.PathKm([kolkata, kolaghat, digha]);
+
+        Assert.InRange(direct, 135, 140);
+        Assert.True(viaKolaghat > direct);
+        Assert.Equal(GeoMath.HaversineKm(22.5726, 88.3639, 22.4333, 87.8667) + GeoMath.HaversineKm(22.4333, 87.8667, 21.6266, 87.5074), viaKolaghat, 6);
+    }
+
+    [Fact]
+    public void Update_changes_the_details_and_the_route()
+    {
+        var ride = NewRide(capacity: 5);
+        var newStops = new[] { Stop("Howrah", 22.5958, 88.2636), Stop("Bandel", 22.9200, 88.3800), Stop("Shantiniketan", 23.6800, 87.6800) };
+
+        var result = ride.Update(Details(Clock.Now.AddDays(10), capacity: 8, title: "Poush mela run"), Route(212.2, newStops), Clock.Now);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(RideChanges.Title | RideChanges.StartTime | RideChanges.Capacity | RideChanges.Route, result.Value);
+        Assert.Equal("Poush mela run", ride.Title);
+        Assert.Equal(8, ride.Capacity);
+        Assert.Equal("Howrah", ride.MeetingPoint);
+        Assert.Equal("Shantiniketan", ride.Destination);
+        Assert.Equal(212, ride.DistanceKm);
+        Assert.Equal(["Howrah", "Bandel", "Shantiniketan"], ride.Stops.Select(s => s.Name));
+    }
+
+    [Fact]
+    public void Update_with_the_same_values_changes_nothing()
+    {
+        var startsAt = Clock.Now.AddDays(7);
+        var ride = NewRide(capacity: 2, startsAt: startsAt);
+
+        Assert.Equal(RideChanges.None, ride.Update(Details(startsAt, capacity: 2), Route(), Clock.Now).Value);
+    }
+
+    [Fact]
+    public void Update_keeps_the_capacity_at_or_above_the_seats_already_taken()
+    {
+        var ride = NewRide(capacity: 3);
+        ride.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), Clock.Now);
+        ride.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), Clock.Now);
+
+        var result = ride.Update(Details(Clock.Now.AddDays(7), capacity: 1), Route(), Clock.Now);
+
+        Assert.Equal("rides.capacity_below_reserved", result.Error.Code);
+        Assert.Equal(3, ride.Capacity);
+    }
+
+    [Fact]
+    public void Update_is_refused_for_cancelled_or_started_rides()
+    {
+        var cancelled = NewRide();
+        cancelled.Cancel("Cyclone warning");
+        Assert.Equal(RideErrors.Cancelled, cancelled.Update(Details(Clock.Now.AddDays(7)), Route(), Clock.Now).Error);
+
+        var started = NewRide(startsAt: Clock.Now.AddHours(1));
+        Assert.Equal(RideErrors.AlreadyStarted, started.Update(Details(Clock.Now.AddDays(7)), Route(), Clock.Now.AddHours(2)).Error);
     }
 
     [Fact]

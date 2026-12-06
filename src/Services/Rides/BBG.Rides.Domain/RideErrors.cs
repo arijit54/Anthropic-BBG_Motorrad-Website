@@ -6,14 +6,19 @@ public static class RideErrors
 {
     public static readonly Error NotFound = Error.NotFound("rides.not_found", "Ride not found.");
     public static readonly Error InvalidTitle = Error.Validation("rides.invalid_title", "Title must be 3-120 characters.");
-    public static readonly Error InvalidLocation = Error.Validation("rides.invalid_location", "Meeting point and destination are required (max 200 characters).");
+    public static readonly Error InvalidStopCount = Error.Validation("rides.invalid_stop_count", $"A route needs a start and a finish, and at most {RideRoute.MaxStops} stops in all.");
+    public static readonly Error InvalidStopName = Error.Validation("rides.invalid_stop_name", $"Every stop needs a name of at most {RouteStop.MaxNameLength} characters.");
+    public static readonly Error InvalidStopPosition = Error.Validation("rides.invalid_stop_position", "A stop's position is not on the map.");
+    public static readonly Error InvalidRoute = Error.Validation("rides.invalid_route", "The route could not be read.");
     public static readonly Error InvalidDescription = Error.Validation("rides.invalid_description", "Description must be at most 4000 characters.");
     public static readonly Error StartInPast = Error.Validation("rides.start_in_past", "A ride must start in the future.");
     public static readonly Error InvalidCapacity = Error.Validation("rides.invalid_capacity", $"Capacity must be between 1 and {Ride.MaxCapacity}.");
-    public static readonly Error InvalidDistance = Error.Validation("rides.invalid_distance", "Distance must be between 1 and 5000 km.");
+    public static readonly Error InvalidDistance = Error.Validation("rides.invalid_distance", "The route must be between 1 and 5000 km long.");
     public static readonly Error Full = Error.Conflict("rides.full", "The ride is full.");
     public static readonly Error Cancelled = Error.Conflict("rides.cancelled", "The ride has been cancelled.");
     public static readonly Error AlreadyStarted = Error.Conflict("rides.already_started", "The ride has already started.");
     public static readonly Error AlreadyRegistered = Error.Conflict("rides.already_registered", "The member already holds a seat on this ride.");
+    public static Error CapacityBelowReserved(int reserved) =>
+        Error.Validation("rides.capacity_below_reserved", $"{reserved} riders already hold seats, so the capacity can't be lower than {reserved}.");
     public static readonly Error CancellationReasonRequired = Error.Validation("rides.cancellation_reason_required", "A reason is required to cancel a ride.");
 }

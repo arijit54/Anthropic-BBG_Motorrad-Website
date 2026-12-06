@@ -18,7 +18,7 @@ namespace BBG.Rides.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("rides")
-                .HasAnnotation("ProductVersion", "8.0.11")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -93,6 +93,9 @@ namespace BBG.Rides.Infrastructure.Persistence.Migrations
                     b.Property<int>("DistanceKm")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("DurationMinutes")
+                        .HasColumnType("integer");
+
                     b.Property<string>("MeetingPoint")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -100,6 +103,15 @@ namespace BBG.Rides.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("ReservedSeats")
                         .HasColumnType("integer");
+
+                    b.Property<string>("RouteGeometry")
+                        .HasMaxLength(200000)
+                        .HasColumnType("character varying(200000)");
+
+                    b.Property<string>("RouteSource")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<DateTimeOffset>("StartsAt")
                         .HasColumnType("timestamp with time zone");
@@ -129,6 +141,33 @@ namespace BBG.Rides.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("BBG.Rides.Domain.Ride", b =>
                 {
+                    b.OwnsMany("BBG.Rides.Domain.RouteStop", "Stops", b1 =>
+                        {
+                            b1.Property<Guid>("RideId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<double>("Latitude");
+
+                            b1.Property<double>("Longitude");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(120);
+
+                            b1.HasKey("RideId", "__synthesizedOrdinal");
+
+                            b1.ToTable("rides", "rides");
+
+                            b1
+                                .ToJson("stops")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("RideId");
+                        });
+
                     b.OwnsMany("BBG.Rides.Domain.SeatReservation", "Reservations", b1 =>
                         {
                             b1.Property<Guid>("RegistrationId")
@@ -155,6 +194,8 @@ namespace BBG.Rides.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Reservations");
+
+                    b.Navigation("Stops");
                 });
 #pragma warning restore 612, 618
         }

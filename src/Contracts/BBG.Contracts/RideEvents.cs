@@ -9,3 +9,22 @@ public sealed record RideScheduled(
 /// <summary>Rides → Registrations, Notifications: a ride was called off.</summary>
 public sealed record RideCancelled(
     Guid RideId, string Title, DateTimeOffset StartsAt, string Reason, IReadOnlyList<Guid> AffectedMemberIds) : IntegrationEvent;
+
+/// <summary>
+/// Rides → Registrations, Notifications: a captain changed a ride before it started.
+/// <see cref="Changes"/> names what changed ("title", "description", "start_time", "capacity", "difficulty", "route").
+/// </summary>
+public sealed record RideUpdated(
+    Guid RideId, string Title, DateTimeOffset StartsAt, string MeetingPoint, string Destination, int DistanceKm,
+    IReadOnlyList<string> Changes, IReadOnlyList<Guid> AffectedMemberIds) : IntegrationEvent;
+
+/// <summary>The values <see cref="RideUpdated.Changes"/> can hold.</summary>
+public static class RideUpdatedChanges
+{
+    public const string Title = "title";
+    public const string Description = "description";
+    public const string StartTime = "start_time";
+    public const string Capacity = "capacity";
+    public const string Difficulty = "difficulty";
+    public const string Route = "route";
+}

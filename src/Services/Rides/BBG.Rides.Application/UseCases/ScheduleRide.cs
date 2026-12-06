@@ -7,14 +7,19 @@ using BBG.Rides.Domain;
 
 namespace BBG.Rides.Application.UseCases;
 
-public sealed record ScheduleRideCommand(RideDetails Details, Guid CaptainId) : ICommand<Guid>;
+public sealed record ScheduleRideCommand(RideDetails Details, IReadOnlyList<RouteStopDto> Stops, Guid CaptainId) : ICommand<Guid>;
 
-internal sealed class ScheduleRideHandler(IRideRepository rides, IIntegrationEventOutbox outbox, IUnitOfWork unitOfWork, TimeProvider clock)
+internal sealed class ScheduleRideHandler(
+    IRideRepository rides, IRoutePlanning planning, IIntegrationEventOutbox outbox, IUnitOfWork unitOfWork, TimeProvider clock)
     : ICommandHandler<ScheduleRideCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(ScheduleRideCommand command, CancellationToken cancellationToken)
     {
-        var ride = Ride.Schedule(command.Details, command.CaptainId, clock.GetUtcNow());
+        // The distance is always measured here from the stops, never taken from the client.
+        var planned = await planning.PlanAsync(command.Stops, cancellationToken);
+        if (planned.IsFailure) return planned.Error;
+
+        var ride = Ride.Schedule(command.Details, planned.Value.Route, command.CaptainId, clock.GetUtcNow());
         if (ride.IsFailure) return ride.Error;
 
         var r = ride.Value;

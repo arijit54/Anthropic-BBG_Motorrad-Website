@@ -10,7 +10,12 @@ public static class DependencyInjection
     public static IServiceCollection AddRidesApplication(this IServiceCollection services)
     {
         services.AddScoped<ICommandHandler<ScheduleRideCommand, Guid>, ScheduleRideHandler>();
+        services.AddScoped<ICommandHandler<UpdateRideCommand>, UpdateRideHandler>();
         services.AddScoped<ICommandHandler<CancelRideCommand>, CancelRideHandler>();
+        services.AddScoped<IRoutePlanning, RoutePlanning>();
+        services.AddScoped<IQueryHandler<PreviewRouteQuery, RoutePlanDto>, PreviewRouteHandler>();
+        services.AddScoped<IQueryHandler<SearchPlacesQuery, IReadOnlyList<PlaceDto>>, SearchPlacesHandler>();
+        services.AddScoped<IQueryHandler<NamePlaceQuery, PlaceDto>, NamePlaceHandler>();
         services.AddScoped<IQueryHandler<GetRideQuery, RideDetailsDto>, GetRideHandler>();
         services.AddScoped<IQueryHandler<ListUpcomingRidesQuery, IReadOnlyList<RideSummaryDto>>, ListUpcomingRidesHandler>();
         return services;
