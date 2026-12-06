@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BBG.Tracking.Application/BBG.Tracking.Application.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/BBG.BuildingBlocks.Messaging.Outbox.EntityFrameworkCore/BBG.BuildingBlocks.Messaging.Outbox.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/BBG.BuildingBlocks.Http/BBG.BuildingBlocks.Http.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="BBG.Tracking.UnitTests" />
+  </ItemGroup>
+</Project>
