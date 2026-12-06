@@ -62,9 +62,14 @@ and can plan and cancel rides.
 
 ### Put it online for free
 
-[docs/DEPLOY-FREE.md](docs/DEPLOY-FREE.md) runs the whole system on one free Oracle Cloud VM, with a free
-DuckDNS address and an automatic HTTPS certificate (`deploy/server/`). HTTPS is what browsers need for
-location sharing and SOS alerts.
+- **No card, no computer:** [docs/DEPLOY-RENDER.md](docs/DEPLOY-RENDER.md) uses Render's free plan
+  (`render.yaml`) with a free Neon database and a free CloudAMQP broker, all set up from a phone browser.
+  Services sleep when idle, so the first visit after a quiet spell takes a minute or two.
+- **Always on:** [docs/DEPLOY-FREE.md](docs/DEPLOY-FREE.md) runs the whole system on one free Oracle Cloud VM,
+  with a free DuckDNS address and an automatic HTTPS certificate (`deploy/server/`). Oracle asks for a card
+  to verify sign-up.
+
+Either way the site is served over HTTPS, which browsers need for location sharing and SOS alerts.
 
 ### From your IDE (debugging)
 

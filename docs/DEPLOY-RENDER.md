@@ -1,0 +1,109 @@
+# Putting BBG Motorrad online with Render's free plan
+
+This puts the website online at `https://bbgmotorrad.onrender.com` so you can share it with friends. It
+costs nothing and needs no credit card or computer: every step works in a phone browser.
+
+Three free services do the work:
+
+| Service | What it runs | Free plan |
+|---|---|---|
+| [Render](https://render.com) | the website, the gateway and the six services | free web services and a free static site |
+| [Neon](https://neon.tech) | the PostgreSQL database | 1 GB per project, no expiry, no card |
+| [CloudAMQP](https://www.cloudamqp.com) | the message broker (registrations and notifications) | free shared plan |
+
+The design doesn't change. Every service is still deployed on its own, the services still talk to each other
+over REST, and the broker still carries only registrations and notifications.
+
+## What to expect from free
+
+- **Services sleep.** Render stops a free service after 15 minutes without visitors. The first visit after a
+  quiet spell takes **about 1–2 minutes** while everything wakes; keep the page open. After that the site is
+  quick, and it stays awake while people use it: the gateway wakes all the services together.
+- **SOS works, with a caveat.** While the site is being used, an SOS reaches everyone immediately. If the site
+  has been idle, the SOS is stored safely and goes out once the services are awake again, which can take a
+  couple of minutes. Fine for trying the app with friends; not something to rely on in an emergency yet.
+- **750 free hours a month.** Render counts hours per running service, so with all 7 services awake the
+  hours go about 7 times as fast: roughly 100 hours of actual use a month (around 3 hours a day). If they run
+  out, Render pauses the services until the next month.
+- **One shared database.** All services use one Neon database, each in its own schema with its own tables and
+  migrations. (On a real server each service gets its own database server; see `docs/DEPLOY-FREE.md`.)
+- **Service addresses are public.** Render's free services can't receive private traffic, so the services
+  call each other over HTTPS. Their `/internal` endpoints still require a service token, so outsiders can't
+  use them.
+
+## Step 1: the database (Neon), about 3 minutes
+
+1. Open [neon.tech](https://neon.tech) and sign up (*Continue with Google* or GitHub).
+2. Create a project: name `bbg-motorrad`, Postgres version as offered, region **AWS Asia Pacific (Singapore)**.
+3. On the project dashboard, press **Connect**. Turn **Connection pooling off**, then copy the connection
+   string. It looks like
+   `postgresql://neondb_owner:...@ep-something.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`.
+   Keep it somewhere safe for step 3; it is a password.
+
+## Step 2: the message broker (CloudAMQP), about 3 minutes
+
+1. Open [cloudamqp.com](https://www.cloudamqp.com) and sign up.
+2. **Create new instance**: any name (e.g. `bbg-motorrad`), the **free** plan (a "Lemur" or "Lemming"
+   plan; either works), region **AWS ap-southeast-1 (Singapore)** or **ap-south-1 (Mumbai)**.
+3. Open the instance and copy the **AMQP URL**. It starts with `amqps://`. Also a password.
+
+## Step 3: the shared secrets (Render), about 3 minutes
+
+1. Open [render.com](https://render.com) and sign up **with GitHub**, so Render can see the repository.
+2. In the dashboard, open **Environment Groups → New Environment Group**.
+3. Name it exactly **`bbgmotorrad-secrets`** and add these three variables:
+
+   | Key | Value |
+   |---|---|
+   | `DATABASE_URL` | the Neon connection string from step 1 |
+   | `RabbitMq__Uri` | the CloudAMQP AMQP URL from step 2 |
+   | `Bootstrap__AdminEmails__0` | the e-mail you'll sign up with; that account becomes the ride captain (admin) |
+
+4. Save.
+
+## Step 4: everything else (Render Blueprint), 5 minutes plus about 30 minutes of building
+
+1. In the dashboard, **New → Blueprint**.
+2. Pick the repository **Anthropic-BBG_Motorrad-Website** and the branch that has `render.yaml`
+   (`claude/adoring-goldberg-myuue6` until it's merged into `main`).
+3. Render reads `render.yaml` and lists 8 items: `bbgmotorrad` (the website), `bbgmotorrad-gateway` and the
+   six `bbgmotorrad-…` services, plus the group `bbgmotorrad-shared`. Press **Apply**.
+4. Render builds everything. The first build takes roughly 20–40 minutes; each service shows **Live** when done.
+   Render generates the remaining secrets itself (the sign-in key and the services' own passwords).
+
+**Check the addresses.** Open each service and look at its address under the name. They must be exactly
+`https://bbgmotorrad.onrender.com` (website) and `https://bbgmotorrad-<name>.onrender.com` (the others). If
+Render added extra letters to any of them (because someone else already uses that name), the services won't
+find each other: the prefix in `render.yaml` needs changing to one of your own.
+
+## Step 5: use it
+
+1. Open **https://bbgmotorrad.onrender.com** on your phone. The first time, give it a minute or two.
+2. Sign up with the e-mail you put in `Bootstrap__AdminEmails__0`; you're the ride captain and can plan rides.
+3. Share the address with your friends. In Chrome, **⋮ → Add to Home screen** puts it on the phone like an app.
+
+## Updating
+
+Every push to the branch makes Render rebuild only the parts that changed (the `buildFilter` sections in
+`render.yaml`), and each service applies its own database changes when it starts.
+
+## Optional: SOS alerts on phones (Web Push)
+
+Push alerts need a VAPID key pair (see *SOS push alerts* in the README; generating one needs a computer or a
+web tool you trust). Add `Push__WebPush__PublicKey`, `Push__WebPush__PrivateKey` and
+`Push__WebPush__Subject` (`mailto:` plus your e-mail) to `bbgmotorrad-secrets`, then redeploy
+`bbgmotorrad-notifications`. Without them everything else works, and alerts still show in the site's inbox.
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| Page loads but sign-in spins for a long time | Services are waking; wait 1–2 minutes and try again |
+| "temporarily unavailable" message | A service was still waking; try again in a minute |
+| A service fails to deploy with a database error | `DATABASE_URL` missing or mistyped in `bbgmotorrad-secrets` |
+| Registrations stay "Pending" | `RabbitMq__Uri` missing or wrong; check the `bbgmotorrad-rides` logs |
+| Everything stopped near the end of the month | The 750 free hours ran out; they reset on the 1st |
+| Blueprint says the group `bbgmotorrad-secrets` doesn't exist | Create it first (step 3), with that exact name |
+
+When the club wants a site that never sleeps, the same code runs on one small server: see
+`docs/DEPLOY-FREE.md`.
