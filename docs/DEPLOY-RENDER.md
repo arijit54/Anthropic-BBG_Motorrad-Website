@@ -35,8 +35,9 @@ over REST, and the broker still carries only registrations and notifications.
 
 1. Open [neon.tech](https://neon.tech) and sign up (*Continue with Google* or GitHub).
 2. Create a project: name `bbg-motorrad`, Postgres version as offered, region **AWS Asia Pacific (Singapore)**.
-3. On the project dashboard, press **Connect**. Turn **Connection pooling off**, then copy only the
-   connection string itself (not the `.env` snippet with `DATABASE_URL=` lines). It looks like
+3. On the project dashboard, press **Connect**. Turn **Connection pooling off** and tap the **eye icon** so
+   the real password shows (it starts with `npg_`; copied while hidden, it is just `********`). Then copy only
+   the connection string itself (not the `.env` snippet with `DATABASE_URL=` lines). It looks like
    `postgresql://neondb_owner:...@ep-something.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`.
    Keep it somewhere safe for step 3; it is a password.
 
@@ -100,6 +101,7 @@ web tool you trust). Add `Push__WebPush__PublicKey`, `Push__WebPush__PrivateKey`
 | Page loads but sign-in spins for a long time | Services are waking; wait 1–2 minutes and try again |
 | "temporarily unavailable" message | A service was still waking; try again in a minute |
 | A service fails to deploy with a database error | `DATABASE_URL` missing or mistyped in `bbgmotorrad-secrets` |
+| Log says "password authentication failed" or "hidden password" | The password was copied as `********`; reveal it in Neon and copy again |
 | Registrations stay "Pending" | `RabbitMq__Uri` missing or wrong; check the `bbgmotorrad-rides` logs |
 | Everything stopped near the end of the month | The 750 free hours ran out; they reset on the 1st |
 | Blueprint says the group `bbgmotorrad-secrets` doesn't exist | Create it first (step 3), with that exact name |

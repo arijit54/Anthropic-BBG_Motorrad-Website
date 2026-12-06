@@ -58,6 +58,14 @@ public class HostedDatabaseTests
     }
 
     [Fact]
+    public void A_url_copied_with_the_password_still_hidden_is_reported_clearly()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            PostgresUrl.ToConnectionString("postgresql://neondb_owner:********@ep-x.neon.tech/neondb?sslmode=require"));
+        Assert.Contains("hidden password", ex.Message);
+    }
+
+    [Fact]
     public void Keyword_form_is_left_alone()
     {
         const string cs = "Host=rides-db;Database=rides;Username=bbg;Password=x";

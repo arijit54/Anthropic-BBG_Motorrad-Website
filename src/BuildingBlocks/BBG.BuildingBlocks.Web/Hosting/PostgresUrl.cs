@@ -26,7 +26,19 @@ public static class PostgresUrl
 
         var userInfo = uri.UserInfo.Split(':', 2);
         if (userInfo[0].Length > 0) parts.Add($"Username={Quote(Uri.UnescapeDataString(userInfo[0]))}");
-        if (userInfo.Length > 1) parts.Add($"Password={Quote(Uri.UnescapeDataString(userInfo[1]))}");
+        if (userInfo.Length > 1)
+        {
+            var password = Uri.UnescapeDataString(userInfo[1]);
+            // Dashboards show the password as stars until you reveal it; copying then copies the stars.
+            if (password.Length > 0 && password.All(c => c == '*'))
+            {
+                throw new InvalidOperationException(
+                    "The database URL contains a hidden password (only '*' characters). In the provider's dashboard, " +
+                    "reveal the password (eye icon) before copying the connection string, then set the URL again.");
+            }
+
+            parts.Add($"Password={Quote(password)}");
+        }
 
         foreach (var pair in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
