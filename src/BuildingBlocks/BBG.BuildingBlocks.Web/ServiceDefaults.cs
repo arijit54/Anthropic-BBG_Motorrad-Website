@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json.Serialization;
 using BBG.BuildingBlocks.Web.Endpoints;
 using BBG.BuildingBlocks.Web.Errors;
+using BBG.BuildingBlocks.Web.Hosting;
 using BBG.BuildingBlocks.Web.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -18,6 +19,7 @@ public static class ServiceDefaults
 {
     public static IHostApplicationBuilder AddServiceDefaults(this IHostApplicationBuilder builder, Assembly endpointsAssembly)
     {
+        builder.Configuration.AddHostedDatabaseUrl();
         // GlobalExceptionHandler logs every exception with the right severity; the framework's own
         // middleware would log client errors (e.g. malformed JSON) a second time as failures.
         builder.Logging.AddFilter("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogLevel.None);

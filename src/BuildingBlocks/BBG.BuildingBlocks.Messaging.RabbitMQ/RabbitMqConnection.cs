@@ -32,6 +32,10 @@ internal sealed class RabbitMqConnection : IRabbitMqConnection, IDisposable
             AutomaticRecoveryEnabled = true,
             ClientProvidedName = AppDomain.CurrentDomain.FriendlyName
         };
+        if (!string.IsNullOrWhiteSpace(o.Uri))
+        {
+            _factory.Uri = new Uri(o.Uri);   // host, port, credentials, vhost and TLS (amqps) in one value
+        }
     }
 
     /// <remarks>

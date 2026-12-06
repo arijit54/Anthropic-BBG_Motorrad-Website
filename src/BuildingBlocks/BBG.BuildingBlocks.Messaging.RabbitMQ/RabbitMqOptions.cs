@@ -10,6 +10,12 @@ public sealed class RabbitMqOptions
     public string Password { get; set; } = "guest";
     public string VirtualHost { get; set; } = "/";
 
+    /// <summary>
+    /// Optional AMQP URL as hosted brokers give it (e.g. <c>amqps://user:pass@host/vhost</c>). When set it
+    /// replaces HostName, Port, UserName, Password and VirtualHost, and <c>amqps</c> turns on TLS.
+    /// </summary>
+    public string? Uri { get; set; }
+
     /// <summary>Topic exchange shared by all services. Routing key = event name.</summary>
     public string Exchange { get; set; } = "bbg.events";
 
