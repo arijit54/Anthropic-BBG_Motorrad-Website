@@ -30,6 +30,33 @@ public class HostedDatabaseTests
     public void Ssl_modes_are_translated(string libpq, string npgsql) =>
         Assert.EndsWith($"SSL Mode={npgsql}", PostgresUrl.ToConnectionString($"postgresql://u:p@h/d?sslmode={libpq}"));
 
+    [Theory]
+    // The whole .env snippet from Neon's Connect dialog, pasted into DATABASE_URL.
+    [InlineData("DATABASE_URL=\"postgresql://u:p@ep-x.neon.tech/neondb?sslmode=require&channel_binding=require\"\nDATABASE_URL_POOLED=\"postgresql://u:p@ep-x-pooler.neon.tech/neondb?sslmode=require\"")]
+    // Only the start of it: the first URL followed by the next line.
+    [InlineData("postgresql://u:p@ep-x.neon.tech/neondb?sslmode=require&channel_binding=require\"\ndatabase_url_pooled=\"postgresql://u:p@ep-x-pooler.neon.tech/neondb?sslmode=require")]
+    // Quoted, with stray spaces.
+    [InlineData("  'postgresql://u:p@ep-x.neon.tech/neondb?sslmode=require&channel_binding=require'  ")]
+    public void A_pasted_snippet_uses_the_first_url_only(string pasted) =>
+        Assert.Equal("Host=ep-x.neon.tech;Database=neondb;Username=u;Password=p;SSL Mode=Require;Channel Binding=Require",
+            PostgresUrl.ToConnectionString(pasted));
+
+    [Fact]
+    public void The_driver_accepts_the_converted_settings()
+    {
+        var cs = PostgresUrl.ToConnectionString(
+            "DATABASE_URL=\"postgresql://neondb_owner:p%40ss@ep-late-art-123.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require\"\nDATABASE_URL_POOLED=\"postgresql://x\"");
+
+        var b = new Npgsql.NpgsqlConnectionStringBuilder(cs);
+
+        Assert.Equal("ep-late-art-123.c-5.ap-southeast-1.aws.neon.tech", b.Host);
+        Assert.Equal("neondb", b.Database);
+        Assert.Equal("neondb_owner", b.Username);
+        Assert.Equal("p@ss", b.Password);
+        Assert.Equal(Npgsql.SslMode.Require, b.SslMode);
+        Assert.Equal(Npgsql.ChannelBinding.Require, b.ChannelBinding);
+    }
+
     [Fact]
     public void Keyword_form_is_left_alone()
     {

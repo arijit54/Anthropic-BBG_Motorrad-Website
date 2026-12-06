@@ -35,8 +35,8 @@ over REST, and the broker still carries only registrations and notifications.
 
 1. Open [neon.tech](https://neon.tech) and sign up (*Continue with Google* or GitHub).
 2. Create a project: name `bbg-motorrad`, Postgres version as offered, region **AWS Asia Pacific (Singapore)**.
-3. On the project dashboard, press **Connect**. Turn **Connection pooling off**, then copy the connection
-   string. It looks like
+3. On the project dashboard, press **Connect**. Turn **Connection pooling off**, then copy only the
+   connection string itself (not the `.env` snippet with `DATABASE_URL=` lines). It looks like
    `postgresql://neondb_owner:...@ep-something.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`.
    Keep it somewhere safe for step 3; it is a password.
 

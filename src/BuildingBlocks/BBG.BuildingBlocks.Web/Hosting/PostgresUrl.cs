@@ -9,17 +9,15 @@ namespace BBG.BuildingBlocks.Web.Hosting;
 /// </summary>
 public static class PostgresUrl
 {
-    public static bool IsUrl(string? value) =>
-        value is not null &&
-        (value.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
-         value.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase));
+    public static bool IsUrl(string? value) => Extract(value) is not null;
 
     /// <summary>Returns keyword form; a value that is not a URL is returned unchanged.</summary>
     public static string ToConnectionString(string value)
     {
-        if (!IsUrl(value)) return value;
+        var url = Extract(value);
+        if (url is null) return value;
 
-        var uri = new Uri(value);
+        var uri = new Uri(url);
         var parts = new List<string> { $"Host={uri.Host}" };
         if (!uri.IsDefaultPort && uri.Port > 0) parts.Add($"Port={uri.Port}");
 
@@ -44,6 +42,23 @@ public static class PostgresUrl
         }
 
         return string.Join(';', parts);
+    }
+
+    /// <summary>
+    /// Finds the first postgres:// or postgresql:// URL in a pasted value. Provider dashboards often offer a
+    /// .env snippet (DATABASE_URL="..." plus a second, pooled URL); copied whole, the quotes and the extra lines
+    /// would end up inside the last setting. The URL runs to the first quote or whitespace.
+    /// </summary>
+    private static string? Extract(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var start = value.IndexOf("postgresql://", StringComparison.OrdinalIgnoreCase);
+        if (start < 0) start = value.IndexOf("postgres://", StringComparison.OrdinalIgnoreCase);
+        if (start < 0) return null;
+
+        var end = start;
+        while (end < value.Length && !char.IsWhiteSpace(value[end]) && value[end] is not ('"' or '\'')) end++;
+        return value[start..end];
     }
 
     private static string SslMode(string libpq) => libpq.ToLowerInvariant() switch
