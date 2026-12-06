@@ -46,4 +46,17 @@ public class RideRegistrationTests
         r.Reject("Full", Clock.Now);
         Assert.Equal(RegistrationErrors.NotCancellable, r.Cancel("x", Clock.Now).Error);
     }
+
+    [Fact]
+    public void RefreshRide_follows_the_captain_s_changes()
+    {
+        var r = Pending();
+        var newStart = new DateTimeOffset(2026, 3, 9, 6, 0, 0, TimeSpan.FromHours(5.5));
+
+        r.RefreshRide("Coastal run, via Kolaghat", newStart);
+
+        Assert.Equal("Coastal run, via Kolaghat", r.RideTitle);
+        Assert.Equal(newStart, r.RideStartsAt);
+        Assert.Equal(TimeSpan.Zero, r.RideStartsAt.Offset);
+    }
 }

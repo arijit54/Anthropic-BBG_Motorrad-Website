@@ -58,6 +58,28 @@ public sealed class RideCancelledNotifier(INotificationDispatcher dispatcher) : 
             cancellationToken);
 }
 
+/// <summary>
+/// A captain changed a ride: tell the riders holding seats, but only about what changes their plans
+/// (the time, the route or the name), not about a reworded description or more seats.
+/// </summary>
+public sealed class RideUpdatedNotifier(INotificationDispatcher dispatcher) : IIntegrationEventHandler<RideUpdated>
+{
+    public Task HandleAsync(RideUpdated e, CancellationToken cancellationToken)
+    {
+        var lines = new List<string>();
+        if (e.Changes.Contains(RideUpdatedChanges.StartTime)) lines.Add($"New start: {Format.When(e.StartsAt)}.");
+        if (e.Changes.Contains(RideUpdatedChanges.Route)) lines.Add($"New route: {e.MeetingPoint} → {e.Destination}, {e.DistanceKm} km.");
+        if (e.Changes.Contains(RideUpdatedChanges.Title)) lines.Add($"New name: \"{e.Title}\".");
+        if (lines.Count == 0 || e.AffectedMemberIds.Count == 0) return Task.CompletedTask;
+
+        return dispatcher.SendToMembersAsync(e.AffectedMemberIds, new NotificationMessage(
+            e.EventId, NotificationCategory.RideUpdated,
+            $"Ride changed: {e.Title}",
+            string.Join("\n", lines) + "\nYour seat is still yours. Open the ride for the full plan."),
+            cancellationToken);
+    }
+}
+
 /// <summary>An emergency on a ride: tell the leader and every other confirmed rider, with where it is.</summary>
 public sealed class SosRaisedNotifier(INotificationDispatcher dispatcher) : IIntegrationEventHandler<SosRaised>
 {

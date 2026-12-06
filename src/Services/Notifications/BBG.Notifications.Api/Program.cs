@@ -21,6 +21,7 @@ builder.Services.AddRabbitMqMessaging(builder.Configuration)
     .Subscribe<RideRegistrationRejected, RegistrationRejectedNotifier>()
     .Subscribe<RideScheduled, RideScheduledNotifier>()
     .Subscribe<RideCancelled, RideCancelledNotifier>()
+    .Subscribe<RideUpdated, RideUpdatedNotifier>()
     .Subscribe<SosRaised, SosRaisedNotifier>()
     .Subscribe<SosResolved, SosResolvedNotifier>();
 

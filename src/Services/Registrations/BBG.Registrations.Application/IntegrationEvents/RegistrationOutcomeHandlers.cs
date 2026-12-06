@@ -71,3 +71,21 @@ public sealed class RideCancelledHandler(IRegistrationRepository registrations, 
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }
+
+/// <summary>A captain changed a ride: keep the title and start time riders see in their registrations current.</summary>
+public sealed class RideUpdatedHandler(IRegistrationRepository registrations, IUnitOfWork unitOfWork)
+    : IIntegrationEventHandler<RideUpdated>
+{
+    public async Task HandleAsync(RideUpdated e, CancellationToken cancellationToken)
+    {
+        var active = await registrations.ListActiveForRideAsync(e.RideId, cancellationToken);
+        if (active.Count == 0) return;
+
+        foreach (var registration in active)
+        {
+            registration.RefreshRide(e.Title, e.StartsAt);
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+}

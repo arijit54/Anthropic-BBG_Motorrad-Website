@@ -44,6 +44,13 @@ public sealed class RideRegistration
         UpdatedAt = now
     };
 
+    /// <summary>Keeps the cached ride title and start time in step when the captain changes the ride.</summary>
+    public void RefreshRide(string rideTitle, DateTimeOffset rideStartsAt)
+    {
+        if (!string.IsNullOrWhiteSpace(rideTitle)) RideTitle = rideTitle;
+        RideStartsAt = rideStartsAt.ToUniversalTime();
+    }
+
     public Result Confirm(DateTimeOffset now)
     {
         if (Status == RegistrationStatus.Confirmed) return Result.Success();
