@@ -1,0 +1,47 @@
+/* BBG MOTORRAD design tokens (v1). Source of truth: docs/design/DESIGN-SYSTEM.md.
+   Shared by the website (BBG.Web) and the app (BBG.Mobile) through BBG.Web.UI. */
+:root {
+  /* Colour */
+  --bbg-bg-base: #0B0D0F;
+  --bbg-bg-raised: #15191D;
+  --bbg-bg-card: #1B2025;
+  --bbg-border: #2A3037;
+  --bbg-silver: #C4C9CE;
+  --bbg-silver-muted: #858D96;
+  --bbg-accent: #FF6B2C;          /* critical actions only */
+  --bbg-text: #F5F5F5;
+  --bbg-text-muted: #9BA3AB;
+  --bbg-success: #34C759;
+  --bbg-warning: #F5A623;
+  --bbg-danger: #FF453A;
+
+  /* Type */
+  --bbg-font-display: 'Space Grotesk', system-ui, sans-serif;
+  --bbg-font-body: 'Inter', system-ui, sans-serif;
+  --bbg-fs-display: clamp(44px, 6.4vw, 96px);
+  --bbg-fs-h1: clamp(32px, 3.6vw, 52px);
+  --bbg-fs-h2: 28px;
+  --bbg-fs-h3: 20px;
+  --bbg-fs-body-l: 18px;
+  --bbg-fs-body: 15px;
+  --bbg-fs-label: 11px;
+  --bbg-tracking-label: .18em;
+
+  /* Spacing (4 px grid) */
+  --bbg-space-1: 4px;  --bbg-space-2: 8px;  --bbg-space-3: 12px;
+  --bbg-space-4: 16px; --bbg-space-6: 24px; --bbg-space-8: 32px;
+  --bbg-space-12: 48px; --bbg-space-16: 64px; --bbg-space-24: 96px;
+
+  /* Radius */
+  --bbg-radius-button: 4px;
+  --bbg-radius-input: 6px;
+  --bbg-radius-card-web: 8px;
+  --bbg-radius-card-app: 12px;
+  --bbg-radius-sheet: 20px;
+  --bbg-radius-pill: 999px;
+
+  /* Sizing */
+  --bbg-touch-target: 44px;
+  --bbg-button-height: 52px;
+  --bbg-logo-min: 32px;
+}

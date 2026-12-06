@@ -1,0 +1,44 @@
+# BBG MOTORRAD design system
+
+The high-fidelity design lives on a design canvas:
+**https://claude.ai/artifact/9CevXvhibktxiw8MCsbUHc** (private to the owner until shared).
+
+| Canvas page | Boards |
+|---|---|
+| Website | Homepage (desktop 1440), Ride detail (West Sikkim Grand Expedition), Live tracking, Community · Gallery · Membership, Homepage at tablet 768 and mobile web 390 |
+| Mobile app | Splash, Home, Ride discovery, Registration (new / pending / waitlist / confirmed / cancelled), Live Ride Mode, SOS, Profile, Community feed |
+| Design system | Logo usage, colour, type, spacing, buttons, inputs, badges, cards, avatars, map markers, navigation, modal, bottom sheet, toast, skeleton |
+
+Tokens are in `src/Web/BBG.Web.UI/wwwroot/css/tokens.css`, so the Blazor website and the
+MAUI Blazor Hybrid app read the same values.
+
+## Principles
+
+- **Dark first.** Surfaces step `#0B0D0F → #15191D → #1B2025`; elevation comes from surface
+  steps and 1 px borders, not shadows. Glass blur is reserved for panels floating over maps.
+- **Amber is for critical actions only**: register, join, primary CTA, active tab. Status uses
+  green / amber-yellow / red; SOS is always danger red.
+- **Type.** Space Grotesk (uppercase) for display and headings, Inter for body and UI.
+- **Imagery.** Cinematic Himalayan and Bengal road photography. The canvas uses layered
+  mountain silhouettes as art direction stand-ins; final photography is to be shot or licensed.
+- **Accessibility.** 4.5:1 text contrast, 44 px touch targets, visible focus rings,
+  status changes announced (`role="status"` / `aria-live`).
+
+## Logo
+
+`src/Web/BBG.Web.UI/wwwroot/brand/bbg-motorrad-logo.jpg` is the official artwork, unaltered.
+It has a white background, so on dark surfaces it sits on a white circular "patch" with a
+silver ring. Never redraw, recolour, crop or stretch it. Minimum size 32 px; clear space 25%
+of the patch diameter. A transparent SVG/PNG master would let it sit directly on imagery.
+
+## Placeholder content
+
+Values in `[BRACKETS]` (member counts, distances, prices, seats, names, dates of sample rides)
+are placeholders, not real data. The West Sikkim Grand Expedition dates and route are real;
+the other rides (Ajodhya Hills, Mandarmani, Dooars) are sample content.
+
+## Implementation notes
+
+The design is stack-agnostic and is implemented in this repo's C# stack (Blazor WebAssembly
+website, .NET MAUI Blazor Hybrid app), not React / React Native. Live tracking and SOS need a
+new backend service (a SignalR hub fits the .NET stack) that does not exist yet.
