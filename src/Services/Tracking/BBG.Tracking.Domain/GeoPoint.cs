@@ -24,7 +24,8 @@ public sealed record PositionFix(GeoPoint Point, double? SpeedKmh, double? Headi
         var point = GeoPoint.Create(latitude, longitude);
         if (point.IsFailure) return point.Error;
         if (speedKmh is < 0 or > 400 || headingDegrees is < 0 or > 360 || accuracyMetres is < 0) return TrackingErrors.InvalidPosition;
-        return new PositionFix(point.Value, speedKmh, headingDegrees, accuracyMetres, recordedAt);
+        // The phone may report its local offset; PostgreSQL timestamptz takes UTC only.
+        return new PositionFix(point.Value, speedKmh, headingDegrees, accuracyMetres, recordedAt.ToUniversalTime());
     }
 
     public bool IsUsableAt(DateTimeOffset now) => RecordedAt <= now + MaxClockSkew && RecordedAt >= now - MaxAge;

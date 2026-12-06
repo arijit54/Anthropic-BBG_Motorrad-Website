@@ -75,7 +75,7 @@ internal sealed class RidesApi(HttpClient http) : IRidesApi
         await ApiResponseReader.ReadAsync(await http.PostAsJsonAsync("api/rides", new
         {
             f.Title, f.Description, f.MeetingPoint, f.Destination,
-            StartsAt = new DateTimeOffset(DateTime.SpecifyKind(f.StartsAtLocal, DateTimeKind.Local)),
+            StartsAt = new DateTimeOffset(DateTime.SpecifyKind(f.StartsAtLocal, DateTimeKind.Local)).ToUniversalTime(),
             f.DistanceKm, f.Capacity, f.Difficulty
         }, ct), ct);
 

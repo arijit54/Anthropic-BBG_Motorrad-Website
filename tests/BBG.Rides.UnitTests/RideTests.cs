@@ -18,6 +18,18 @@ public class RideTests
         Assert.Equal(RideErrors.StartInPast, result.Error);
     }
 
+    [Fact]
+    public void Schedule_stores_a_local_start_time_as_the_same_moment_in_UTC()
+    {
+        // A captain in India plans 06:00 IST; PostgreSQL timestamptz only accepts UTC values.
+        var ist = new DateTimeOffset(2026, 3, 8, 6, 0, 0, TimeSpan.FromHours(5.5));
+
+        var ride = NewRide(startsAt: ist);
+
+        Assert.Equal(TimeSpan.Zero, ride.StartsAt.Offset);
+        Assert.Equal(ist, ride.StartsAt);   // same instant: 00:30 UTC
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(Ride.MaxCapacity + 1)]

@@ -170,3 +170,17 @@ public class TrackingTests
         Assert.Equal(ErrorType.Unavailable, down.Error.Type);
     }
 }
+
+public class PositionFixTimeTests
+{
+    [Fact]
+    public void A_fix_with_a_local_offset_is_kept_as_the_same_moment_in_UTC()
+    {
+        var ist = new DateTimeOffset(2026, 3, 8, 6, 0, 0, TimeSpan.FromHours(5.5));
+
+        var fix = BBG.Tracking.Domain.PositionFix.Create(22.57, 88.36, 40, 90, 8, ist).Value;
+
+        Assert.Equal(TimeSpan.Zero, fix.RecordedAt.Offset);
+        Assert.Equal(ist, fix.RecordedAt);
+    }
+}

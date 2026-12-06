@@ -81,7 +81,8 @@ public sealed class Ride
             Description = description,
             MeetingPoint = meetingPoint,
             Destination = destination,
-            StartsAt = details.StartsAt,
+            // Stored as UTC: clients send local times (e.g. +05:30), and PostgreSQL timestamptz takes UTC only.
+            StartsAt = details.StartsAt.ToUniversalTime(),
             DistanceKm = details.DistanceKm,
             Capacity = details.Capacity,
             Difficulty = details.Difficulty,
