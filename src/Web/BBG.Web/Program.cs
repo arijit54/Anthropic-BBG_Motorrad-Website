@@ -9,5 +9,6 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 // The website only ever talks to the API gateway, never to individual services.
 var gateway = builder.Configuration["GatewayUrl"] ?? builder.HostEnvironment.BaseAddress;
 builder.Services.AddBbgUiForBrowser(new Uri(gateway));
+builder.Services.Configure<ClubInfo>(builder.Configuration.GetSection("Club"));
 
 await builder.Build().RunAsync();

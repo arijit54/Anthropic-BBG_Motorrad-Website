@@ -1,0 +1,37 @@
+@* A photo slot: the club's photograph when there is one (responsive WebP with a JPEG fallback, lazy unless it is
+   the first thing on screen), otherwise the designed artwork. *@
+@if (_photo is { } p)
+{
+    <picture class="@Class">
+        <source type="image/webp" srcset="@SrcSet(p, "webp")" sizes="@Sizes" />
+        <img src="@Src(p, 1, "jpg")" srcset="@SrcSet(p, "jpg")" sizes="@Sizes" alt="@(Decorative ? "" : p.Alt)"
+             loading="@(Priority ? "eager" : "lazy")" fetchpriority="@(Priority ? "high" : "auto")" decoding="async" style="object-position:@p.Focus" />
+    </picture>
+}
+else
+{
+    <div class="@Class"><MountainScene Class="" Road="@Road" Seed="@Seed" Lines="@Lines" /></div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Slot { get; set; } = string.Empty;
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string Sizes { get; set; } = "100vw";
+    [Parameter] public bool Priority { get; set; }
+    [Parameter] public bool Decorative { get; set; } = true;
+
+    // Artwork options when there is no photo.
+    [Parameter] public bool Road { get; set; }
+    [Parameter] public int Seed { get; set; }
+    [Parameter] public bool Lines { get; set; }
+
+    private SitePhotos.SitePhoto? _photo;
+
+    protected override void OnParametersSet() => _photo = SitePhotos.For(Slot);
+
+    private static string Src(SitePhotos.SitePhoto p, int widthIndex, string ext) =>
+        $"_content/BBG.Web.UI/photos/{p.Name}-{p.Widths[Math.Min(widthIndex, p.Widths.Length - 1)]}.{ext}";
+
+    private static string SrcSet(SitePhotos.SitePhoto p, string ext) =>
+        string.Join(", ", p.Widths.Select(w => $"_content/BBG.Web.UI/photos/{p.Name}-{w}.{ext} {w}w"));
+}

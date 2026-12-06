@@ -38,6 +38,9 @@ public static class ServiceCollectionExtensions
         // SOS alerts as push notifications.
         services.AddScoped<IPushRegistrar, TPushRegistrar>();
         services.AddScoped<PushAlerts>();
+
+        // Footer and About page contact details (hosts may Configure<ClubInfo>).
+        services.AddOptions<ClubInfo>();
         return services;
     }
 

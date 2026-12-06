@@ -19,7 +19,7 @@
 else
 {
     <section class="hero compact" aria-label="@_ride.Title">
-        <MountainScene Road="false" />
+        <Photo Slot="expeditions" Class="hero-media photo-fill" Seed="@_ride.Id.GetHashCode()" Priority="true" />
         <div class="hero-content" style="padding-bottom:56px">
             <div class="actions" style="gap:8px;margin-bottom:20px">
                 <RideAvailability Ride="Summary" />

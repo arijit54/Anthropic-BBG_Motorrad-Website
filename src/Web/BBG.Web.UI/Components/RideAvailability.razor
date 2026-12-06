@@ -9,7 +9,7 @@
         { Status: "Cancelled" } => ("bad", "Cancelled"),
         { SeatsAvailable: <= 0 } => ("warn", "Full"),
         var r when r.SeatsAvailable * 5 <= r.Capacity => ("warn", r.SeatsAvailable == 1 ? "1 seat left" : $"{r.SeatsAvailable} seats left"),
-        _ => ("ok", "Registration open"),
+        _ => ("open", "Registration open"),
     };
 
     private string Css => State.Css;

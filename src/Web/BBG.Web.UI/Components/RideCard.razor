@@ -1,19 +1,17 @@
-@* Ride summary card. Featured = the large split card used for the next ride on the home page. *@
+@* Ride summary card. Featured = the large split card for the next ride. *@
 <a class="card card-link ride-card @(Featured ? "featured" : "")" href="rides/@Ride.Id">
-    <div class="ride-art @Ride.Difficulty.ToLowerInvariant()">
-        <svg aria-hidden="true" viewBox="0 0 700 420" preserveAspectRatio="xMidYMax slice">
-            <path d="M0 260 L120 150 L210 210 L330 90 L450 200 L560 120 L700 200 V420 H0Z" fill="#0B0D0F" opacity=".35" />
-            <path d="M322 98 L330 90 L366 128 L344 124Z M552 126 L560 120 L590 150 L574 146Z" fill="#E6EAEE" opacity=".5" />
-            <path d="M0 330 L160 260 L300 310 L470 250 L700 310 V420 H0Z" fill="#0B0D0F" opacity=".45" />
-            <path d="M0 380 L240 340 L480 375 L700 350 V420 H0Z" fill="#15191D" />
-        </svg>
+    <div class="ride-art frame">
+        <Photo Slot="expeditions" Class="photo-fill" Seed="@Seed" Road="@Featured" Lines="@Featured"
+               Sizes="@(Featured ? "(min-width: 900px) 58vw, 100vw" : "(min-width: 900px) 33vw, 100vw")" />
         <span class="pills">
             @if (Featured)
             {
                 <span class="badge featured-badge">Next ride</span>
             }
             <RideAvailability Ride="Ride" />
+            <span class="badge @Ride.Difficulty.ToLowerInvariant()">@Ride.Difficulty</span>
         </span>
+        <span class="ride-km">@Ride.DistanceKm<small>KM</small></span>
     </div>
     <div class="ride-body">
         <p class="ride-when">@Ride.StartsAt.LocalDateTime.ToString("ddd d MMM yyyy · HH:mm")</p>
@@ -24,16 +22,14 @@
             <dl class="facts">
                 <div><dt>Distance</dt><dd>@Ride.DistanceKm km</dd></div>
                 <div><dt>Difficulty</dt><dd>@Ride.Difficulty</dd></div>
-                <div><dt>Seats left</dt><dd>@Ride.SeatsAvailable / @Ride.Capacity</dd></div>
+                <div><dt>Seats left</dt><dd>@Ride.SeatsAvailable<span class="muted" style="font-size:.6em"> / @Ride.Capacity</span></dd></div>
             </dl>
-            <span class="btn primary" style="align-self:flex-start">View ride <Icon Name="arrow" Size="18" StrokeWidth="2" /></span>
+            <span class="btn primary" style="align-self:flex-start">View expedition <Icon Name="arrow" Size="18" StrokeWidth="2" /></span>
         }
         else
         {
             <div class="chips">
-                <span class="chip">@Ride.DistanceKm km</span>
-                <span class="chip">@Ride.Difficulty</span>
-                <span class="chip">@(Ride.SeatsAvailable > 0 ? $"{Ride.SeatsAvailable} of {Ride.Capacity} left" : "Full")</span>
+                <span class="chip y">@(Ride.SeatsAvailable > 0 ? $"{Ride.SeatsAvailable} of {Ride.Capacity} seats" : "Full")</span>
             </div>
         }
     </div>
@@ -42,4 +38,6 @@
 @code {
     [Parameter, EditorRequired] public RideSummary Ride { get; set; } = default!;
     [Parameter] public bool Featured { get; set; }
+
+    private int Seed => Ride.Id.GetHashCode();
 }

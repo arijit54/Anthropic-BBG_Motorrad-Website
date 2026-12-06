@@ -1,36 +1,99 @@
-@* Layered Himalayan ridges with valley fog: the art-direction stand-in until real photography
-   is shot. Hero variant adds the winding road and rider headlights. *@
-<svg class="@Class" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" focusable="false">
+@* Designed artwork: layered Himalayan ridges at golden hour, valley fog and (optionally) a winding road with a
+   rider's headlight. It fills every photo slot until the club's own photographs are added (see Photo.razor),
+   and varies by Seed so a row of cards never shows the same picture twice. Pure SVG: a few KB, no network. *@
+<svg class="@Class" aria-hidden="true" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false">
     <defs>
-        <linearGradient id="bbg-sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#1A2129" /><stop offset=".55" stop-color="#2B2A2A" />
-            <stop offset=".72" stop-color="#5A3A26" /><stop offset="1" stop-color="#0B0D0F" />
+        <linearGradient id="@Id("sky")" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#070707" />
+            <stop offset=".42" stop-color="#141210" />
+            <stop offset=".6" stop-color="@Warm(.55)" />
+            <stop offset=".7" stop-color="#2A1F08" />
+            <stop offset="1" stop-color="#0A0A0A" />
         </linearGradient>
-        <linearGradient id="bbg-fog" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#C4C9CE" stop-opacity="0" /><stop offset="1" stop-color="#C4C9CE" stop-opacity=".16" />
+        <radialGradient id="@Id("sun")" cx="@SunX" cy=".6" r=".42">
+            <stop offset="0" stop-color="#FFE15A" stop-opacity=".95" />
+            <stop offset=".08" stop-color="#FFD400" stop-opacity=".55" />
+            <stop offset=".35" stop-color="#C9A600" stop-opacity=".16" />
+            <stop offset="1" stop-color="#C9A600" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="@Id("fog")" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#D1D1D1" stop-opacity="0" />
+            <stop offset=".6" stop-color="#D1D1D1" stop-opacity=".1" />
+            <stop offset="1" stop-color="#D1D1D1" stop-opacity="0" />
         </linearGradient>
-        <linearGradient id="bbg-shade" x1="0" y1="0" x2="0" y2="1">
-            <stop offset=".35" stop-color="#0B0D0F" stop-opacity="0" /><stop offset="1" stop-color="#0B0D0F" />
+        <linearGradient id="@Id("rim")" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFD400" stop-opacity=".55" />
+            <stop offset=".04" stop-color="#FFD400" stop-opacity="0" />
         </linearGradient>
+        <linearGradient id="@Id("beam")" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#FFE680" stop-opacity=".65" />
+            <stop offset="1" stop-color="#FFE680" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="@Id("shade")" x1="0" y1="0" x2="0" y2="1">
+            <stop offset=".45" stop-color="#0A0A0A" stop-opacity="0" />
+            <stop offset="1" stop-color="#0A0A0A" />
+        </linearGradient>
+        <pattern id="@Id("lines")" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-55)">
+            <rect width="2" height="22" fill="#FFD400" opacity=".05" />
+        </pattern>
     </defs>
-    <rect width="1440" height="900" fill="url(#bbg-sky)" />
-    <path d="M0 470 L140 360 L250 420 L420 250 L560 380 L700 300 L860 420 L1020 230 L1160 360 L1300 300 L1440 380 V900 H0Z" fill="#2A3037" />
-    <path d="M410 258 L420 250 L452 282 L436 280Z M1012 236 L1020 230 L1060 268 L1040 262Z" fill="#C4C9CE" opacity=".55" />
-    <rect y="380" width="1440" height="160" fill="url(#bbg-fog)" />
-    <path d="M0 560 L180 470 L330 540 L520 430 L700 520 L900 450 L1080 540 L1260 470 L1440 530 V900 H0Z" fill="#1A1E23" />
-    <rect y="500" width="1440" height="120" fill="url(#bbg-fog)" opacity=".7" />
-    <path d="M0 680 L240 600 L470 660 L720 590 L980 670 L1200 610 L1440 660 V900 H0Z" fill="#111418" />
+
+    <rect width="1600" height="1000" fill="url(#@Id("sky"))" />
+    <rect width="1600" height="1000" fill="url(#@Id("sun"))" />
+
+    @* Far range, snow caps catching the light *@
+    <g transform="translate(@Shift(0) 0)">
+        <path d="M-200 560 L40 400 L170 470 L360 300 L520 430 L690 330 L860 470 L1040 270 L1210 420 L1380 330 L1560 430 L1800 360 V1000 H-200Z" fill="#1A1814" />
+        <path d="M-200 560 L40 400 L170 470 L360 300 L520 430 L690 330 L860 470 L1040 270 L1210 420 L1380 330 L1560 430 L1800 360 V1000 H-200Z" fill="url(#@Id("rim"))" />
+        <path d="M348 312 L360 300 L404 344 L380 338Z M1028 282 L1040 270 L1094 320 L1066 312Z M682 338 L690 330 L722 362 L704 358Z" fill="#D1D1D1" opacity=".5" />
+    </g>
+    <rect y="430" width="1600" height="190" fill="url(#@Id("fog"))" />
+
+    @* Middle range *@
+    <g transform="translate(@Shift(1) 0)">
+        <path d="M-200 650 L60 540 L250 610 L470 490 L680 600 L900 520 L1110 620 L1320 540 L1560 610 L1800 560 V1000 H-200Z" fill="#11100E" />
+        <path d="M-200 650 L60 540 L250 610 L470 490 L680 600 L900 520 L1110 620 L1320 540 L1560 610 L1800 560 V1000 H-200Z" fill="url(#@Id("rim"))" opacity=".6" />
+    </g>
+    <rect y="560" width="1600" height="160" fill="url(#@Id("fog"))" opacity=".8" />
+
+    @* Near slopes *@
+    <path d="M0 780 L260 690 L520 750 L790 670 L1080 760 L1340 690 L1600 740 V1000 H0Z" fill="#0B0B0A" />
+
     @if (Road)
     {
-        <path d="M760 900 C 820 790, 640 760, 760 700 S 900 640, 860 610" fill="none" stroke="#C4C9CE" stroke-opacity=".18" stroke-width="6" stroke-linecap="round" />
-        <circle cx="790" cy="722" r="3" fill="#FFD9A8" />
-        <circle cx="842" cy="652" r="2.4" fill="#FFD9A8" opacity=".8" />
-        <circle cx="862" cy="618" r="1.8" fill="#FFD9A8" opacity=".6" />
+        @* A switchback road climbing into the light, with a rider's headlight on it *@
+        <path d="M880 1000 C 980 900, 700 870, 820 800 S 1020 740, 960 700 S 880 668, 930 650" fill="none" stroke="#2C2A26" stroke-width="30" stroke-linecap="round" />
+        <path d="M880 1000 C 980 900, 700 870, 820 800 S 1020 740, 960 700 S 880 668, 930 650" fill="none" stroke="#FFD400" stroke-opacity=".7" stroke-width="2.5" stroke-dasharray="14 18" stroke-linecap="round" />
+        <path d="M842 812 L760 700 L900 700Z" fill="url(#@Id("beam"))" opacity=".55" />
+        <circle cx="842" cy="812" r="5" fill="#FFF3B0" />
+        <circle cx="842" cy="812" r="16" fill="#FFD400" opacity=".22" />
+        <circle cx="962" cy="702" r="2.6" fill="#FFF3B0" opacity=".75" />
+        <circle cx="928" cy="652" r="2" fill="#FFF3B0" opacity=".5" />
     }
-    <rect width="1440" height="900" fill="url(#bbg-shade)" />
+
+    @if (Lines)
+    {
+        <rect width="1600" height="1000" fill="url(#@Id("lines"))" />
+    }
+    <rect width="1600" height="1000" fill="url(#@Id("shade"))" />
 </svg>
 
 @code {
     [Parameter] public string Class { get; set; } = "hero-art";
     [Parameter] public bool Road { get; set; } = true;
+
+    /// <summary>Varies the light and the ridges, so cards side by side differ.</summary>
+    [Parameter] public int Seed { get; set; }
+
+    /// <summary>Adds the faint diagonal yellow line texture.</summary>
+    [Parameter] public bool Lines { get; set; }
+
+    // Gradient ids must be unique on the page; several scenes can be visible at once.
+    private readonly string _uid = Guid.NewGuid().ToString("N")[..8];
+    private string Id(string name) => $"s{_uid}{name}";
+
+    private int Variant => Math.Abs(Seed) % 5;
+    private string SunX => (new[] { .62, .3, .75, .5, .4 })[Variant].ToString(System.Globalization.CultureInfo.InvariantCulture);
+    private string Shift(int layer) => ((new[] { 0, -140, 90, -60, 160 })[Variant] * (layer + 1) / 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    private string Warm(double _) => (new[] { "#5A4410", "#4A3A12", "#63480C", "#3D3214", "#574012" })[Variant];
 }
