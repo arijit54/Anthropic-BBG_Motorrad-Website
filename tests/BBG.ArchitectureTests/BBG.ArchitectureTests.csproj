@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Referencing every service host is allowed ONLY here, so their compiled dependencies can be inspected. -->
+    <ProjectReference Include="../../src/Services/Identity/BBG.Identity.Api/BBG.Identity.Api.csproj" />
+    <ProjectReference Include="../../src/Services/Members/BBG.Members.Api/BBG.Members.Api.csproj" />
+    <ProjectReference Include="../../src/Services/Rides/BBG.Rides.Api/BBG.Rides.Api.csproj" />
+    <ProjectReference Include="../../src/Services/Registrations/BBG.Registrations.Api/BBG.Registrations.Api.csproj" />
+    <ProjectReference Include="../../src/Services/Notifications/BBG.Notifications.Api/BBG.Notifications.Api.csproj" />
+  </ItemGroup>
+</Project>
