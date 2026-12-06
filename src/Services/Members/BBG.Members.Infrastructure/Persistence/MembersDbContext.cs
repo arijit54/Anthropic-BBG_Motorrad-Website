@@ -1,0 +1,40 @@
+using BBG.BuildingBlocks.Common.Cqrs;
+using BBG.Members.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace BBG.Members.Infrastructure.Persistence;
+
+public sealed class MembersDbContext(DbContextOptions<MembersDbContext> options) : DbContext(options), IUnitOfWork
+{
+    public DbSet<Member> Members => Set<Member>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("members");
+        modelBuilder.Entity<Member>(b =>
+        {
+            b.ToTable("members");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.Property(x => x.Email).HasMaxLength(254).IsRequired();
+            b.Property(x => x.FullName).HasMaxLength(120).IsRequired();
+            b.Property(x => x.PhoneNumber).HasMaxLength(20).IsRequired();
+            b.Property(x => x.City).HasMaxLength(80);
+            b.HasIndex(x => x.FullName);
+
+            b.OwnsMany(x => x.Motorcycles, m =>
+            {
+                m.ToTable("motorcycles");
+                m.WithOwner().HasForeignKey("MemberId");
+                m.HasKey(x => x.Id);
+                m.Property(x => x.Id).ValueGeneratedNever();
+                m.Property(x => x.Make).HasMaxLength(60).IsRequired();
+                m.Property(x => x.Model).HasMaxLength(60).IsRequired();
+                m.Property(x => x.RegistrationNumber).HasMaxLength(20);
+            });
+            b.Navigation(x => x.Motorcycles).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+    }
+
+    Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken) => SaveChangesAsync(cancellationToken);
+}
