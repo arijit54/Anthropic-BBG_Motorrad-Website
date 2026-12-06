@@ -1,32 +1,104 @@
 @page "/"
 @inject IRidesApi Rides
 
-<PageTitle>BBG Motorrad · Upcoming rides</PageTitle>
+<PageTitle>BBG MOTORRAD · The road is ours</PageTitle>
 
-<section class="hero">
-    <h1>Upcoming rides</h1>
-    <p>Pick a ride, grab a seat, and meet the crew at dawn.</p>
+<section class="hero" aria-label="Welcome">
+    <MountainScene />
+    <div class="hero-content">
+        <p class="eyebrow" style="color:var(--bbg-silver)">Kolkata · Riding community</p>
+        <h1>The road is ours.<br /><span class="alt">The brotherhood is forever.</span></h1>
+        <p class="lede">More than a riding community. A way of life.</p>
+        <div class="actions">
+            <a class="btn primary" href="#rides">Explore rides <Icon Name="arrow" Size="18" StrokeWidth="2" /></a>
+            <AuthorizeView>
+                <NotAuthorized>
+                    <a class="btn secondary" href="join">Join BBG MOTORRAD</a>
+                </NotAuthorized>
+                <Authorized>
+                    <a class="btn secondary" href="my-rides">My rides</a>
+                </Authorized>
+            </AuthorizeView>
+        </div>
+    </div>
+    <div class="scroll-cue" aria-hidden="true"><span></span></div>
 </section>
 
-<ErrorAlert Message="@_error" />
+<div class="container">
+    <section id="rides" class="section" style="padding-top:64px" aria-labelledby="rides-title">
+        <div class="page-head">
+            <div>
+                <p class="eyebrow">Upcoming</p>
+                <h2 id="rides-title" style="font-size:var(--bbg-fs-h1)">Rides &amp; expeditions</h2>
+            </div>
+        </div>
 
-@if (_rides is null && _error is null)
-{
-    <p class="muted">Loading rides…</p>
-}
-else if (_rides is { Count: 0 })
-{
-    <div class="card"><p>No rides planned yet. Check back soon!</p></div>
-}
-else if (_rides is not null)
-{
-    <div class="grid">
-        @foreach (var ride in _rides)
+        <ErrorAlert Message="@_error" />
+
+        @if (_rides is null && _error is null)
         {
-            <RideCard Ride="ride" />
+            <div class="skeleton" style="height:380px;margin-bottom:24px" aria-label="Loading rides"></div>
+            <div class="grid">
+                <div class="skeleton" style="height:360px"></div>
+                <div class="skeleton" style="height:360px"></div>
+                <div class="skeleton" style="height:360px"></div>
+            </div>
         }
-    </div>
-}
+        else if (_rides is { Count: 0 })
+        {
+            <div class="card empty">
+                <h3>No rides on the calendar yet</h3>
+                <p>The ride leaders are planning the next route. Check back soon.</p>
+            </div>
+        }
+        else if (_rides is not null)
+        {
+            <RideCard Ride="_rides[0]" Featured="true" />
+            @if (_rides.Count > 1)
+            {
+                <div class="grid">
+                    @foreach (var ride in _rides.Skip(1))
+                    {
+                        <RideCard Ride="ride" />
+                    }
+                </div>
+            }
+        }
+    </section>
+
+    <section class="section split" aria-labelledby="philosophy-title">
+        <div>
+            <p class="eyebrow">Our philosophy</p>
+            <h2 id="philosophy-title" style="font-size:clamp(32px,3.6vw,56px);line-height:1">Ride together.<br /><span style="color:var(--bbg-silver)">Rise together.</span></h2>
+        </div>
+        <div>
+            <p class="description" style="margin-top:0">BBG MOTORRAD is a home for riders who measure life in kilometres and friendships. We ride as one formation, look after the rider behind us, and come back with stories, not statistics.</p>
+            <div class="pillars">
+                <div class="card pillar">
+                    <Icon Name="shield" Size="28" StrokeWidth="1.6" />
+                    <h3>Road safety first</h3>
+                    <p>Full gear, pre-ride briefings, sweep riders and a no-rider-left-behind rule on every ride.</p>
+                </div>
+                <div class="card pillar">
+                    <Icon Name="heart" Size="28" StrokeWidth="1.6" />
+                    <h3>Mental wellness</h3>
+                    <p>The open road as therapy: rider circles and check-ins, because brotherhood does not end at the kill switch.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <AuthorizeView>
+        <NotAuthorized>
+            <section class="section cta-band" aria-labelledby="join-title">
+                <LogoPatch Size="120" Decorative="true" />
+                <h2 id="join-title">Become part of the brotherhood</h2>
+                <p>Open to licensed riders who ride with respect for the road, the group and the mountains.</p>
+                <a class="btn primary" href="join">Join BBG MOTORRAD</a>
+            </section>
+        </NotAuthorized>
+    </AuthorizeView>
+</div>
 
 @code {
     private List<RideSummary>? _rides;

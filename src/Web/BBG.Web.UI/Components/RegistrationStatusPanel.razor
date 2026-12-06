@@ -1,0 +1,31 @@
+@* The registration state card from the app design: Pending, Confirmed, Rejected, Cancelled. *@
+<section class="status-panel @Registration.Status.ToLowerInvariant()" aria-live="polite">
+    <header>
+        <span class="glyph" aria-hidden="true">@Glyph</span>
+        <div>
+            <p class="label" style="margin:0">Registration status</p>
+            <p class="title">@Registration.Status</p>
+        </div>
+    </header>
+    <p>@Message</p>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Registration Registration { get; set; } = default!;
+
+    private string Glyph => Registration.Status switch
+    {
+        "Confirmed" => "✓",
+        "Pending" => "…",
+        _ => "×",
+    };
+
+    private string Message => Registration.Status switch
+    {
+        "Pending" => "We are reserving your seat. You will get a notification as soon as it is confirmed.",
+        "Confirmed" => "You are riding. Watch your inbox for the briefing and meeting time.",
+        "Rejected" => Registration.StatusReason ?? "We could not reserve a seat on this ride.",
+        "Cancelled" => Registration.StatusReason ?? "This registration was cancelled and the seat released.",
+        _ => Registration.StatusReason ?? string.Empty,
+    };
+}

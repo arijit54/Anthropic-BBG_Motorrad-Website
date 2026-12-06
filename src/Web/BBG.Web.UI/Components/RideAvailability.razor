@@ -1,0 +1,17 @@
+@* Open / Few seats / Full / Cancelled pill for a ride. *@
+<span class="badge @Css"><span class="dot"></span>@Label</span>
+
+@code {
+    [Parameter, EditorRequired] public RideSummary Ride { get; set; } = default!;
+
+    private (string Css, string Label) State => Ride switch
+    {
+        { Status: "Cancelled" } => ("bad", "Cancelled"),
+        { SeatsAvailable: <= 0 } => ("warn", "Full"),
+        var r when r.SeatsAvailable * 5 <= r.Capacity => ("warn", $"{r.SeatsAvailable} seats left"),
+        _ => ("ok", "Registration open"),
+    };
+
+    private string Css => State.Css;
+    private string Label => State.Label;
+}

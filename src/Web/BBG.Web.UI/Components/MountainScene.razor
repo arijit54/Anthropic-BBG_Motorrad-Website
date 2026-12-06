@@ -1,0 +1,36 @@
+@* Layered Himalayan ridges with valley fog: the art-direction stand-in until real photography
+   is shot. Hero variant adds the winding road and rider headlights. *@
+<svg class="@Class" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" focusable="false">
+    <defs>
+        <linearGradient id="bbg-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1A2129" /><stop offset=".55" stop-color="#2B2A2A" />
+            <stop offset=".72" stop-color="#5A3A26" /><stop offset="1" stop-color="#0B0D0F" />
+        </linearGradient>
+        <linearGradient id="bbg-fog" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#C4C9CE" stop-opacity="0" /><stop offset="1" stop-color="#C4C9CE" stop-opacity=".16" />
+        </linearGradient>
+        <linearGradient id="bbg-shade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset=".35" stop-color="#0B0D0F" stop-opacity="0" /><stop offset="1" stop-color="#0B0D0F" />
+        </linearGradient>
+    </defs>
+    <rect width="1440" height="900" fill="url(#bbg-sky)" />
+    <path d="M0 470 L140 360 L250 420 L420 250 L560 380 L700 300 L860 420 L1020 230 L1160 360 L1300 300 L1440 380 V900 H0Z" fill="#2A3037" />
+    <path d="M410 258 L420 250 L452 282 L436 280Z M1012 236 L1020 230 L1060 268 L1040 262Z" fill="#C4C9CE" opacity=".55" />
+    <rect y="380" width="1440" height="160" fill="url(#bbg-fog)" />
+    <path d="M0 560 L180 470 L330 540 L520 430 L700 520 L900 450 L1080 540 L1260 470 L1440 530 V900 H0Z" fill="#1A1E23" />
+    <rect y="500" width="1440" height="120" fill="url(#bbg-fog)" opacity=".7" />
+    <path d="M0 680 L240 600 L470 660 L720 590 L980 670 L1200 610 L1440 660 V900 H0Z" fill="#111418" />
+    @if (Road)
+    {
+        <path d="M760 900 C 820 790, 640 760, 760 700 S 900 640, 860 610" fill="none" stroke="#C4C9CE" stroke-opacity=".18" stroke-width="6" stroke-linecap="round" />
+        <circle cx="790" cy="722" r="3" fill="#FFD9A8" />
+        <circle cx="842" cy="652" r="2.4" fill="#FFD9A8" opacity=".8" />
+        <circle cx="862" cy="618" r="1.8" fill="#FFD9A8" opacity=".6" />
+    }
+    <rect width="1440" height="900" fill="url(#bbg-shade)" />
+</svg>
+
+@code {
+    [Parameter] public string Class { get; set; } = "hero-art";
+    [Parameter] public bool Road { get; set; } = true;
+}

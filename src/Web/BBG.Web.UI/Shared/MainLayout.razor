@@ -2,9 +2,13 @@
 @inject JwtAuthenticationStateProvider Auth
 @inject NavigationManager Nav
 
+@* Desktop: top bar + footer. Below 760 px (and always in the mobile app): compact header + bottom tab bar. *@
 <header class="topbar">
-    <a class="brand" href="">BBG <span>MOTORRAD</span></a>
-    <nav>
+    <a class="brand" href="" aria-label="BBG MOTORRAD home">
+        <LogoPatch Size="48" Decorative="true" />
+        <span class="brand-name">BBG <span>MOTORRAD</span></span>
+    </a>
+    <nav class="topnav" aria-label="Main">
         <NavLink href="" Match="NavLinkMatch.All">Rides</NavLink>
         <AuthorizeView>
             <Authorized>
@@ -14,21 +18,59 @@
                 <AuthorizeView Roles="admin" Context="admin">
                     <NavLink href="admin/rides/new">Plan a ride</NavLink>
                 </AuthorizeView>
-                <button class="link" @onclick="SignOut">Sign out (@context.User.Identity?.Name)</button>
+                <span class="user-chip">@context.User.Identity?.Name</span>
+                <button class="link" @onclick="SignOut">Sign out</button>
             </Authorized>
             <NotAuthorized>
                 <NavLink href="login">Sign in</NavLink>
-                <NavLink href="join" class="cta">Join the club</NavLink>
+                <a class="btn secondary" href="join">Join</a>
             </NotAuthorized>
         </AuthorizeView>
     </nav>
+    <div class="topbar-actions">
+        <AuthorizeView>
+            <Authorized>
+                <AuthorizeView Roles="admin" Context="admin">
+                    <a class="btn" href="admin/rides/new" aria-label="Plan a ride" style="min-height:40px;padding:0 12px"><Icon Name="plus" Size="18" StrokeWidth="2" /></a>
+                </AuthorizeView>
+                <button class="btn" @onclick="SignOut" aria-label="Sign out" style="min-height:40px;padding:0 12px"><Icon Name="logout" Size="18" /></button>
+            </Authorized>
+            <NotAuthorized>
+                <a class="btn primary" href="join" style="min-height:40px;padding:0 16px">Join</a>
+            </NotAuthorized>
+        </AuthorizeView>
+    </div>
 </header>
 
-<main class="container">
+<main class="shell">
     @Body
 </main>
 
-<footer class="footer">BBG Motorrad · Ride together, ride safe.</footer>
+<footer class="footer">
+    <div class="footer-inner">
+        <a class="brand" href="" aria-label="BBG MOTORRAD home">
+            <LogoPatch Size="40" Decorative="true" />
+            <span class="brand-name">BBG <span>MOTORRAD</span></span>
+        </a>
+        <p class="tagline">Ride together. Rise together.</p>
+        <p class="muted small" style="margin:0">Kolkata, India · The road, the journey, the brotherhood.</p>
+    </div>
+</footer>
+
+<nav class="tabbar" aria-label="App">
+    <NavLink href="" Match="NavLinkMatch.All"><Icon Name="home" /><span>Rides</span></NavLink>
+    <AuthorizeView>
+        <Authorized>
+            <NavLink href="my-rides"><Icon Name="ticket" /><span>My rides</span></NavLink>
+            <NavLink href="notifications"><Icon Name="bell" /><span>Inbox</span></NavLink>
+            <NavLink href="profile"><Icon Name="profile" /><span>Profile</span></NavLink>
+        </Authorized>
+        <NotAuthorized>
+            <NavLink href="login"><Icon Name="profile" /><span>Sign in</span></NavLink>
+            <NavLink href="join"><Icon Name="group" /><span>Join</span></NavLink>
+        </NotAuthorized>
+    </AuthorizeView>
+</nav>
 
 @code {
     private async Task SignOut()

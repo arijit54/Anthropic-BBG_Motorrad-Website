@@ -1,0 +1,9 @@
+@* The official BBG MOTORRAD logo, unaltered, on its own white background masked to a circle.
+   Never redraw or recolour it; see docs/design/DESIGN-SYSTEM.md. Minimum size 32 px. *@
+<img class="patch" src="_content/BBG.Web.UI/brand/bbg-motorrad-patch.png" width="@Size" height="@Size"
+     alt="@(Decorative ? "" : "BBG MOTORRAD logo")" />
+
+@code {
+    [Parameter] public int Size { get; set; } = 48;
+    [Parameter] public bool Decorative { get; set; }
+}
