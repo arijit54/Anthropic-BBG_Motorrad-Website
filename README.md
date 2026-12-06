@@ -3,7 +3,7 @@
 Website and (soon) mobile app for the **BBG Motorrad** motorcycle riding community: plan rides,
 register for them, manage your rider profile and garage, and get notified.
 
-Built in **C# / .NET 8** as **microservices**. Each service has its own database. Services talk to
+Built in **C# / .NET 10 (LTS)** as **microservices**. Each service has its own database. Services talk to
 each other over **REST**, and use a **message broker (RabbitMQ) only for ride registrations and notifications**.
 Inside each service, the code follows **SOLID** and Clean Architecture.
 
