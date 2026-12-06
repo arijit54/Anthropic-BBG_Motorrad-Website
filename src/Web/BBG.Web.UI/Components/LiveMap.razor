@@ -1,0 +1,90 @@
+@using BBG.Web.UI.Tracking
+@using Microsoft.Extensions.Options
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject IOptions<LiveMapOptions> Options
+
+@* The live map. Draws what the page gives it; markers carry text, so the rider list beside it is the accessible view. *@
+<div class="live-map" role="region" aria-label="@Label">
+    <div @ref="_element" class="live-map-canvas"></div>
+    @if (_failed)
+    {
+        <div class="live-map-overlay"><p>The map could not be loaded. The rider list still updates.</p></div>
+    }
+    else if (Riders.Count == 0 && !Alerts.Any(a => a.HasLocation))
+    {
+        <div class="live-map-overlay subtle"><p>@EmptyText</p></div>
+    }
+    <button type="button" class="btn map-fit" @onclick="FitAsync" aria-label="Show everyone on the map"><Icon Name="group" Size="18" /></button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<LiveRider> Riders { get; set; } = [];
+    [Parameter] public IReadOnlyList<SosAlert> Alerts { get; set; } = [];
+    [Parameter] public Guid? MeId { get; set; }
+    [Parameter] public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
+    [Parameter] public string EmptyText { get; set; } = "No one is sharing their position yet.";
+
+    private ElementReference _element;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _map;
+    private bool _failed;
+
+    private string Label => $"Map of the ride: {Riders.Count} rider{(Riders.Count == 1 ? "" : "s")} sharing, {Alerts.Count} open SOS alert{(Alerts.Count == 1 ? "" : "s")}.";
+
+    public async Task FocusAsync(double latitude, double longitude)
+    {
+        if (_map is not null) await _module!.InvokeVoidAsync("focus", _map, latitude, longitude);
+    }
+
+    private async Task FitAsync()
+    {
+        if (_map is not null) await _module!.InvokeVoidAsync("fit", _map);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                var o = Options.Value;
+                _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/BBG.Web.UI/js/live-map.js");
+                _map = await _module.InvokeAsync<IJSObjectReference>("create", _element, new
+                {
+                    o.TileUrl, o.Attribution, o.MaxZoom, o.HomeLatitude, o.HomeLongitude
+                });
+            }
+            catch (JSException)
+            {
+                _failed = true;
+                StateHasChanged();
+                return;
+            }
+        }
+
+        if (_map is null) return;
+        var openBy = Alerts.Select(a => a.MemberId).ToHashSet();
+        await _module!.InvokeVoidAsync("update", _map,
+            Riders.Select(r => new
+            {
+                r.MemberId, r.DisplayName, r.IsLeader, r.Latitude, r.Longitude, r.HeadingDegrees,
+                IsMe = r.MemberId == MeId, IsStale = LiveRideView.IsStale(r, Now), HasSos = openBy.Contains(r.MemberId)
+            }),
+            Alerts.Where(a => a.HasLocation).Select(a => new { a.Id, a.MemberName, a.Latitude, a.Longitude, a.Status }));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_map is not null)
+            {
+                await _module!.InvokeVoidAsync("dispose", _map);
+                await _map.DisposeAsync();
+            }
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+}

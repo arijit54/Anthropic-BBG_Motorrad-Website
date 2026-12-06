@@ -40,6 +40,17 @@ public interface INotificationsApi
     Task<ApiResult> MarkReadAsync(Guid notificationId, CancellationToken ct = default);
 }
 
+public interface ITrackingApi
+{
+    Task<ApiResult<LiveRide>> GetLiveRideAsync(Guid rideId, CancellationToken ct = default);
+    Task<ApiResult<LiveSession>> StartSessionAsync(Guid rideId, CancellationToken ct = default);
+    Task<ApiResult<LiveSession>> EndSessionAsync(Guid rideId, CancellationToken ct = default);
+    Task<ApiResult<PositionsAccepted>> ReportPositionsAsync(Guid rideId, IReadOnlyList<GeoFix> positions, CancellationToken ct = default);
+    Task<ApiResult<SosAlert>> RaiseSosAsync(Guid rideId, GeoFix? at, string? message, CancellationToken ct = default);
+    Task<ApiResult<SosAlert>> AcknowledgeSosAsync(Guid alertId, CancellationToken ct = default);
+    Task<ApiResult<SosAlert>> ResolveSosAsync(Guid alertId, CancellationToken ct = default);
+}
+
 internal sealed class IdentityApi(HttpClient http) : IIdentityApi
 {
     public async Task<ApiResult<AuthResponse>> RegisterAsync(string email, string displayName, string password, CancellationToken ct = default) =>
@@ -106,4 +117,30 @@ internal sealed class NotificationsApi(HttpClient http) : INotificationsApi
 
     public async Task<ApiResult> MarkReadAsync(Guid notificationId, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync(await http.PostAsync($"api/notifications/{notificationId}/read", null, ct), ct);
+}
+
+internal sealed class TrackingApi(HttpClient http) : ITrackingApi
+{
+    public async Task<ApiResult<LiveRide>> GetLiveRideAsync(Guid rideId, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<LiveRide>(await http.GetAsync($"api/tracking/rides/{rideId}", ct), ct);
+
+    public async Task<ApiResult<LiveSession>> StartSessionAsync(Guid rideId, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<LiveSession>(await http.PostAsync($"api/tracking/rides/{rideId}/session/start", null, ct), ct);
+
+    public async Task<ApiResult<LiveSession>> EndSessionAsync(Guid rideId, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<LiveSession>(await http.PostAsync($"api/tracking/rides/{rideId}/session/end", null, ct), ct);
+
+    public async Task<ApiResult<PositionsAccepted>> ReportPositionsAsync(Guid rideId, IReadOnlyList<GeoFix> positions, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<PositionsAccepted>(
+            await http.PostAsJsonAsync($"api/tracking/rides/{rideId}/positions", new { positions }, ct), ct);
+
+    public async Task<ApiResult<SosAlert>> RaiseSosAsync(Guid rideId, GeoFix? at, string? message, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<SosAlert>(
+            await http.PostAsJsonAsync($"api/tracking/rides/{rideId}/sos", new { at?.Latitude, at?.Longitude, message }, ct), ct);
+
+    public async Task<ApiResult<SosAlert>> AcknowledgeSosAsync(Guid alertId, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<SosAlert>(await http.PostAsync($"api/tracking/sos/{alertId}/acknowledge", null, ct), ct);
+
+    public async Task<ApiResult<SosAlert>> ResolveSosAsync(Guid alertId, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<SosAlert>(await http.PostAsync($"api/tracking/sos/{alertId}/resolve", null, ct), ct);
 }

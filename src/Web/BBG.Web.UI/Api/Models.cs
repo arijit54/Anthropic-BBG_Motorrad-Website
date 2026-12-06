@@ -49,3 +49,35 @@ public sealed class MotorcycleForm
 }
 
 public sealed record NotificationItem(Guid Id, string Category, string Title, string Body, DateTimeOffset CreatedAt, bool IsRead);
+
+// Live tracking and SOS (Tracking service).
+
+public sealed record LiveSession(Guid RideId, string Status, Guid StartedBy, DateTimeOffset StartedAt, DateTimeOffset? EndedAt)
+{
+    public bool IsLive => Status == "Live";
+}
+
+public sealed record LiveRider(
+    Guid MemberId, string DisplayName, bool IsLeader, double Latitude, double Longitude,
+    double? SpeedKmh, double? HeadingDegrees, double? AccuracyMetres, DateTimeOffset RecordedAt);
+
+public sealed record SosAlert(
+    Guid Id, Guid RideId, Guid MemberId, string MemberName, double? Latitude, double? Longitude, string? Message,
+    string Status, DateTimeOffset RaisedAt, DateTimeOffset UpdatedAt, string? AcknowledgedByName, string? ResolvedByName)
+{
+    public bool HasLocation => Latitude is not null && Longitude is not null;
+
+    public string? MapUrl => HasLocation
+        ? FormattableString.Invariant($"https://www.google.com/maps/search/?api=1&query={Latitude:0.######},{Longitude:0.######}")
+        : null;
+}
+
+public sealed record LiveRide(
+    Guid RideId, string Title, Guid LeaderId, bool IsLeader, LiveSession? Session,
+    IReadOnlyList<LiveRider> Riders, IReadOnlyList<SosAlert> OpenAlerts);
+
+/// <summary>One GPS fix from this device, in the shape the Tracking service accepts.</summary>
+public sealed record GeoFix(
+    double Latitude, double Longitude, double? SpeedKmh, double? HeadingDegrees, double? AccuracyMetres, DateTimeOffset RecordedAt);
+
+public sealed record PositionsAccepted(int Received, bool Moved);

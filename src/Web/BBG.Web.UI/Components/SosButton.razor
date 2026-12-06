@@ -1,0 +1,82 @@
+@implements IDisposable
+
+@*
+    Press and hold, so a bump in a tank bag does not alert the whole ride. Works with touch, mouse
+    and keyboard (hold Enter or Space). An optional reason travels with the alert.
+*@
+<div class="sos-control">
+    <div class="sos-reasons" role="group" aria-label="What happened? (optional)">
+        @foreach (var reason in Reasons)
+        {
+            <button type="button" class="chip @(reason == _reason ? "on" : "")" aria-pressed="@(reason == _reason ? "true" : "false")"
+                    disabled="@Disabled" @onclick="() => _reason = reason == _reason ? null : reason">@reason</button>
+        }
+    </div>
+
+    <button type="button" class="sos-button @(_holding ? "holding" : "") @(Busy ? "busy" : "")" style="--hold:@(HoldMs)ms"
+            disabled="@(Disabled || Busy)" aria-describedby="sos-hint"
+            @onpointerdown="BeginHold" @onpointerdown:preventDefault
+            @onpointerup="CancelHold" @onpointerleave="CancelHold" @onpointercancel="CancelHold"
+            @onkeydown="OnKeyDown" @onkeyup="OnKeyUp" @oncontextmenu:preventDefault>
+        <span class="sos-ring" aria-hidden="true"></span>
+        <span class="sos-label">@(Busy ? "Sending…" : "SOS")</span>
+    </button>
+
+    <p id="sos-hint" class="small sos-hint" aria-live="polite">
+        @if (_holding)
+        {
+            <strong>Keep holding…</strong>
+        }
+        else
+        {
+            @Hint
+        }
+    </p>
+</div>
+
+@code {
+    public static readonly string[] Reasons = ["Breakdown", "Crash", "Medical", "Out of fuel", "Lost the group"];
+
+    [Parameter] public EventCallback<string?> OnSend { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public int HoldMs { get; set; } = 2000;
+    [Parameter] public string Hint { get; set; } = "Press and hold for 2 seconds to alert the ride leader and every rider.";
+
+    private CancellationTokenSource? _hold;
+    private bool _holding;
+    private string? _reason;
+
+    private async Task BeginHold()
+    {
+        if (_holding || Disabled || Busy) return;
+        _hold = new CancellationTokenSource();
+        _holding = true;
+        try
+        {
+            await Task.Delay(HoldMs, _hold.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+        _holding = false;
+        await OnSend.InvokeAsync(_reason);
+    }
+
+    private void CancelHold()
+    {
+        if (!_holding) return;
+        _hold?.Cancel();
+        _holding = false;
+    }
+
+    private Task OnKeyDown(KeyboardEventArgs e) => !e.Repeat && e.Key is "Enter" or " " ? BeginHold() : Task.CompletedTask;
+
+    private void OnKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or " ") CancelHold();
+    }
+
+    public void Dispose() => _hold?.Cancel();
+}

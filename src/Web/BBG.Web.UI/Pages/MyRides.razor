@@ -37,6 +37,10 @@
                         }
                     </div>
                     <StatusBadge Status="@r.Status" />
+                    @if (r.Status == "Confirmed" && r.RideStartsAt > DateTimeOffset.UtcNow.AddDays(-3))
+                    {
+                        <a class="btn small-btn" href="rides/@r.RideId/live" aria-label="Live map for @r.RideTitle"><Icon Name="map" Size="16" StrokeWidth="2" /> Live</a>
+                    }
                     @if (r.Status is "Pending" or "Confirmed" && r.RideStartsAt > DateTimeOffset.UtcNow)
                     {
                         <button class="link danger small" @onclick="() => Cancel(r.Id)" aria-label="Withdraw from @r.RideTitle">Withdraw</button>

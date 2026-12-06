@@ -13,7 +13,7 @@ public static class MauiProgram
         builder.UseMauiApp<App>();
 
         builder.Services.AddMauiBlazorWebView();
-        builder.Services.AddBbgUi<SecureStorageTokenStore>(GatewayAddress());
+        builder.Services.AddBbgUi<SecureStorageTokenStore, MauiLocationSource>(GatewayAddress());
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();

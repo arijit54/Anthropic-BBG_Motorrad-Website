@@ -1,0 +1,103 @@
+// Live map: a thin wrapper over the vendored Leaflet (wwwroot/lib/leaflet, BSD-2).
+// .NET owns the state; this only draws it. Names are set with textContent, never as HTML.
+const leafletBase = new URL("../lib/leaflet/", import.meta.url).href;
+let leafletLoading = null;
+
+function loadLeaflet() {
+    if (window.L) return Promise.resolve();
+    if (!leafletLoading) {
+        leafletLoading = new Promise((resolve, reject) => {
+            const css = document.createElement("link");
+            css.rel = "stylesheet";
+            css.href = leafletBase + "leaflet.css";
+            document.head.appendChild(css);
+            const script = document.createElement("script");
+            script.src = leafletBase + "leaflet.js";
+            script.onload = resolve;
+            script.onerror = () => { leafletLoading = null; reject(new Error("The map could not be loaded.")); };
+            document.head.appendChild(script);
+        });
+    }
+    return leafletLoading;
+}
+
+function initials(name) {
+    const parts = (name || "?").trim().split(/\s+/);
+    return ((parts[0]?.[0] || "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+}
+
+function pin(classes, text, heading) {
+    const el = document.createElement("div");
+    el.className = "map-pin " + classes;
+    const label = document.createElement("span");
+    label.textContent = text;
+    el.appendChild(label);
+    if (typeof heading === "number") {
+        const arrow = document.createElement("i");
+        arrow.className = "map-heading";
+        arrow.style.transform = `rotate(${heading}deg)`;
+        el.appendChild(arrow);
+    }
+    return L.divIcon({ html: el, className: "map-pin-host", iconSize: [40, 40], iconAnchor: [20, 20] });
+}
+
+export async function create(element, options) {
+    await loadLeaflet();
+    const map = L.map(element, { zoomControl: true, attributionControl: true })
+        .setView([options.homeLatitude, options.homeLongitude], 11);
+    L.tileLayer(options.tileUrl, { maxZoom: options.maxZoom, attribution: options.attribution }).addTo(map);
+    return { map, riders: new Map(), alerts: new Map(), fitted: false };
+}
+
+function sync(layer, items, key, make, update) {
+    const seen = new Set();
+    for (const item of items) {
+        const id = key(item);
+        seen.add(id);
+        const existing = layer.markers.get(id);
+        if (existing) update(existing, item);
+        else layer.markers.set(id, make(item).addTo(layer.map));
+    }
+    for (const [id, marker] of layer.markers) {
+        if (!seen.has(id)) { marker.remove(); layer.markers.delete(id); }
+    }
+}
+
+// riders: [{ memberId, displayName, isLeader, latitude, longitude, headingDegrees, isMe, isStale, hasSos }]
+// alerts: [{ id, memberName, latitude, longitude, status }]  (only alerts with a position)
+export function update(state, riders, alerts) {
+    const riderIcon = r => pin(
+        [r.isLeader && "leader", r.isMe && "me", r.isStale && "stale", r.hasSos && "sos"].filter(Boolean).join(" "),
+        initials(r.displayName), r.isStale ? null : r.headingDegrees);
+    const riderTip = r => r.displayName + (r.isLeader ? " · leader" : "") + (r.isMe ? " (you)" : "");
+
+    sync({ map: state.map, markers: state.riders }, riders, r => r.memberId,
+        r => L.marker([r.latitude, r.longitude], { icon: riderIcon(r), keyboard: false, zIndexOffset: r.isMe ? 500 : 0 })
+                .bindTooltip(riderTip(r), { direction: "top", offset: [0, -18] }),
+        (m, r) => { m.setLatLng([r.latitude, r.longitude]); m.setIcon(riderIcon(r)); m.setTooltipContent(riderTip(r)); });
+
+    const alertIcon = a => pin("alert" + (a.status === "Acknowledged" ? " acknowledged" : ""), "SOS", null);
+    sync({ map: state.map, markers: state.alerts }, alerts, a => a.id,
+        a => L.marker([a.latitude, a.longitude], { icon: alertIcon(a), zIndexOffset: 1000, keyboard: false })
+                .bindTooltip("SOS · " + a.memberName, { direction: "top", offset: [0, -18], permanent: true, className: "sos-tip" }),
+        (m, a) => { m.setLatLng([a.latitude, a.longitude]); m.setIcon(alertIcon(a)); });
+
+    if (!state.fitted && (riders.length || alerts.length)) {
+        fit(state);
+        state.fitted = true;
+    }
+}
+
+export function fit(state) {
+    const points = [...state.riders.values(), ...state.alerts.values()].map(m => m.getLatLng());
+    if (points.length === 1) state.map.setView(points[0], 15);
+    else if (points.length > 1) state.map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 15 });
+}
+
+export function focus(state, latitude, longitude) {
+    state.map.setView([latitude, longitude], Math.max(state.map.getZoom(), 15));
+}
+
+export function resize(state) { state.map.invalidateSize(); }
+
+export function dispose(state) { state.map.remove(); }

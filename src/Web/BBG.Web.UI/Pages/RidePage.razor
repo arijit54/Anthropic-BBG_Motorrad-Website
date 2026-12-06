@@ -87,9 +87,14 @@ else
                         <p class="small" style="margin:8px 0 0;color:var(--bbg-warning)">@(_ride.SeatsAvailable == 1 ? "1 seat left" : $"{_ride.SeatsAvailable} seats left")</p>
                     }
 
+                    @if (_canGoLive)
+                    {
+                        <a class="btn primary block" href="rides/@RideId/live" style="margin-top:24px"><Icon Name="map" Size="18" StrokeWidth="2" /> Live map &amp; SOS</a>
+                    }
+
                     @if (_ride.Status != "Cancelled")
                     {
-                        <div style="margin-top:24px">
+                        <div style="margin-top:@(_canGoLive ? "12px" : "24px")">
                             <AuthorizeView>
                                 <Authorized>
                                     @if (_registration is not null)
@@ -135,6 +140,7 @@ else
     private string? _error;
     private string _cancelReason = string.Empty;
     private bool _busy;
+    private bool _canGoLive;
 
     private RideSummary Summary => new(_ride!.Id, _ride.Title, _ride.MeetingPoint, _ride.Destination, _ride.StartsAt,
         _ride.DistanceKm, _ride.Difficulty, _ride.Status, _ride.Capacity, _ride.SeatsAvailable);
@@ -146,6 +152,15 @@ else
         var result = await Rides.GetAsync(RideId);
         (_ride, _error) = (result.Value, result.Error);
         _registration = await FindMyRegistrationAsync();
+        _canGoLive = _ride is { Status: "Scheduled" } && (_registration?.Status == "Confirmed" || await IsLeaderAsync(_ride));
+    }
+
+    /// <summary>The ride's captain and admins lead rides; the Tracking service applies the same rule.</summary>
+    private async Task<bool> IsLeaderAsync(RideDetails ride)
+    {
+        if (AuthState is null) return false;
+        var user = (await AuthState).User;
+        return user.IsInRole("admin") || user.FindFirst("sub")?.Value == ride.CaptainId.ToString();
     }
 
     /// <summary>The signed-in rider's latest registration for this ride, so the page shows its status on return visits.</summary>

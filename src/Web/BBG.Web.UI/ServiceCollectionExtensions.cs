@@ -1,5 +1,6 @@
 using BBG.Web.UI.Api;
 using BBG.Web.UI.Auth;
+using BBG.Web.UI.Tracking;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -7,9 +8,10 @@ namespace BBG.Web.UI;
 
 public static class ServiceCollectionExtensions
 {
-    /// <summary>Registers the UI's services. Hosts (web, mobile) only provide the gateway URL and a token store.</summary>
-    public static IServiceCollection AddBbgUi<TTokenStore>(this IServiceCollection services, Uri gatewayBaseAddress)
+    /// <summary>Registers the UI's services. Hosts (web, mobile) provide the gateway URL, a token store and the device's GPS.</summary>
+    public static IServiceCollection AddBbgUi<TTokenStore, TLocationSource>(this IServiceCollection services, Uri gatewayBaseAddress)
         where TTokenStore : class, ITokenStore
+        where TLocationSource : class, ILocationSource
     {
         services.AddAuthorizationCore();
         services.AddScoped<ITokenStore, TTokenStore>();
@@ -23,9 +25,16 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IRegistrationsApi, RegistrationsApi>(Gateway).AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<IMembersApi, MembersApi>(Gateway).AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<INotificationsApi, NotificationsApi>(Gateway).AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<ITrackingApi, TrackingApi>(Gateway).AddHttpMessageHandler<BearerTokenHandler>();
+
+        // Live map: SignalR hub on the gateway, the host's GPS, and map tiles (hosts may Configure<LiveMapOptions>).
+        services.AddSingleton(new TrackingHubAddress(new Uri(gatewayBaseAddress, "api/tracking/hub")));
+        services.AddScoped<ILocationSource, TLocationSource>();
+        services.AddScoped<LiveRideFactory>();
+        services.AddOptions<LiveMapOptions>();
         return services;
     }
 
     public static IServiceCollection AddBbgUiForBrowser(this IServiceCollection services, Uri gatewayBaseAddress) =>
-        services.AddBbgUi<LocalStorageTokenStore>(gatewayBaseAddress);
+        services.AddBbgUi<LocalStorageTokenStore, BrowserLocationSource>(gatewayBaseAddress);
 }

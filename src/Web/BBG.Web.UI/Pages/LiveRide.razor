@@ -1,0 +1,334 @@
+@page "/rides/{RideId:guid}/live"
+@attribute [Authorize]
+@using BBG.Web.UI.Tracking
+@implements IAsyncDisposable
+@inject ITrackingApi Tracking
+@inject ILocationSource Location
+@inject LiveRideFactory Live
+
+<PageTitle>Live · @(_view?.Title ?? "Ride") · BBG MOTORRAD</PageTitle>
+
+<div class="container live">
+    <a href="rides/@RideId" class="text-link">← Ride details</a>
+
+    <div class="page-head live-head">
+        <div>
+            <p class="eyebrow">Live ride</p>
+            <h1>@(_view?.Title ?? "Live map")</h1>
+        </div>
+        @if (_view is not null)
+        {
+            <div class="live-status" role="status">
+                <span class="badge @(_view.IsLive ? "ok" : "")">@if (_view.IsLive) {<span class="dot pulse"></span>}@(_view.IsLive ? "Live" : _view.Session is null ? "Not started" : "Ended")</span>
+                <span class="conn @_connection.ToString().ToLowerInvariant()">@ConnectionText</span>
+            </div>
+        }
+    </div>
+
+    <ErrorAlert Message="@_error" />
+
+    @if (_view is null)
+    {
+        @if (_loadError is not null)
+        {
+            <div class="card empty">
+                <h3>@_loadError</h3>
+                <p>The live map is open to the ride leader and confirmed riders while the ride is on.</p>
+                <a class="btn primary" href="rides/@RideId">Back to the ride</a>
+            </div>
+        }
+        else
+        {
+            <div class="skeleton" style="height:60vh" aria-label="Loading live map"></div>
+        }
+    }
+    else
+    {
+        <div class="live-layout">
+            <LiveMap @ref="_map" Riders="_view.Riders" Alerts="_view.OpenAlerts" MeId="_me" Now="_now"
+                     EmptyText="@(_view.IsLive ? "No one is sharing their position yet." : "The map comes alive when the ride leader starts live tracking.")" />
+
+            <div class="live-side">
+                @if (_view.OpenAlerts.Count > 0)
+                {
+                    <section aria-labelledby="alerts-title" class="sos-alerts">
+                        <h2 id="alerts-title" class="sr-only">Open SOS alerts</h2>
+                        @foreach (var alert in _view.OpenAlerts)
+                        {
+                            var mine = alert.MemberId == _me;
+                            <article class="card sos-alert @alert.Status.ToLowerInvariant()" role="alert">
+                                <div class="sos-alert-head">
+                                    <span class="badge bad">SOS</span>
+                                    <span class="small">@Ago(alert.RaisedAt)</span>
+                                </div>
+                                <h3>@(mine ? "Your SOS is active" : $"{alert.MemberName} needs help")</h3>
+                                @if (!string.IsNullOrWhiteSpace(alert.Message))
+                                {
+                                    <p class="sos-message">“@alert.Message”</p>
+                                }
+                                <p class="small muted" style="margin:0">
+                                    @(alert.Status == "Acknowledged" ? $"{alert.AcknowledgedByName} is on the way." : mine ? "Everyone on the ride has been alerted." : "No one has responded yet.")
+                                    @if (!alert.HasLocation) { <span> No position was shared.</span> }
+                                </p>
+                                <div class="actions" style="margin-top:12px;gap:8px">
+                                    @if (!mine && alert.Status == "Open")
+                                    {
+                                        <button class="btn primary" disabled="@_busy" @onclick="() => Acknowledge(alert)">I'm on my way</button>
+                                    }
+                                    @if (mine)
+                                    {
+                                        <button class="btn primary" disabled="@_busy" @onclick="() => Resolve(alert)">I'm safe</button>
+                                    }
+                                    else if (_view.IAmLeader)
+                                    {
+                                        <button class="btn" disabled="@_busy" @onclick="() => Resolve(alert)">Close alert</button>
+                                    }
+                                    @if (alert.HasLocation)
+                                    {
+                                        <button class="btn" @onclick="() => _map!.FocusAsync(alert.Latitude!.Value, alert.Longitude!.Value)">Show on map</button>
+                                        <a class="btn" href="@alert.MapUrl" target="_blank" rel="noopener">Directions</a>
+                                    }
+                                </div>
+                            </article>
+                        }
+                    </section>
+                }
+
+                <section class="card raised" aria-labelledby="sos-title">
+                    <h2 id="sos-title" class="label" style="margin:0 0 12px">Emergency</h2>
+                    <SosButton OnSend="RaiseSos" Busy="_sosBusy"
+                               Hint="@(MyAlert is null ? "Press and hold for 2 seconds to alert the ride leader and every rider." : "Your SOS is active. Hold again to send your latest position.")" />
+                    @if (_sosNote is not null)
+                    {
+                        <p class="small" style="margin:8px 0 0;color:var(--bbg-warning)">@_sosNote</p>
+                    }
+                </section>
+
+                <section class="card" aria-labelledby="share-title">
+                    <h2 id="share-title" class="label" style="margin:0 0 12px">My position</h2>
+                    @if (_view.IsLive)
+                    {
+                        <button class="btn @(Sharer.IsOn ? "" : "primary") block" @onclick="ToggleSharing" aria-pressed="@(Sharer.IsOn ? "true" : "false")">
+                            <Icon Name="pin" Size="18" /> @(Sharer.IsOn ? "Stop sharing my position" : "Share my position")
+                        </button>
+                        <p class="small muted" style="margin:10px 0 0">@SharingText</p>
+                    }
+                    else
+                    {
+                        <p class="small muted" style="margin:0">You can share your position once the ride leader starts live tracking. Positions are deleted when tracking ends.</p>
+                    }
+
+                    @if (_view.IAmLeader)
+                    {
+                        <div class="leader-tools">
+                            <p class="label" style="margin:0 0 8px">Ride leader</p>
+                            @if (_view.IsLive)
+                            {
+                                <button class="btn danger block" disabled="@_busy" @onclick="EndSession">End live tracking</button>
+                            }
+                            else
+                            {
+                                <button class="btn primary block" disabled="@_busy" @onclick="StartSession">Start live tracking</button>
+                            }
+                        </div>
+                    }
+                </section>
+
+                <section class="card" aria-labelledby="riders-title">
+                    <h2 id="riders-title" class="label" style="margin:0 0 4px">Riders on the map · @_view.Riders.Count</h2>
+                    @if (_view.Riders.Count == 0)
+                    {
+                        <p class="small muted" style="margin:8px 0 0">No positions yet.</p>
+                    }
+                    else
+                    {
+                        <ul class="rider-list">
+                            @foreach (var rider in _view.Riders)
+                            {
+                                var stale = LiveRideView.IsStale(rider, _now);
+                                <li>
+                                    <button class="rider-row @(stale ? "stale" : "")" @onclick="() => _map!.FocusAsync(rider.Latitude, rider.Longitude)">
+                                        <span class="mini-avatar @(rider.IsLeader ? "leader" : "")" aria-hidden="true">@Initials(rider.DisplayName)</span>
+                                        <span class="grow">
+                                            <span class="rider-name">@rider.DisplayName@(rider.MemberId == _me ? " (you)" : "")</span>
+                                            <span class="small muted">@(rider.IsLeader ? "Leader · " : "")@(stale ? $"last seen {Ago(rider.RecordedAt)}" : Ago(rider.RecordedAt))</span>
+                                        </span>
+                                        @if (rider.SpeedKmh is { } speed && !stale)
+                                        {
+                                            <span class="speed">@Math.Round(speed) <small>km/h</small></span>
+                                        }
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid RideId { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private LiveRideView? _view;
+    private LiveMap? _map;
+    private Guid? _me;
+    private DateTimeOffset _now = DateTimeOffset.UtcNow;
+    private LiveConnectionState _connection = LiveConnectionState.Connecting;
+    private string? _error, _loadError, _sosNote;
+    private bool _busy, _sosBusy;
+    private readonly CancellationTokenSource _life = new();
+    private LiveRideConnection Hub = null!;
+    private PositionSharer Sharer = null!;
+
+    protected override void OnInitialized() => (Hub, Sharer) = (Live.CreateConnection(), Live.CreateSharer());
+
+    private SosAlert? MyAlert => _me is { } me ? _view?.OpenAlertOf(me) : null;
+
+    private string ConnectionText => _connection switch
+    {
+        LiveConnectionState.Connected => "Live updates",
+        LiveConnectionState.Connecting => "Connecting…",
+        LiveConnectionState.Reconnecting => "Reconnecting…",
+        _ => "Offline · refreshing every 15 s"
+    };
+
+    private string SharingText => Sharer.State switch
+    {
+        SharingState.WaitingForGps => Sharer.Problem ?? "Waiting for a GPS fix…",
+        SharingState.Sharing => $"Sharing. Last sent {Ago(Sharer.LastSentAt!.Value)}." + (Sharer.Problem is null ? "" : $" {Sharer.Problem}"),
+        SharingState.Retrying => Sharer.Problem ?? "Retrying…",
+        SharingState.Stopped => Sharer.Problem ?? "Sharing stopped.",
+        _ => "Only riders on this ride see your position, and only while tracking is on. Keep the app open while you ride."
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null && Guid.TryParse((await AuthState).User.FindFirst("sub")?.Value, out var me)) _me = me;
+
+        var result = await Tracking.GetLiveRideAsync(RideId);
+        if (!result.IsSuccess)
+        {
+            _loadError = result.Error;
+            return;
+        }
+        _view = new LiveRideView(result.Value!);
+
+        Hub.Snapshot += s => OnUi(() => _view.Reset(s));
+        Hub.SessionChanged += s => OnUi(() => OnSessionChanged(s));
+        Hub.PositionsChanged += p => OnUi(() => _view.Apply(p));
+        Hub.SosChanged += a => OnUi(() => _view.Apply(a));
+        Hub.StateChanged += s => OnUi(() => _connection = s);
+        Sharer.Changed += () => OnUi(() => { });
+
+        await Hub.ConnectAsync(RideId, _life.Token);
+        _ = TickAsync(_life.Token);
+    }
+
+    /// <summary>Keeps "x seconds ago" honest, and falls back to polling the snapshot while the hub is down.</summary>
+    private async Task TickAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+        var ticks = 0;
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                if (Hub.State == LiveConnectionState.Offline && ++ticks % 3 == 0)
+                {
+                    var fresh = await Tracking.GetLiveRideAsync(RideId, ct);
+                    if (fresh.IsSuccess) _view!.Reset(fresh.Value!);
+                    if (ticks % 6 == 0) await Hub.ConnectAsync(RideId, ct);
+                }
+                await OnUi(() => { });
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private Task OnUi(Action change) => InvokeAsync(() =>
+    {
+        change();
+        _now = DateTimeOffset.UtcNow;
+        StateHasChanged();
+    });
+
+    private void OnSessionChanged(LiveSession session)
+    {
+        _view!.Apply(session);
+        if (!session.IsLive && Sharer.IsOn) _ = Sharer.StopAsync(SharingState.Stopped, "Live tracking has ended.");
+    }
+
+    private async Task ToggleSharing()
+    {
+        if (Sharer.IsOn) await Sharer.StopAsync();
+        else await Sharer.StartAsync(RideId);
+    }
+
+    private async Task RaiseSos(string? reason)
+    {
+        _sosBusy = true;
+        _sosNote = null;
+        // Use the position being shared if it is fresh; otherwise ask the GPS, but never wait long.
+        var fix = Sharer.LastFix is { } last && DateTimeOffset.UtcNow - last.RecordedAt < TimeSpan.FromSeconds(30)
+            ? last
+            : await Location.GetCurrentAsync(TimeSpan.FromSeconds(6));
+        var result = await Tracking.RaiseSosAsync(RideId, fix, reason);
+        if (result.IsSuccess)
+        {
+            _view!.Apply(result.Value!);
+            if (fix is null) _sosNote = "Sent without your position: location is off or unavailable. Call the ride leader if you can.";
+        }
+        _error = result.Error;
+        _sosBusy = false;
+    }
+
+    private Task Acknowledge(SosAlert alert) => Act(() => Tracking.AcknowledgeSosAsync(alert.Id), a => _view!.Apply(a));
+
+    private Task Resolve(SosAlert alert) => Act(() => Tracking.ResolveSosAsync(alert.Id), a => _view!.Apply(a));
+
+    private Task StartSession() => Act(() => Tracking.StartSessionAsync(RideId), s => _view!.Apply(s));
+
+    private Task EndSession() => Act(() => Tracking.EndSessionAsync(RideId), OnSessionChanged);
+
+    private async Task Act<T>(Func<Task<ApiResult<T>>> call, Action<T> apply)
+    {
+        _busy = true;
+        var result = await call();
+        if (result.IsSuccess) apply(result.Value!);
+        _error = result.Error;
+        _busy = false;
+    }
+
+    private string Ago(DateTimeOffset at)
+    {
+        var seconds = Math.Max(0, (_now - at).TotalSeconds);
+        return seconds switch
+        {
+            < 10 => "just now",
+            < 60 => $"{(int)seconds} s ago",
+            < 3600 => $"{(int)(seconds / 60)} min ago",
+            _ => at.LocalDateTime.ToString("HH:mm")
+        };
+    }
+
+    private static string Initials(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length switch
+        {
+            0 => "?",
+            1 => parts[0][..1].ToUpperInvariant(),
+            _ => (parts[0][..1] + parts[^1][..1]).ToUpperInvariant()
+        };
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _life.Cancel();
+        await Sharer.DisposeAsync();
+        await Hub.DisposeAsync();
+    }
+}
