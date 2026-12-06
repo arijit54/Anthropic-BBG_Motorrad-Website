@@ -64,8 +64,7 @@ over REST, and the broker still carries only registrations and notifications.
 ## Step 4: everything else (Render Blueprint), 5 minutes plus about 30 minutes of building
 
 1. In the dashboard, **New → Blueprint**.
-2. Pick the repository **Anthropic-BBG_Motorrad-Website** and the branch that has `render.yaml`
-   (`claude/adoring-goldberg-myuue6` until it's merged into `main`).
+2. Pick the repository **Anthropic-BBG_Motorrad-Website** and the branch **`main`**.
 3. Render reads `render.yaml` and lists 8 items: `bbgmotorrad` (the website), `bbgmotorrad-gateway` and the
    six `bbgmotorrad-…` services, plus the group `bbgmotorrad-shared`. Press **Apply**.
 4. Render builds everything. The first build takes roughly 20–40 minutes; each service shows **Live** when done.
