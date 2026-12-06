@@ -14,5 +14,6 @@
   <ItemGroup>
     <ProjectReference Include="../BBG.Testing/BBG.Testing.csproj" />
     <ProjectReference Include="../../src/Services/Identity/BBG.Identity.Application/BBG.Identity.Application.csproj" />
+    <ProjectReference Include="../../src/Services/Identity/BBG.Identity.Infrastructure/BBG.Identity.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

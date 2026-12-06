@@ -24,26 +24,31 @@ public static class DependencyInjection
 
         var builder = services.AddHttpClient<TClient, TImplementation>(c => c.BaseAddress = new Uri(baseUrl))
             .AddHttpMessageHandler<ServiceAuthenticationHandler>();
-        builder.AddStandardResilienceHandler(ConfigureForInteractiveCalls);
+        var timeouts = ServiceCallTimeouts.From(configuration);
+        builder.AddStandardResilienceHandler(o => ConfigureForInteractiveCalls(o, timeouts));
         return builder;
     }
 
     /// <summary>
     /// Internal calls sit on a rider's request path, so fail fast: a short retry budget and a circuit
     /// breaker that trips after a handful of failures (the library default needs 100 calls, far more
-    /// than a club-sized system sees in its 30 s window).
+    /// than a club-sized system sees in its 30 s window). Hosts that put idle services to sleep raise the
+    /// timeouts (ServiceCalls section) so a service that is still waking up is not treated as broken.
     /// </summary>
-    private static void ConfigureForInteractiveCalls(HttpStandardResilienceOptions o)
+    private static void ConfigureForInteractiveCalls(HttpStandardResilienceOptions o, ServiceCallTimeouts timeouts)
     {
-        o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(2);
-        o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(5);
+        o.AttemptTimeout.Timeout = timeouts.Attempt;
+        o.TotalRequestTimeout.Timeout = timeouts.Total;
         o.Retry.MaxRetryAttempts = 2;
         o.Retry.Delay = TimeSpan.FromMilliseconds(200);
-        o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
+        // The library requires the sampling window to be at least twice the attempt timeout.
+        o.CircuitBreaker.SamplingDuration = Max(TimeSpan.FromSeconds(30), 2 * timeouts.Attempt);
         o.CircuitBreaker.MinimumThroughput = 5;
         o.CircuitBreaker.FailureRatio = 0.5;
         o.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(15);
     }
+
+    private static TimeSpan Max(TimeSpan a, TimeSpan b) => a > b ? a : b;
 
     private static void AddServiceAuthentication(IServiceCollection services, IConfiguration configuration)
     {
@@ -52,7 +57,14 @@ public static class DependencyInjection
         services.TryAddTransient<ServiceAuthenticationHandler>();
         if (services.Any(d => d.ServiceType == typeof(IServiceTokenProvider))) return;
 
-        services.AddHttpClient(ServiceTokenProvider.HttpClientName).AddStandardResilienceHandler();
+        var timeouts = ServiceCallTimeouts.From(configuration);
+        services.AddHttpClient(ServiceTokenProvider.HttpClientName).AddStandardResilienceHandler(o =>
+        {
+            if (!timeouts.Configured) return;   // library defaults (10 s per attempt, 30 s in all)
+            o.AttemptTimeout.Timeout = timeouts.Attempt;
+            o.TotalRequestTimeout.Timeout = timeouts.Total;
+            o.CircuitBreaker.SamplingDuration = Max(o.CircuitBreaker.SamplingDuration, 2 * timeouts.Attempt);
+        });
         services.AddSingleton<IServiceTokenProvider, ServiceTokenProvider>();
     }
 }
