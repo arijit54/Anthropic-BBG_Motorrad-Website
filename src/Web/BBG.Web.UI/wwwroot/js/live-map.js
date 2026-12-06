@@ -3,7 +3,7 @@
 const leafletBase = new URL("../lib/leaflet/", import.meta.url).href;
 let leafletLoading = null;
 
-function loadLeaflet() {
+export function loadLeaflet() {
     if (window.L) return Promise.resolve();
     if (!leafletLoading) {
         leafletLoading = new Promise((resolve, reject) => {

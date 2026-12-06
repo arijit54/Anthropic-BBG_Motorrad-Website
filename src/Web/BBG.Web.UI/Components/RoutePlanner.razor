@@ -1,0 +1,449 @@
+@using BBG.Web.UI.Tracking
+@using Microsoft.Extensions.Options
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject IRidesApi Rides
+@inject IOptions<LiveMapOptions> MapOptions
+
+@* The captain's route planner: tap the map (or search) to add stops, drag pins to move them, and the route is
+   measured through every stop. The stop list beside the map is the accessible way to do all of it. *@
+<div class="planner">
+    <div class="planner-map" role="region" aria-label="Route map. Tap the map to add a stop.">
+        <div @ref="_canvas" class="planner-canvas"></div>
+
+        <div class="planner-search" @onfocusout="CloseResultsSoon">
+            <div class="planner-search-box">
+                <Icon Name="search" Size="18" StrokeWidth="2" />
+                <input type="search" placeholder="Search a place to add" aria-label="Search a place to add as a stop" autocomplete="off"
+                       @bind="_query" @bind:event="oninput" @bind:after="QueryChanged" @onkeydown="SearchKey" />
+                @if (_searching) { <span class="spinner" aria-hidden="true"></span> }
+            </div>
+            @if (_showResults && _results.Count > 0)
+            {
+                <ul class="planner-results" role="listbox" aria-label="Places">
+                    @foreach (var place in _results)
+                    {
+                        <li role="option" aria-selected="false">
+                            <button type="button" @onmousedown:preventDefault @onclick="() => AddPlace(place)">
+                                <Icon Name="pin" Size="18" />
+                                <span><strong>@place.Name</strong><small>@place.Address</small></span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+            else if (_showResults && _searched && !_searching && _query.Trim().Length >= 3)
+            {
+                <p class="planner-results empty">No places found. Tap the map instead.</p>
+            }
+        </div>
+
+        <div class="planner-map-tools">
+            <button type="button" class="map-tool" @onclick="UseMyLocation" disabled="@_locating" title="Start from my location" aria-label="Add my location as a stop">
+                <Icon Name="locate" Size="20" StrokeWidth="1.9" />
+            </button>
+            <button type="button" class="map-tool" @onclick="FitAsync" disabled="@(Stops.Count == 0)" title="Show the whole route" aria-label="Show the whole route">
+                <Icon Name="fit" Size="20" StrokeWidth="1.9" />
+            </button>
+        </div>
+
+        @if (_failed)
+        {
+            <div class="planner-hint"><p>The map could not be loaded. Search for places above to add stops.</p></div>
+        }
+        else if (Stops.Count < 2)
+        {
+            <div class="planner-hint">
+                <span class="planner-hint-dot @(Stops.Count == 0 ? "start" : "finish")"></span>
+                <p>@(Stops.Count == 0 ? "Tap the map where the ride starts" : "Now tap where the ride finishes")</p>
+            </div>
+        }
+
+        <div class="planner-stats @(Stops.Count >= 2 ? "show" : "")" aria-live="polite">
+            <div class="stat main">
+                <span class="label">Total distance</span>
+                <strong>@(_plan is null ? "–" : Km(_plan.DistanceKm))<small> km</small></strong>
+            </div>
+            <div class="stat">
+                <span class="label">Ride time</span>
+                <strong>@Duration(_plan?.DurationMinutes)</strong>
+            </div>
+            <div class="stat">
+                <span class="label">Stops</span>
+                <strong>@Stops.Count</strong>
+            </div>
+            @if (_planning) { <span class="planner-measuring" aria-label="Measuring the route"></span> }
+            @if (_plan is { IsRoad: false } && !_planning)
+            {
+                <p class="planner-note">Straight-line estimate: road routing is unavailable right now. Roads are usually longer.</p>
+            }
+        </div>
+    </div>
+
+    <section class="planner-stops" aria-labelledby="stops-title">
+        <header>
+            <div>
+                <p class="label" style="margin:0">Route</p>
+                <h3 id="stops-title">@(Stops.Count == 0 ? "No stops yet" : Stops.Count == 1 ? "1 stop" : $"{Stops.Count} stops")</h3>
+            </div>
+            <button type="button" class="btn small-btn" @onclick="Reverse" disabled="@(Stops.Count < 2)" title="Ride it the other way">
+                <Icon Name="route" Size="16" StrokeWidth="2" /> Reverse
+            </button>
+        </header>
+
+        @if (Stops.Count == 0)
+        {
+            <p class="small muted" style="margin:0">
+                Tap the map or search to set the start. Every place you add after that becomes the new finish;
+                use the arrows to make it a stop along the way.
+            </p>
+        }
+
+        <ol class="timeline">
+            @for (var i = 0; i < Stops.Count; i++)
+            {
+                var index = i;
+                var stop = Stops[i];
+                var kind = index == 0 ? "start" : index == Stops.Count - 1 ? "finish" : "via";
+                <li @key="stop.Key" class="timeline-stop @kind @(index == _selected ? "selected" : "")" id="stop-@stop.Key">
+                    <span class="timeline-badge" aria-hidden="true">@(kind == "start" ? "S" : kind == "finish" ? "F" : index.ToString())</span>
+                    <div class="timeline-body">
+                        <span class="timeline-kind">@(kind == "start" ? "Start" : kind == "finish" ? "Finish" : $"Stop {index}")</span>
+                        <input value="@stop.Name" maxlength="120" aria-label="Name of @(kind == "via" ? $"stop {index}" : kind)"
+                               @onchange="e => Rename(stop, e.Value?.ToString())" @onfocus="() => Select(index, false)" />
+                    </div>
+                    <div class="timeline-actions">
+                        <button type="button" class="icon-btn" disabled="@(index == 0)" @onclick="() => Move(index, -1)" aria-label="Move @stop.Name earlier"><Icon Name="up" Size="18" StrokeWidth="2" /></button>
+                        <button type="button" class="icon-btn" disabled="@(index == Stops.Count - 1)" @onclick="() => Move(index, 1)" aria-label="Move @stop.Name later"><Icon Name="down" Size="18" StrokeWidth="2" /></button>
+                        <button type="button" class="icon-btn danger" @onclick="() => Remove(index)" aria-label="Remove @stop.Name"><Icon Name="close" Size="18" StrokeWidth="2" /></button>
+                    </div>
+                </li>
+                @if (index < Stops.Count - 1)
+                {
+                    <li class="timeline-leg" aria-label="@LegLabel(index)">
+                        <span>@LegText(index)</span>
+                    </li>
+                }
+            }
+        </ol>
+        @if (Stops.Count >= MaxStops)
+        {
+            <p class="small muted" style="margin:12px 0 0">That's the most stops a route can have (@MaxStops).</p>
+        }
+        <ErrorAlert Message="@_error" />
+    </section>
+</div>
+
+@code {
+    public const int MaxStops = 15;
+
+    /// <summary>The stops being planned. The planner changes this list in place.</summary>
+    [Parameter, EditorRequired] public List<PlannedStop> Stops { get; set; } = [];
+
+    /// <summary>Raised with each new measurement (null while the route is incomplete or being measured).</summary>
+    [Parameter] public EventCallback<RoutePlan?> OnPlanned { get; set; }
+
+    private ElementReference _canvas;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _map;
+    private DotNetObjectReference<RoutePlanner>? _self;
+    private bool _failed;
+
+    private RoutePlan? _plan;
+    private bool _planning;
+    private CancellationTokenSource? _planCts;
+    private int _selected = -1;
+    private string? _error;
+
+    private string _query = string.Empty;
+    private List<Place> _results = [];
+    private bool _searching, _searched, _showResults, _locating;
+    private CancellationTokenSource? _searchCts;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        try
+        {
+            var o = MapOptions.Value;
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/BBG.Web.UI/js/route-map.js");
+            var home = Stops.Count > 0 ? (Stops[0].Latitude, Stops[0].Longitude) : (o.HomeLatitude, o.HomeLongitude);
+            _map = await _module.InvokeAsync<IJSObjectReference>("create", _canvas, new
+            {
+                o.TileUrl, o.Attribution, o.MaxZoom, HomeLatitude = home.Item1, HomeLongitude = home.Item2, Editable = true
+            }, _self);
+        }
+        catch (JSException)
+        {
+            _failed = true;
+            StateHasChanged();
+        }
+
+        await RedrawAsync(fit: true);
+        if (Stops.Count >= 2) await MeasureAsync(TimeSpan.Zero);
+    }
+
+    // ---- Map events (from route-map.js) ----
+
+    [JSInvokable]
+    public async Task MapTapped(double latitude, double longitude)
+    {
+        if (Stops.Count >= MaxStops)
+        {
+            _error = $"A route can have at most {MaxStops} stops. Remove one to add another.";
+            if (_map is not null) await _module!.InvokeVoidAsync("cancelPending", _map);
+            StateHasChanged();
+            return;
+        }
+        var stop = new PlannedStop { Name = Coordinates(latitude, longitude), Latitude = latitude, Longitude = longitude, NameIsSuggested = true };
+        await AddAsync(stop, focus: false);
+        await NameAsync(stop);
+    }
+
+    [JSInvokable]
+    public async Task StopDragged(int index, double latitude, double longitude)
+    {
+        if (index < 0 || index >= Stops.Count) return;
+        var stop = Stops[index];
+        (stop.Latitude, stop.Longitude) = (latitude, longitude);
+        _selected = index;
+        await ChangedAsync(fit: false);
+        if (stop.NameIsSuggested) await NameAsync(stop);
+    }
+
+    [JSInvokable]
+    public async Task StopSelected(int index)
+    {
+        await Select(index, focusMap: false);
+        StateHasChanged();
+        if (_module is not null && index < Stops.Count) await _module.InvokeVoidAsync("scrollToElement", $"stop-{Stops[index].Key}");
+    }
+
+    // ---- Stop list ----
+
+    private async Task AddPlace(Place place)
+    {
+        _showResults = false;
+        _query = string.Empty;
+        _results = [];
+        if (Stops.Count >= MaxStops)
+        {
+            _error = $"A route can have at most {MaxStops} stops. Remove one to add another.";
+            return;
+        }
+        await AddAsync(new PlannedStop { Name = place.Name, Latitude = place.Latitude, Longitude = place.Longitude }, focus: true);
+    }
+
+    private async Task AddAsync(PlannedStop stop, bool focus)
+    {
+        _error = null;
+        Stops.Add(stop);
+        _selected = Stops.Count - 1;
+        await ChangedAsync(fit: false);
+        if (focus && _map is not null)
+        {
+            if (Stops.Count >= 2) await _module!.InvokeVoidAsync("fit", _map);
+            else await _module!.InvokeVoidAsync("focus", _map, stop.Latitude, stop.Longitude);
+        }
+    }
+
+    private async Task NameAsync(PlannedStop stop)
+    {
+        var place = await Rides.NamePlaceAsync(stop.Latitude, stop.Longitude);
+        if (place.Value is { } named && stop.NameIsSuggested && Stops.Contains(stop))
+        {
+            stop.Name = named.Name;
+            await RedrawAsync(fit: false);
+            StateHasChanged();
+        }
+    }
+
+    private async Task Rename(PlannedStop stop, string? name)
+    {
+        stop.Name = name?.Trim() ?? string.Empty;
+        stop.NameIsSuggested = false;
+        await RedrawAsync(fit: false);
+    }
+
+    private async Task Move(int index, int by)
+    {
+        var to = index + by;
+        if (to < 0 || to >= Stops.Count) return;
+        (Stops[index], Stops[to]) = (Stops[to], Stops[index]);
+        _selected = to;
+        await ChangedAsync(fit: false);
+    }
+
+    private async Task Remove(int index)
+    {
+        Stops.RemoveAt(index);
+        _selected = -1;
+        _error = null;
+        await ChangedAsync(fit: false);
+    }
+
+    private async Task Reverse()
+    {
+        Stops.Reverse();
+        _selected = -1;
+        await ChangedAsync(fit: false);
+    }
+
+    private async Task Select(int index, bool focusMap)
+    {
+        if (index < 0 || index >= Stops.Count) return;
+        _selected = index;
+        await RedrawAsync(fit: false);
+        if (focusMap && _map is not null) await _module!.InvokeVoidAsync("focus", _map, Stops[index].Latitude, Stops[index].Longitude);
+    }
+
+    private async Task UseMyLocation()
+    {
+        if (_module is null) return;
+        _locating = true;
+        var here = await _module.InvokeAsync<LatLon?>("locate");
+        _locating = false;
+        if (here is null)
+        {
+            _error = "Your location isn't available. Allow location access, or tap the map.";
+            return;
+        }
+        if (_map is not null) await _module.InvokeVoidAsync("focus", _map, here.Latitude, here.Longitude);
+        await MapTapped(here.Latitude, here.Longitude);
+    }
+
+    private async Task FitAsync()
+    {
+        if (_map is not null) await _module!.InvokeVoidAsync("fit", _map);
+    }
+
+    // ---- Measuring ----
+
+    private async Task ChangedAsync(bool fit)
+    {
+        // Straight lines show at once; the road line replaces them as soon as it is measured.
+        _plan = null;
+        await OnPlanned.InvokeAsync(null);
+        await RedrawAsync(fit);
+        StateHasChanged();
+        if (Stops.Count >= 2) await MeasureAsync(TimeSpan.FromMilliseconds(350));
+        else { _planCts?.Cancel(); _planning = false; }
+    }
+
+    private async Task MeasureAsync(TimeSpan delay)
+    {
+        _planCts?.Cancel();
+        var cts = _planCts = new CancellationTokenSource();
+        _planning = true;
+        StateHasChanged();
+        try
+        {
+            if (delay > TimeSpan.Zero) await Task.Delay(delay, cts.Token);
+            var stops = Stops.Select(s => s.ToStop() with { Name = string.IsNullOrWhiteSpace(s.Name) ? "Stop" : s.Name.Trim() }).ToList();
+            var result = await Rides.PreviewRouteAsync(stops, cts.Token);
+            if (cts.IsCancellationRequested) return;
+
+            _planning = false;
+            if (result.Value is { } plan)
+            {
+                _plan = plan;
+                _error = null;
+                await RedrawAsync(fit: false);
+                await OnPlanned.InvokeAsync(plan);
+            }
+            else
+            {
+                _error = result.Error ?? "The route couldn't be measured. Try again in a moment.";
+            }
+            StateHasChanged();
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task RedrawAsync(bool fit)
+    {
+        if (_map is null) return;
+        var stops = Stops.Select(s => new { Name = string.IsNullOrWhiteSpace(s.Name) ? "Unnamed stop" : s.Name, s.Latitude, s.Longitude }).ToList();
+        await _module!.InvokeVoidAsync("render", _map, stops, _plan?.Geometry, _selected, fit);
+    }
+
+    // ---- Search ----
+
+    private async Task QueryChanged()
+    {
+        _searchCts?.Cancel();
+        var text = _query.Trim();
+        _showResults = text.Length >= 3;
+        if (text.Length < 3) { _results = []; _searched = false; _searching = false; return; }
+
+        var cts = _searchCts = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(450, cts.Token);
+            _searching = true;
+            StateHasChanged();
+            var near = _map is null ? null : await _module!.InvokeAsync<LatLon?>("center", cts.Token, _map);
+            var found = await Rides.SearchPlacesAsync(text, near?.Latitude, near?.Longitude, cts.Token);
+            if (cts.IsCancellationRequested) return;
+            _results = found.Value ?? [];
+            _searched = true;
+            _searching = false;
+            StateHasChanged();
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task SearchKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && _results.Count > 0) await AddPlace(_results[0]);
+        else if (e.Key == "Escape") _showResults = false;
+    }
+
+    private async Task CloseResultsSoon()
+    {
+        await Task.Delay(200);
+        _showResults = false;
+        StateHasChanged();
+    }
+
+    // ---- Formatting ----
+
+    private bool PlanIsCurrent => _plan is not null && _plan.LegsKm.Count == Stops.Count - 1;
+
+    private string LegText(int index) => PlanIsCurrent ? $"{Km(_plan!.LegsKm[index])} km" : _planning ? "measuring…" : "";
+
+    private string LegLabel(int index) => PlanIsCurrent
+        ? $"{Km(_plan!.LegsKm[index])} kilometres to the next stop"
+        : "Distance to the next stop is being measured";
+
+    internal static string Km(double km) => km >= 100 ? km.ToString("0") : km.ToString("0.0");
+
+    internal static string Duration(int? minutes) => minutes switch
+    {
+        null => "–",
+        < 60 => $"{minutes} min",
+        _ => minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60} min"
+    };
+
+    private static string Coordinates(double lat, double lon) => FormattableString.Invariant($"{lat:0.0000}, {lon:0.0000}");
+
+    private sealed record LatLon(double Latitude, double Longitude);
+
+    public async ValueTask DisposeAsync()
+    {
+        _planCts?.Cancel();
+        _searchCts?.Cancel();
+        try
+        {
+            if (_map is not null)
+            {
+                await _module!.InvokeVoidAsync("dispose", _map);
+                await _map.DisposeAsync();
+            }
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+        _self?.Dispose();
+    }
+}

@@ -46,10 +46,39 @@ else
                     <h2 id="facts-title" style="margin-bottom:20px">The ride</h2>
                     <dl class="facts">
                         <div><dt>Distance</dt><dd>@_ride.DistanceKm km</dd></div>
+                        @if (_ride.DurationMinutes is { } minutes)
+                        {
+                            <div><dt>Ride time</dt><dd>@RoutePlanner.Duration(minutes)</dd></div>
+                        }
                         <div><dt>Difficulty</dt><dd>@_ride.Difficulty</dd></div>
                         <div><dt>Flag-off</dt><dd>@_ride.StartsAt.LocalDateTime.ToString("HH:mm")</dd></div>
                     </dl>
                 </section>
+
+                @if (_ride.HasRoute)
+                {
+                    <section aria-labelledby="route-title">
+                        <h2 id="route-title" style="margin-bottom:8px">Route</h2>
+                        <p class="small muted" style="margin:0 0 20px">
+                            @_ride.Stops!.Count stops · @_ride.DistanceKm km@(_ride.RouteSource == "StraightLine" ? " (straight-line estimate)" : " by road")
+                        </p>
+                        <RouteMap Stops="_ride.Stops!" Geometry="@_ride.RouteGeometry" />
+                        <ol class="timeline readonly" style="margin-top:20px">
+                            @for (var i = 0; i < _ride.Stops!.Count; i++)
+                            {
+                                var kind = i == 0 ? "start" : i == _ride.Stops.Count - 1 ? "finish" : "via";
+                                <li class="timeline-stop @kind">
+                                    <span class="timeline-badge" aria-hidden="true">@(kind == "start" ? "S" : kind == "finish" ? "F" : i.ToString())</span>
+                                    <div class="timeline-body">
+                                        <span class="timeline-kind">@(kind == "start" ? "Start" : kind == "finish" ? "Finish" : $"Stop {i}")</span>
+                                        <a class="timeline-name" target="_blank" rel="noopener"
+                                           href="@FormattableString.Invariant($"https://www.google.com/maps/search/?api=1&query={_ride.Stops[i].Latitude:0.#####},{_ride.Stops[i].Longitude:0.#####}")">@_ride.Stops[i].Name</a>
+                                    </div>
+                                </li>
+                            }
+                        </ol>
+                    </section>
+                }
 
                 @if (!string.IsNullOrEmpty(_ride.Description))
                 {
@@ -112,6 +141,10 @@ else
                                     <AuthorizeView Roles="admin" Context="admin">
                                         <details class="admin-tools">
                                             <summary>Captain tools</summary>
+                                            @if (_ride.StartsAt > DateTimeOffset.Now)
+                                            {
+                                                <a class="btn block" href="admin/rides/@RideId/edit" style="margin-top:12px"><Icon Name="edit" Size="18" StrokeWidth="2" /> Edit ride &amp; route</a>
+                                            }
                                             <label class="sr-only" for="cancel-reason">Reason for cancelling</label>
                                             <input id="cancel-reason" placeholder="Reason for cancelling" @bind="_cancelReason" />
                                             <button class="btn danger block" disabled="@_busy" @onclick="CancelRide">Cancel ride</button>

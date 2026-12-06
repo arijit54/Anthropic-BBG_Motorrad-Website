@@ -5,44 +5,24 @@
 
 <PageTitle>Plan a ride · BBG MOTORRAD</PageTitle>
 
-<div class="container"><div class="card raised" style="max-width:720px;margin:0 auto">
+<div class="container">
     <p class="eyebrow">Captain</p>
-    <h1 style="margin-bottom:24px">Plan a ride</h1>
-    <ErrorAlert Message="@_error" />
-    <EditForm Model="_form" OnSubmit="Submit" FormName="schedule">
-        <label>Title <InputText @bind-Value="_form.Title" /></label>
-        <div class="form-grid">
-            <label>Meeting point <InputText @bind-Value="_form.MeetingPoint" /></label>
-            <label>Destination <InputText @bind-Value="_form.Destination" /></label>
-        </div>
-        <label>Starts at <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="_form.StartsAtLocal" /></label>
-        <div class="form-grid">
-            <label>Distance (km) <InputNumber @bind-Value="_form.DistanceKm" /></label>
-            <label>Seats <InputNumber @bind-Value="_form.Capacity" /></label>
-        </div>
-        <label>Difficulty
-            <InputSelect @bind-Value="_form.Difficulty">
-                <option>Easy</option>
-                <option>Moderate</option>
-                <option>Challenging</option>
-            </InputSelect>
-        </label>
-        <label>Description <InputTextArea rows="5" @bind-Value="_form.Description" /></label>
-        <button class="btn primary" type="submit" disabled="@_busy">Publish ride</button>
-    </EditForm>
-</div></div>
+    <h1 style="margin-bottom:28px">Plan a ride</h1>
+    <RideEditor Form="_form" SubmitLabel="Publish ride" OnSubmit="Submit" Error="@_error" Busy="_busy" />
+</div>
 
 @code {
-    private readonly ScheduleRideForm _form = new();
+    private readonly RideForm _form = new();
     private string? _error;
     private bool _busy;
 
-    private async Task Submit()
+    private async Task Submit(RideForm form)
     {
         _busy = true;
-        var result = await Rides.ScheduleAsync(_form);
+        _error = null;
+        var result = await Rides.ScheduleAsync(form);
         _busy = false;
         if (!result.IsSuccess) { _error = result.Error; return; }
-        Nav.NavigateTo("");
+        Nav.NavigateTo($"rides/{result.Value}");
     }
 }

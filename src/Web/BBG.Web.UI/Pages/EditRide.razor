@@ -1,0 +1,71 @@
+@page "/admin/rides/{RideId:guid}/edit"
+@attribute [Authorize(Roles = "admin")]
+@inject IRidesApi Rides
+@inject NavigationManager Nav
+
+<PageTitle>Edit ride · BBG MOTORRAD</PageTitle>
+
+<div class="container">
+    <a href="rides/@RideId" class="text-link">← Back to the ride</a>
+    <p class="eyebrow" style="margin-top:24px">Captain</p>
+    <h1 style="margin-bottom:12px">Edit ride</h1>
+
+    @if (_form is null)
+    {
+        <ErrorAlert Message="@_error" />
+        @if (_error is null) { <div class="skeleton" style="height:480px" aria-label="Loading ride"></div> }
+    }
+    else if (!_editable)
+    {
+        <div class="alert error" role="status">@_notEditableReason</div>
+    }
+    else
+    {
+        @if (_ride!.Capacity - _ride.SeatsAvailable > 0)
+        {
+            <p class="muted" style="margin:0 0 24px">
+                @(_ride.Capacity - _ride.SeatsAvailable) riders hold seats. They'll be told if the time, route or name changes.
+            </p>
+        }
+        @if (!_ride.HasRoute)
+        {
+            <div class="alert info" role="status" style="margin-bottom:24px">
+                This ride was planned before routes. It goes from <strong>@_ride.MeetingPoint</strong> to <strong>@_ride.Destination</strong>
+                (@_ride.DistanceKm km): put those on the map to save it.
+            </div>
+        }
+        <RideEditor Form="_form" SubmitLabel="Save changes" OnSubmit="Submit" Error="@_error" Busy="_busy" />
+    }
+</div>
+
+@code {
+    [Parameter] public Guid RideId { get; set; }
+
+    private RideDetails? _ride;
+    private RideForm? _form;
+    private string? _error;
+    private bool _busy;
+    private bool _editable;
+    private string? _notEditableReason;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var result = await Rides.GetAsync(RideId);
+        (_ride, _error) = (result.Value, result.Error);
+        if (_ride is null) return;
+
+        _form = RideForm.From(_ride);
+        _editable = _ride.Status == "Scheduled" && _ride.StartsAt > DateTimeOffset.Now;
+        _notEditableReason = _ride.Status == "Cancelled" ? "This ride was cancelled, so it can't be changed." : "This ride has already started, so it can't be changed.";
+    }
+
+    private async Task Submit(RideForm form)
+    {
+        _busy = true;
+        _error = null;
+        var result = await Rides.UpdateAsync(RideId, form);
+        _busy = false;
+        if (!result.IsSuccess) { _error = result.Error; return; }
+        Nav.NavigateTo($"rides/{RideId}");
+    }
+}

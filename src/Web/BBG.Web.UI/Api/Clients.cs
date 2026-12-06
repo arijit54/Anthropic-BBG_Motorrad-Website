@@ -14,7 +14,11 @@ public interface IRidesApi
 {
     Task<ApiResult<List<RideSummary>>> ListUpcomingAsync(CancellationToken ct = default);
     Task<ApiResult<RideDetails>> GetAsync(Guid rideId, CancellationToken ct = default);
-    Task<ApiResult> ScheduleAsync(ScheduleRideForm form, CancellationToken ct = default);
+    Task<ApiResult<Guid>> ScheduleAsync(RideForm form, CancellationToken ct = default);
+    Task<ApiResult> UpdateAsync(Guid rideId, RideForm form, CancellationToken ct = default);
+    Task<ApiResult<RoutePlan>> PreviewRouteAsync(IReadOnlyList<RouteStop> stops, CancellationToken ct = default);
+    Task<ApiResult<List<Place>>> SearchPlacesAsync(string text, double? nearLatitude, double? nearLongitude, CancellationToken ct = default);
+    Task<ApiResult<Place>> NamePlaceAsync(double latitude, double longitude, CancellationToken ct = default);
     Task<ApiResult> CancelAsync(Guid rideId, string reason, CancellationToken ct = default);
 }
 
@@ -71,13 +75,39 @@ internal sealed class RidesApi(HttpClient http) : IRidesApi
     public async Task<ApiResult<RideDetails>> GetAsync(Guid rideId, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync<RideDetails>(await http.GetAsync($"api/rides/{rideId}", ct), ct);
 
-    public async Task<ApiResult> ScheduleAsync(ScheduleRideForm f, CancellationToken ct = default) =>
-        await ApiResponseReader.ReadAsync(await http.PostAsJsonAsync("api/rides", new
-        {
-            f.Title, f.Description, f.MeetingPoint, f.Destination,
-            StartsAt = new DateTimeOffset(DateTime.SpecifyKind(f.StartsAtLocal, DateTimeKind.Local)).ToUniversalTime(),
-            f.DistanceKm, f.Capacity, f.Difficulty
-        }, ct), ct);
+    public async Task<ApiResult<Guid>> ScheduleAsync(RideForm f, CancellationToken ct = default)
+    {
+        var created = await ApiResponseReader.ReadAsync<CreatedRide>(await http.PostAsJsonAsync("api/rides", Body(f), ct), ct);
+        return new ApiResult<Guid>(created.Value?.Id ?? Guid.Empty, created.Error, created.Status);
+    }
+
+    public async Task<ApiResult> UpdateAsync(Guid rideId, RideForm f, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync(await http.PutAsJsonAsync($"api/rides/{rideId}", Body(f), ct), ct);
+
+    public async Task<ApiResult<RoutePlan>> PreviewRouteAsync(IReadOnlyList<RouteStop> stops, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<RoutePlan>(await http.PostAsJsonAsync("api/rides/route-preview", new { stops }, ct), ct);
+
+    public async Task<ApiResult<List<Place>>> SearchPlacesAsync(string text, double? nearLatitude, double? nearLongitude, CancellationToken ct = default)
+    {
+        var url = $"api/rides/places?q={Uri.EscapeDataString(text)}";
+        if (nearLatitude is { } lat && nearLongitude is { } lon) url += FormattableString.Invariant($"&lat={lat:0.#####}&lon={lon:0.#####}");
+        return await ApiResponseReader.ReadAsync<List<Place>>(await http.GetAsync(url, ct), ct);
+    }
+
+    public async Task<ApiResult<Place>> NamePlaceAsync(double latitude, double longitude, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<Place>(
+            await http.GetAsync(FormattableString.Invariant($"api/rides/places/at?lat={latitude:0.######}&lon={longitude:0.######}"), ct), ct);
+
+    // Local times are sent as the same moment in UTC; the stops carry the route, the server measures it.
+    private static object Body(RideForm f) => new
+    {
+        f.Title, f.Description,
+        StartsAt = new DateTimeOffset(DateTime.SpecifyKind(f.StartsAtLocal, DateTimeKind.Local)).ToUniversalTime(),
+        f.Capacity, f.Difficulty,
+        Stops = f.Stops.Select(s => s.ToStop()).ToList()
+    };
+
+    private sealed record CreatedRide(Guid Id);
 
     public async Task<ApiResult> CancelAsync(Guid rideId, string reason, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync(await http.PostAsJsonAsync($"api/rides/{rideId}/cancel", new { reason }, ct), ct);

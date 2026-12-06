@@ -11,18 +11,57 @@ public sealed record RideSummary(
 
 public sealed record RideDetails(
     Guid Id, string Title, string? Description, string MeetingPoint, string Destination, DateTimeOffset StartsAt,
-    int DistanceKm, string Difficulty, string Status, string? CancellationReason, int Capacity, int SeatsAvailable, Guid CaptainId);
+    int DistanceKm, string Difficulty, string Status, string? CancellationReason, int Capacity, int SeatsAvailable, Guid CaptainId,
+    IReadOnlyList<RouteStop>? Stops = null, int? DurationMinutes = null, string? RouteGeometry = null, string? RouteSource = null)
+{
+    public bool HasRoute => Stops is { Count: >= 2 };
+}
 
-public sealed class ScheduleRideForm
+/// <summary>A point on a ride's route, as the gateway sends and accepts it.</summary>
+public sealed record RouteStop(string Name, double Latitude, double Longitude);
+
+/// <summary>A measured route while the captain plans it. Source is "Road" or "StraightLine".</summary>
+public sealed record RoutePlan(
+    IReadOnlyList<RouteStop> Stops, double DistanceKm, int? DurationMinutes, string? Geometry, IReadOnlyList<double> LegsKm, string Source)
+{
+    public bool IsRoad => Source == "Road";
+}
+
+public sealed record Place(string Name, string Address, double Latitude, double Longitude);
+
+/// <summary>A stop being edited. The key keeps each row's identity while stops are moved around.</summary>
+public sealed class PlannedStop
+{
+    public Guid Key { get; } = Guid.NewGuid();
+    public string Name { get; set; } = string.Empty;
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+
+    /// <summary>True until the captain types a name of their own; until then a looked-up name may replace it.</summary>
+    public bool NameIsSuggested { get; set; }
+
+    public RouteStop ToStop() => new(Name.Trim(), Latitude, Longitude);
+}
+
+/// <summary>Everything a captain fills in to plan or change a ride. The distance comes from the route.</summary>
+public sealed class RideForm
 {
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public string MeetingPoint { get; set; } = string.Empty;
-    public string Destination { get; set; } = string.Empty;
     public DateTime StartsAtLocal { get; set; } = DateTime.Today.AddDays(7).AddHours(6);
-    public int DistanceKm { get; set; } = 150;
     public int Capacity { get; set; } = 20;
     public string Difficulty { get; set; } = "Easy";
+    public List<PlannedStop> Stops { get; set; } = [];
+
+    public static RideForm From(RideDetails ride) => new()
+    {
+        Title = ride.Title,
+        Description = ride.Description,
+        StartsAtLocal = ride.StartsAt.LocalDateTime,
+        Capacity = ride.Capacity,
+        Difficulty = ride.Difficulty,
+        Stops = (ride.Stops ?? []).Select(s => new PlannedStop { Name = s.Name, Latitude = s.Latitude, Longitude = s.Longitude }).ToList()
+    };
 }
 
 public sealed record Registration(

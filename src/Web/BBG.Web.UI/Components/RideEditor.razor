@@ -1,0 +1,57 @@
+@* The ride form shared by "Plan a ride" and "Edit ride": the details, then the route on the map. *@
+<EditForm Model="Form" OnSubmit="Submit" FormName="ride" class="ride-editor">
+    <section class="card raised editor-section" aria-labelledby="details-title">
+        <div class="editor-step"><span>1</span><h2 id="details-title">The ride</h2></div>
+        <label>Title <InputText @bind-Value="Form.Title" placeholder="e.g. Sunrise run to Digha" /></label>
+        <div class="form-grid three">
+            <label>Starts at <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="Form.StartsAtLocal" /></label>
+            <label>Seats <InputNumber @bind-Value="Form.Capacity" min="1" max="500" /></label>
+            <label>Difficulty
+                <InputSelect @bind-Value="Form.Difficulty">
+                    <option>Easy</option>
+                    <option>Moderate</option>
+                    <option>Challenging</option>
+                </InputSelect>
+            </label>
+        </div>
+        <label style="margin-bottom:0">Notes for riders <InputTextArea rows="3" @bind-Value="Form.Description" placeholder="Fuel stops, breakfast, what to bring…" /></label>
+    </section>
+
+    <section class="editor-section route" aria-labelledby="route-title">
+        <div class="editor-step"><span>2</span><h2 id="route-title">The route</h2>
+            <p class="small muted">Tap the map to drop the start, the finish and every stop along the way. Drag a pin to move it.
+                The distance is measured along the roads through all of them.</p>
+        </div>
+        <RoutePlanner Stops="Form.Stops" OnPlanned="Planned" />
+    </section>
+
+    <div class="editor-bar" role="region" aria-label="Summary">
+        <div class="editor-bar-summary">
+            @if (Form.Stops.Count >= 2)
+            {
+                <span class="editor-bar-route">@Form.Stops[0].Name <Icon Name="arrow" Size="14" StrokeWidth="2" /> @Form.Stops[^1].Name</span>
+                <span class="editor-bar-km">@(_plan is null ? "Measuring…" : $"{RoutePlanner.Km(_plan.DistanceKm)} km · {RoutePlanner.Duration(_plan.DurationMinutes)}")</span>
+            }
+            else
+            {
+                <span class="editor-bar-route muted">Add a start and a finish on the map</span>
+            }
+        </div>
+        <ErrorAlert Message="@Error" />
+        <button class="btn primary" type="submit" disabled="@(Busy || Form.Stops.Count < 2)">@SubmitLabel</button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public RideForm Form { get; set; } = new();
+    [Parameter, EditorRequired] public string SubmitLabel { get; set; } = "Save";
+    [Parameter, EditorRequired] public EventCallback<RideForm> OnSubmit { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool Busy { get; set; }
+
+    private RoutePlan? _plan;
+
+    private void Planned(RoutePlan? plan) => _plan = plan;
+
+    private Task Submit() => OnSubmit.InvokeAsync(Form);
+}
