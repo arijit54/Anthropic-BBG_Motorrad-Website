@@ -4,9 +4,15 @@
                  android:icon="@mipmap/appicon"
                  android:roundIcon="@mipmap/appicon_round"
                  android:supportsRtl="true"
-                 android:networkSecurityConfig="@xml/network_security_config" />
+                 android:networkSecurityConfig="@xml/network_security_config">
+        <!-- SOS push alerts shown by Firebase while the app is in the background. -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="sos" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_sos" />
+    </application>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- SOS push alerts (Android 13+ asks the rider). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Live ride map and SOS: position while the app is open (no background location). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

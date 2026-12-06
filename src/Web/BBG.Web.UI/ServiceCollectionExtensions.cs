@@ -1,5 +1,6 @@
 using BBG.Web.UI.Api;
 using BBG.Web.UI.Auth;
+using BBG.Web.UI.Push;
 using BBG.Web.UI.Tracking;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,10 +9,11 @@ namespace BBG.Web.UI;
 
 public static class ServiceCollectionExtensions
 {
-    /// <summary>Registers the UI's services. Hosts (web, mobile) provide the gateway URL, a token store and the device's GPS.</summary>
-    public static IServiceCollection AddBbgUi<TTokenStore, TLocationSource>(this IServiceCollection services, Uri gatewayBaseAddress)
+    /// <summary>Registers the UI's services. Hosts (web, mobile) provide the gateway URL, a token store, the device's GPS and its push service.</summary>
+    public static IServiceCollection AddBbgUi<TTokenStore, TLocationSource, TPushRegistrar>(this IServiceCollection services, Uri gatewayBaseAddress)
         where TTokenStore : class, ITokenStore
         where TLocationSource : class, ILocationSource
+        where TPushRegistrar : class, IPushRegistrar
     {
         services.AddAuthorizationCore();
         services.AddScoped<ITokenStore, TTokenStore>();
@@ -32,9 +34,13 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILocationSource, TLocationSource>();
         services.AddScoped<LiveRideFactory>();
         services.AddOptions<LiveMapOptions>();
+
+        // SOS alerts as push notifications.
+        services.AddScoped<IPushRegistrar, TPushRegistrar>();
+        services.AddScoped<PushAlerts>();
         return services;
     }
 
     public static IServiceCollection AddBbgUiForBrowser(this IServiceCollection services, Uri gatewayBaseAddress) =>
-        services.AddBbgUi<LocalStorageTokenStore, BrowserLocationSource>(gatewayBaseAddress);
+        services.AddBbgUi<LocalStorageTokenStore, BrowserLocationSource, BrowserPushRegistrar>(gatewayBaseAddress);
 }

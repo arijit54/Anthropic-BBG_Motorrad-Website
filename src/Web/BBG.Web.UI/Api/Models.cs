@@ -81,3 +81,10 @@ public sealed record GeoFix(
     double Latitude, double Longitude, double? SpeedKmh, double? HeadingDegrees, double? AccuracyMetres, DateTimeOffset RecordedAt);
 
 public sealed record PositionsAccepted(int Received, bool Moved);
+
+// Push notifications (Notifications service).
+
+public sealed record PushConfig(string? WebPushPublicKey, IReadOnlyList<string> Platforms);
+
+/// <summary>A device's push address: an FCM token ("fcm"), or a Web Push subscription ("webpush").</summary>
+public sealed record PushRegistration(string Platform, string Token, string? P256dh, string? Auth);

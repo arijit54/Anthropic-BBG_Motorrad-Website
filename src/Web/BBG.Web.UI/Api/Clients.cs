@@ -38,6 +38,9 @@ public interface INotificationsApi
 {
     Task<ApiResult<List<NotificationItem>>> ListMineAsync(bool unreadOnly = false, CancellationToken ct = default);
     Task<ApiResult> MarkReadAsync(Guid notificationId, CancellationToken ct = default);
+    Task<ApiResult<PushConfig>> GetPushConfigAsync(CancellationToken ct = default);
+    Task<ApiResult> RegisterPushDeviceAsync(PushRegistration device, CancellationToken ct = default);
+    Task<ApiResult> UnregisterPushDeviceAsync(string token, CancellationToken ct = default);
 }
 
 public interface ITrackingApi
@@ -117,6 +120,15 @@ internal sealed class NotificationsApi(HttpClient http) : INotificationsApi
 
     public async Task<ApiResult> MarkReadAsync(Guid notificationId, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync(await http.PostAsync($"api/notifications/{notificationId}/read", null, ct), ct);
+
+    public async Task<ApiResult<PushConfig>> GetPushConfigAsync(CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<PushConfig>(await http.GetAsync("api/notifications/push/config", ct), ct);
+
+    public async Task<ApiResult> RegisterPushDeviceAsync(PushRegistration device, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync(await http.PutAsJsonAsync("api/notifications/push/devices", device, ct), ct);
+
+    public async Task<ApiResult> UnregisterPushDeviceAsync(string token, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync(await http.PostAsJsonAsync("api/notifications/push/devices/unregister", new { token }, ct), ct);
 }
 
 internal sealed class TrackingApi(HttpClient http) : ITrackingApi

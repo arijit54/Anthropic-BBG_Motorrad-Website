@@ -355,3 +355,12 @@ button.chip.on { background: var(--bbg-text); color: var(--bbg-bg-base); border-
     .sos-button.holding .sos-ring { animation-timing-function: steps(4); }
 }
 .btn.small-btn { min-height: 40px; padding: 0 14px; font-size: 14px; gap: 6px; }
+
+/* ---------- SOS alerts (push) ---------- */
+.push-card { margin-top: 0; }
+.push-head { display: flex; gap: 14px; align-items: flex-start; }
+.push-title { font: 600 17px var(--bbg-font-display); margin: 0; letter-spacing: 0; text-transform: none; }
+.push-icon { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--bbg-danger) 16%, transparent); color: var(--bbg-danger); }
+.push-icon.on { background: color-mix(in srgb, var(--bbg-success) 16%, transparent); color: var(--bbg-success); }
+.push-card.compact { border-color: color-mix(in srgb, var(--bbg-danger) 35%, var(--bbg-border)); }

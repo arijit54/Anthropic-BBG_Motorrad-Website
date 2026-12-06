@@ -1,0 +1,81 @@
+@inject PushAlerts Alerts
+
+@*
+    SOS alerts on this device. Compact: a one-line prompt that only shows while alerts are off
+    (the live page); full: a settings card with the current state (the profile page).
+*@
+@if (_state is null || (Compact && _state is not PushAlertState.Off))
+{
+    return;
+}
+
+<section class="card push-card @(Compact ? "compact" : "")" aria-labelledby="@_titleId">
+    <div class="push-head">
+        <span class="push-icon @(_state == PushAlertState.On ? "on" : "")" aria-hidden="true"><Icon Name="bell" Size="20" StrokeWidth="2" /></span>
+        <div class="grow">
+            <h2 id="@_titleId" class="push-title">SOS alerts on this device</h2>
+            <p class="small muted" style="margin:2px 0 0">@Description</p>
+        </div>
+    </div>
+
+    @if (_state == PushAlertState.On)
+    {
+        <button class="btn block" disabled="@_busy" @onclick="Disable" style="margin-top:14px">Turn off on this device</button>
+    }
+    else if (_state == PushAlertState.Off)
+    {
+        <button class="btn primary block" disabled="@_busy" @onclick="Enable" style="margin-top:14px">@(_busy ? "Turning on…" : "Turn on SOS alerts")</button>
+    }
+
+    @if (_problem is not null)
+    {
+        <p class="small" role="alert" style="margin:10px 0 0;color:var(--bbg-warning)">@_problem</p>
+    }
+</section>
+
+@code {
+    [Parameter] public bool Compact { get; set; }
+
+    private readonly string _titleId = $"push-{Guid.NewGuid():N}";
+    private PushAlertState? _state;
+    private string? _note, _problem;
+    private bool _busy;
+
+    private string Description => _state switch
+    {
+        PushAlertState.On => "On. If a rider on your ride raises SOS, this device rings even when the app is closed.",
+        PushAlertState.Off => "Get a loud alert when a rider on your ride raises SOS, even when the app is closed.",
+        _ => _note ?? ""
+    };
+
+    protected override Task OnInitializedAsync() => Refresh();
+
+    private async Task Refresh()
+    {
+        try
+        {
+            (_state, _note) = await Alerts.GetStateAsync();
+        }
+        catch (JSException)
+        {
+            (_state, _note) = (PushAlertState.Unavailable, "This browser can't receive alerts.");
+        }
+    }
+
+    private async Task Enable()
+    {
+        _busy = true;
+        _problem = await Alerts.EnableAsync();
+        await Refresh();
+        _busy = false;
+    }
+
+    private async Task Disable()
+    {
+        _busy = true;
+        _problem = null;
+        await Alerts.DisableAsync();
+        await Refresh();
+        _busy = false;
+    }
+}

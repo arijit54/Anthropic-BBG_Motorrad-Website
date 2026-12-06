@@ -13,7 +13,7 @@ public static class MauiProgram
         builder.UseMauiApp<App>();
 
         builder.Services.AddMauiBlazorWebView();
-        builder.Services.AddBbgUi<SecureStorageTokenStore, MauiLocationSource>(GatewayAddress());
+        builder.Services.AddBbgUi<SecureStorageTokenStore, MauiLocationSource, MauiPushRegistrar>(GatewayAddress());
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
@@ -25,7 +25,10 @@ public static class MauiProgram
 
     /// <summary>Gateway URL baked in at build time (see GatewayUrl in the project file).</summary>
     private static Uri GatewayAddress() =>
-        new(typeof(MauiProgram).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-                .FirstOrDefault(a => a.Key == "GatewayUrl")?.Value
-            ?? throw new InvalidOperationException("GatewayUrl was not set at build time."));
+        new(BuildSetting("GatewayUrl") ?? throw new InvalidOperationException("GatewayUrl was not set at build time."));
+
+    /// <summary>A value set at build time with -p:Name=value (see the AssemblyMetadata items in the project file); null when empty.</summary>
+    internal static string? BuildSetting(string name) =>
+        typeof(MauiProgram).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == name)?.Value is { Length: > 0 } value ? value : null;
 }

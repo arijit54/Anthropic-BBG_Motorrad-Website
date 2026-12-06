@@ -1,6 +1,7 @@
 @inherits LayoutComponentBase
 @inject JwtAuthenticationStateProvider Auth
 @inject NavigationManager Nav
+@inject PushAlerts Push
 
 @* Desktop: top bar + footer. Below 760 px (and always in the mobile app): compact header + bottom tab bar. *@
 <header class="topbar">
@@ -73,8 +74,25 @@
 </nav>
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        // A tapped SOS notification opens the live map, even if the app was already open.
+        await Push.ListenForOpensAsync(link => InvokeAsync(() => Nav.NavigateTo(link)));
+
+        if (AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true)
+        {
+            await Push.SyncAsync();
+        }
+    }
+
     private async Task SignOut()
     {
+        // While still signed in: stop this device getting the account's SOS alerts.
+        await Push.ForgetDeviceAsync();
         await Auth.SignOutAsync();
         Nav.NavigateTo("");
     }

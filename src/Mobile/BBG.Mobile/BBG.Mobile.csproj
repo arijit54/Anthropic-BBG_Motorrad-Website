@@ -30,8 +30,15 @@
     <GatewayUrl Condition="'$(GatewayUrl)' == ''">https://api.bbg-motorrad.example/</GatewayUrl>
   </PropertyGroup>
 
+  <!-- SOS push alerts: the Firebase app's (public) client settings, per deployment, e.g.
+       -p:FirebaseProjectId=bbg-motorrad -p:FirebaseAppId=1:123:android:abc -p:FirebaseApiKey=AIza... -p:FirebaseSenderId=123
+       (all four are in the google-services.json Firebase gives you). Without them the app builds and runs; alerts are off. -->
   <ItemGroup>
     <AssemblyMetadata Include="GatewayUrl" Value="$(GatewayUrl)" />
+    <AssemblyMetadata Include="FirebaseProjectId" Value="$(FirebaseProjectId)" />
+    <AssemblyMetadata Include="FirebaseAppId" Value="$(FirebaseAppId)" />
+    <AssemblyMetadata Include="FirebaseApiKey" Value="$(FirebaseApiKey)" />
+    <AssemblyMetadata Include="FirebaseSenderId" Value="$(FirebaseSenderId)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -42,6 +49,15 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <PackageReference Include="Xamarin.Firebase.Messaging" />
+    <PackageReference Include="Xamarin.AndroidX.Collection.Ktx" />
+    <PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData.Core.Ktx" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Process" />
   </ItemGroup>
 
   <ItemGroup>
