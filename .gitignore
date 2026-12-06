@@ -8,3 +8,8 @@ TestResults/
 *.swp
 .env
 appsettings.*.local.json
+
+# Render website build output
+/.dotnet/
+/publish/
+/dotnet-install.sh

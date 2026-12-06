@@ -1,0 +1,283 @@
+# Render Blueprint: BBG Motorrad on Render's free plan. Guide: docs/DEPLOY-RENDER.md
+#
+# Every service stays a separate deployment (no monolith). Render's free plan only offers public web
+# services, and free web services cannot receive private-network traffic, so services call each other
+# over their public HTTPS addresses (their /internal endpoints still require a service token).
+#
+# BEFORE applying this Blueprint, create an environment group named bbgmotorrad-secrets in the Render
+# Dashboard with DATABASE_URL, RabbitMq__Uri and Bootstrap__AdminEmails__0 (see the guide).
+#
+# Service names below give the public addresses (https://<name>.onrender.com). If Render gives a service a
+# different address (name already taken), search-and-replace "bbgmotorrad" with a prefix of your own.
+
+envVarGroups:
+  - name: bbgmotorrad-shared
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: PORT                       # the images listen on 8080
+        value: "8080"
+      - key: DOTNET_gcServer            # small memory footprint on 512 MB instances
+        value: "0"
+      - key: Database__MigrateOnStartup
+        value: "true"
+      - key: Jwt__SigningKey            # generated once by Render, shared by every service
+        generateValue: true
+      # Free services sleep after 15 idle minutes and take about a minute to wake;
+      # service-to-service calls wait for that instead of failing after 5 seconds.
+      - key: ServiceCalls__AttemptTimeoutSeconds
+        value: "75"
+      - key: ServiceCalls__TotalTimeoutSeconds
+        value: "100"
+
+services:
+  - type: web
+    name: bbgmotorrad-gateway
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/service.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/live
+    buildFilter:
+      paths:
+        - src/Gateway/**
+        - src/BuildingBlocks/**
+        - src/Contracts/**
+        - deploy/service.Dockerfile
+        - Directory.Build.props
+        - Directory.Packages.props
+    envVars:
+      - fromGroup: bbgmotorrad-shared   # the gateway gets no database or broker secrets
+      - key: PROJECT                    # build arguments for deploy/service.Dockerfile
+        value: src/Gateway/BBG.Gateway/BBG.Gateway.csproj
+      - key: ASSEMBLY
+        value: BBG.Gateway.dll
+      - key: Cors__AllowedOrigins__0
+        value: "https://bbgmotorrad.onrender.com"
+      - key: WakeUp__Enabled
+        value: "true"
+      - key: ForwardedHeaders__TrustedNetworks__0
+        value: "0.0.0.0/0"
+      - key: ForwardedHeaders__TrustedNetworks__1
+        value: "::/0"
+      - key: ReverseProxy__Clusters__identity__Destinations__d1__Address
+        value: "https://bbgmotorrad-identity.onrender.com/"
+      - key: ReverseProxy__Clusters__members__Destinations__d1__Address
+        value: "https://bbgmotorrad-members.onrender.com/"
+      - key: ReverseProxy__Clusters__rides__Destinations__d1__Address
+        value: "https://bbgmotorrad-rides.onrender.com/"
+      - key: ReverseProxy__Clusters__registrations__Destinations__d1__Address
+        value: "https://bbgmotorrad-registrations.onrender.com/"
+      - key: ReverseProxy__Clusters__notifications__Destinations__d1__Address
+        value: "https://bbgmotorrad-notifications.onrender.com/"
+      - key: ReverseProxy__Clusters__tracking__Destinations__d1__Address
+        value: "https://bbgmotorrad-tracking.onrender.com/"
+  - type: web
+    name: bbgmotorrad-identity
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/service.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/live
+    buildFilter:
+      paths:
+        - src/Services/Identity/**
+        - src/BuildingBlocks/**
+        - src/Contracts/**
+        - deploy/service.Dockerfile
+        - Directory.Build.props
+        - Directory.Packages.props
+    envVars:
+      - fromGroup: bbgmotorrad-shared
+      - fromGroup: bbgmotorrad-secrets
+      - key: PROJECT                    # build arguments for deploy/service.Dockerfile
+        value: src/Services/Identity/BBG.Identity.Api/BBG.Identity.Api.csproj
+      - key: ASSEMBLY
+        value: BBG.Identity.Api.dll
+      - key: ServiceClients__Clients__registrations_service
+        fromService:
+          type: web
+          name: bbgmotorrad-registrations
+          envVarKey: ServiceAuth__ClientSecret
+      - key: ServiceClients__Clients__notifications_service
+        fromService:
+          type: web
+          name: bbgmotorrad-notifications
+          envVarKey: ServiceAuth__ClientSecret
+      - key: ServiceClients__Clients__tracking_service
+        fromService:
+          type: web
+          name: bbgmotorrad-tracking
+          envVarKey: ServiceAuth__ClientSecret
+  - type: web
+    name: bbgmotorrad-members
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/service.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/live
+    buildFilter:
+      paths:
+        - src/Services/Members/**
+        - src/BuildingBlocks/**
+        - src/Contracts/**
+        - deploy/service.Dockerfile
+        - Directory.Build.props
+        - Directory.Packages.props
+    envVars:
+      - fromGroup: bbgmotorrad-shared
+      - fromGroup: bbgmotorrad-secrets
+      - key: PROJECT                    # build arguments for deploy/service.Dockerfile
+        value: src/Services/Members/BBG.Members.Api/BBG.Members.Api.csproj
+      - key: ASSEMBLY
+        value: BBG.Members.Api.dll
+  - type: web
+    name: bbgmotorrad-rides
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/service.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/live
+    buildFilter:
+      paths:
+        - src/Services/Rides/**
+        - src/BuildingBlocks/**
+        - src/Contracts/**
+        - deploy/service.Dockerfile
+        - Directory.Build.props
+        - Directory.Packages.props
+    envVars:
+      - fromGroup: bbgmotorrad-shared
+      - fromGroup: bbgmotorrad-secrets
+      - key: PROJECT                    # build arguments for deploy/service.Dockerfile
+        value: src/Services/Rides/BBG.Rides.Api/BBG.Rides.Api.csproj
+      - key: ASSEMBLY
+        value: BBG.Rides.Api.dll
+  - type: web
+    name: bbgmotorrad-registrations
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/service.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/live
+    buildFilter:
+      paths:
+        - src/Services/Registrations/**
+        - src/BuildingBlocks/**
+        - src/Contracts/**
+        - deploy/service.Dockerfile
+        - Directory.Build.props
+        - Directory.Packages.props
+    envVars:
+      - fromGroup: bbgmotorrad-shared
+      - fromGroup: bbgmotorrad-secrets
+      - key: PROJECT                    # build arguments for deploy/service.Dockerfile
+        value: src/Services/Registrations/BBG.Registrations.Api/BBG.Registrations.Api.csproj
+      - key: ASSEMBLY
+        value: BBG.Registrations.Api.dll
+      - key: Services__Rides
+        value: "https://bbgmotorrad-rides.onrender.com/"
+      - key: Services__Members
+        value: "https://bbgmotorrad-members.onrender.com/"
+      - key: ServiceAuth__TokenEndpoint
+        value: "https://bbgmotorrad-identity.onrender.com/internal/identity/token"
+      - key: ServiceAuth__ClientId
+        value: "registrations-service"
+      - key: ServiceAuth__ClientSecret
+        generateValue: true
+  - type: web
+    name: bbgmotorrad-notifications
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/service.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/live
+    buildFilter:
+      paths:
+        - src/Services/Notifications/**
+        - src/BuildingBlocks/**
+        - src/Contracts/**
+        - deploy/service.Dockerfile
+        - Directory.Build.props
+        - Directory.Packages.props
+    envVars:
+      - fromGroup: bbgmotorrad-shared
+      - fromGroup: bbgmotorrad-secrets
+      - key: PROJECT                    # build arguments for deploy/service.Dockerfile
+        value: src/Services/Notifications/BBG.Notifications.Api/BBG.Notifications.Api.csproj
+      - key: ASSEMBLY
+        value: BBG.Notifications.Api.dll
+      - key: Services__Members
+        value: "https://bbgmotorrad-members.onrender.com/"
+      - key: ServiceAuth__TokenEndpoint
+        value: "https://bbgmotorrad-identity.onrender.com/internal/identity/token"
+      - key: ServiceAuth__ClientId
+        value: "notifications-service"
+      - key: ServiceAuth__ClientSecret
+        generateValue: true
+      - key: Email__Provider
+        value: "Log"
+  - type: web
+    name: bbgmotorrad-tracking
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/service.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/live
+    buildFilter:
+      paths:
+        - src/Services/Tracking/**
+        - src/BuildingBlocks/**
+        - src/Contracts/**
+        - deploy/service.Dockerfile
+        - Directory.Build.props
+        - Directory.Packages.props
+    envVars:
+      - fromGroup: bbgmotorrad-shared
+      - fromGroup: bbgmotorrad-secrets
+      - key: PROJECT                    # build arguments for deploy/service.Dockerfile
+        value: src/Services/Tracking/BBG.Tracking.Api/BBG.Tracking.Api.csproj
+      - key: ASSEMBLY
+        value: BBG.Tracking.Api.dll
+      - key: Services__Rides
+        value: "https://bbgmotorrad-rides.onrender.com/"
+      - key: Services__Registrations
+        value: "https://bbgmotorrad-registrations.onrender.com/"
+      - key: ServiceAuth__TokenEndpoint
+        value: "https://bbgmotorrad-identity.onrender.com/internal/identity/token"
+      - key: ServiceAuth__ClientId
+        value: "tracking-service"
+      - key: ServiceAuth__ClientSecret
+        generateValue: true
+  - type: web
+    name: bbgmotorrad
+    runtime: static
+    buildCommand: ./deploy/render/build-website.sh
+    staticPublishPath: ./publish/web/wwwroot
+    buildFilter:
+      paths:
+        - src/Web/**
+        - deploy/render/build-website.sh
+        - Directory.Build.props
+        - Directory.Packages.props
+    envVars:
+      - key: GATEWAY_URL
+        value: "https://bbgmotorrad-gateway.onrender.com/"
+    headers:
+      - path: /_framework/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+    routes:
+      - type: rewrite                   # client-side routing: unknown paths load the app
+        source: /*
+        destination: /index.html
