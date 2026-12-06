@@ -1,4 +1,5 @@
-@implements IDisposable
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 
 @*
     Press and hold, so a bump in a tank bag does not alert the whole ride. Works with touch, mouse
@@ -13,10 +14,10 @@
         }
     </div>
 
-    <button type="button" class="sos-button @(_holding ? "holding" : "") @(Busy ? "busy" : "")" style="--hold:@(HoldMs)ms"
+    <button type="button" @ref="_button" class="sos-button @(_holding ? "holding" : "") @(Busy ? "busy" : "")" style="--hold:@(HoldMs)ms"
             disabled="@(Disabled || Busy)" aria-describedby="sos-hint"
-            @onpointerdown="BeginHold" @onpointerdown:preventDefault
-            @onpointerup="CancelHold" @onpointerleave="CancelHold" @onpointercancel="CancelHold"
+            @onpointerdown="OnPointerDown" @onpointerdown:preventDefault
+            @onpointerup="CancelHold" @onpointercancel="CancelHold"
             @onkeydown="OnKeyDown" @onkeyup="OnKeyUp" @oncontextmenu:preventDefault>
         <span class="sos-ring" aria-hidden="true"></span>
         <span class="sos-label">@(Busy ? "Sending…" : "SOS")</span>
@@ -43,9 +44,23 @@
     [Parameter] public int HoldMs { get; set; } = 2000;
     [Parameter] public string Hint { get; set; } = "Press and hold for 2 seconds to alert the ride leader and every rider.";
 
+    private ElementReference _button;
+    private IJSObjectReference? _module;
     private CancellationTokenSource? _hold;
     private bool _holding;
     private string? _reason;
+
+    private async Task OnPointerDown(PointerEventArgs e)
+    {
+        var hold = BeginHold();
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/BBG.Web.UI/js/hold.js");
+            await _module.InvokeVoidAsync("capture", _button, e.PointerId);
+        }
+        catch (JSException) { /* without capture the hold still works; releasing off the button just won't cancel it */ }
+        await hold;
+    }
 
     private async Task BeginHold()
     {
@@ -78,5 +93,12 @@
         if (e.Key is "Enter" or " ") CancelHold();
     }
 
-    public void Dispose() => _hold?.Cancel();
+    public async ValueTask DisposeAsync()
+    {
+        _hold?.Cancel();
+        if (_module is not null)
+        {
+            try { await _module.DisposeAsync(); } catch (JSDisconnectedException) { }
+        }
+    }
 }

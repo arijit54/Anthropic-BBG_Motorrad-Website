@@ -46,21 +46,28 @@ export async function create(element, options) {
     const map = L.map(element, { zoomControl: true, attributionControl: true })
         .setView([options.homeLatitude, options.homeLongitude], 11);
     L.tileLayer(options.tileUrl, { maxZoom: options.maxZoom, attribution: options.attribution }).addTo(map);
-    return { map, riders: new Map(), alerts: new Map(), fitted: false };
+    const state = { map, riders: new Map(), alerts: new Map(), userMoved: false, fitting: false };
+    // Once the rider pans or zooms, stop moving the map under their fingers (an SOS still overrides).
+    map.on("dragstart", () => { state.userMoved = true; });
+    map.on("zoomstart", () => { if (!state.fitting) state.userMoved = true; });
+    return state;
 }
 
+// Returns true when a marker was added.
 function sync(layer, items, key, make, update) {
     const seen = new Set();
+    let added = false;
     for (const item of items) {
         const id = key(item);
         seen.add(id);
         const existing = layer.markers.get(id);
         if (existing) update(existing, item);
-        else layer.markers.set(id, make(item).addTo(layer.map));
+        else { layer.markers.set(id, make(item).addTo(layer.map)); added = true; }
     }
     for (const [id, marker] of layer.markers) {
         if (!seen.has(id)) { marker.remove(); layer.markers.delete(id); }
     }
+    return added;
 }
 
 // riders: [{ memberId, displayName, isLeader, latitude, longitude, headingDegrees, isMe, isStale, hasSos }]
@@ -71,31 +78,37 @@ export function update(state, riders, alerts) {
         initials(r.displayName), r.isStale ? null : r.headingDegrees);
     const riderTip = r => r.displayName + (r.isLeader ? " · leader" : "") + (r.isMe ? " (you)" : "");
 
-    sync({ map: state.map, markers: state.riders }, riders, r => r.memberId,
+    const newRider = sync({ map: state.map, markers: state.riders }, riders, r => r.memberId,
         r => L.marker([r.latitude, r.longitude], { icon: riderIcon(r), keyboard: false, zIndexOffset: r.isMe ? 500 : 0 })
                 .bindTooltip(riderTip(r), { direction: "top", offset: [0, -18] }),
         (m, r) => { m.setLatLng([r.latitude, r.longitude]); m.setIcon(riderIcon(r)); m.setTooltipContent(riderTip(r)); });
 
     const alertIcon = a => pin("alert" + (a.status === "Acknowledged" ? " acknowledged" : ""), "SOS", null);
-    sync({ map: state.map, markers: state.alerts }, alerts, a => a.id,
+    const newAlert = sync({ map: state.map, markers: state.alerts }, alerts, a => a.id,
         a => L.marker([a.latitude, a.longitude], { icon: alertIcon(a), zIndexOffset: 1000, keyboard: false })
                 .bindTooltip("SOS · " + a.memberName, { direction: "top", offset: [0, -18], permanent: true, className: "sos-tip" }),
         (m, a) => { m.setLatLng([a.latitude, a.longitude]); m.setIcon(alertIcon(a)); });
 
-    if (!state.fitted && (riders.length || alerts.length)) {
-        fit(state);
-        state.fitted = true;
-    }
+    // Keep everyone in view as riders join, until the user takes over. A new SOS is always brought into view.
+    if (newAlert) fit(state, true);
+    else if (newRider && !state.userMoved) fit(state, false);
 }
 
-export function fit(state) {
+function programmatic(state, move) {
+    state.fitting = true;
+    try { move(); } finally { setTimeout(() => { state.fitting = false; }, 400); }
+}
+
+export function fit(state, resetUserMove = true) {
+    if (resetUserMove) state.userMoved = false;
     const points = [...state.riders.values(), ...state.alerts.values()].map(m => m.getLatLng());
-    if (points.length === 1) state.map.setView(points[0], 15);
-    else if (points.length > 1) state.map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 15 });
+    if (points.length === 1) programmatic(state, () => state.map.setView(points[0], 15));
+    else if (points.length > 1) programmatic(state, () => state.map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 15 }));
 }
 
 export function focus(state, latitude, longitude) {
-    state.map.setView([latitude, longitude], Math.max(state.map.getZoom(), 15));
+    state.userMoved = true;
+    programmatic(state, () => state.map.setView([latitude, longitude], Math.max(state.map.getZoom(), 15)));
 }
 
 export function resize(state) { state.map.invalidateSize(); }
