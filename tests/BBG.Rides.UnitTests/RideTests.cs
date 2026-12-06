@@ -71,11 +71,115 @@ public class RideTests
     }
 
     [Fact]
-    public void ReserveSeat_fails_when_full()
+    public void ReserveSeat_puts_riders_on_the_waitlist_in_order_when_full()
+    {
+        var ride = NewRide(capacity: 1);
+        Assert.Equal(SeatOutcome.Reserved, ride.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), Clock.Now).Value);
+
+        var first = ride.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), Clock.Now).Value;
+        var second = ride.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), Clock.Now.AddMinutes(1)).Value;
+
+        Assert.Equal(SeatOutcome.Waitlisted(1), first);
+        Assert.Equal(SeatOutcome.Waitlisted(2), second);
+        Assert.Equal(2, ride.WaitlistCount);
+        Assert.Equal(1, ride.ReservedSeats);
+    }
+
+    [Fact]
+    public void A_redelivered_request_keeps_its_place_on_the_waitlist()
     {
         var ride = NewRide(capacity: 1);
         ride.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), Clock.Now);
-        Assert.Equal(RideErrors.Full, ride.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), Clock.Now).Error);
+        var registrationId = Guid.NewGuid();
+        ride.ReserveSeat(registrationId, Guid.NewGuid(), Clock.Now);
+
+        Assert.Equal(SeatOutcome.Waitlisted(1), ride.ReserveSeat(registrationId, Guid.NewGuid(), Clock.Now).Value);
+        Assert.Equal(1, ride.WaitlistCount);
+    }
+
+    [Fact]
+    public void A_full_waitlist_turns_riders_away()
+    {
+        var ride = NewRide(capacity: 1);
+        ride.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), Clock.Now);
+        for (var i = 0; i < Ride.MaxWaitlist; i++) ride.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), Clock.Now);
+
+        Assert.Equal(RideErrors.WaitlistFull, ride.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), Clock.Now).Error);
+    }
+
+    [Fact]
+    public void A_waitlisted_member_cannot_queue_twice()
+    {
+        var ride = NewRide(capacity: 1);
+        ride.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), Clock.Now);
+        var memberId = Guid.NewGuid();
+        ride.ReserveSeat(Guid.NewGuid(), memberId, Clock.Now);
+
+        Assert.Equal(RideErrors.AlreadyRegistered, ride.ReserveSeat(Guid.NewGuid(), memberId, Clock.Now).Error);
+    }
+
+    [Fact]
+    public void A_freed_seat_goes_to_the_first_rider_in_line()
+    {
+        var ride = NewRide(capacity: 1);
+        var holder = Guid.NewGuid();
+        ride.ReserveSeat(holder, Guid.NewGuid(), Clock.Now);
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        ride.ReserveSeat(second, Guid.NewGuid(), Clock.Now.AddMinutes(2));
+        ride.ReserveSeat(first, Guid.NewGuid(), Clock.Now.AddMinutes(1));
+
+        ride.ReleaseSeat(holder);
+        var promoted = ride.PromoteWaitlisted(Clock.Now.AddMinutes(3));
+
+        Assert.Equal([first], promoted.Select(p => p.RegistrationId));
+        Assert.Contains(ride.Reservations, r => r.RegistrationId == first);
+        Assert.Equal(1, ride.PositionOf(second));
+        Assert.Equal((0, 1), (ride.SeatsAvailable, ride.WaitlistCount));
+    }
+
+    [Fact]
+    public void Leaving_the_waitlist_frees_the_place_but_no_seat()
+    {
+        var ride = NewRide(capacity: 1);
+        ride.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), Clock.Now);
+        var waiting = Guid.NewGuid();
+        ride.ReserveSeat(waiting, Guid.NewGuid(), Clock.Now);
+
+        Assert.True(ride.ReleaseSeat(waiting));
+        Assert.Equal((0, 0), (ride.SeatsAvailable, ride.WaitlistCount));
+        Assert.Empty(ride.PromoteWaitlisted(Clock.Now));
+    }
+
+    [Fact]
+    public void Nobody_is_promoted_once_the_ride_has_started_or_was_cancelled()
+    {
+        var started = NewRide(capacity: 1, startsAt: Clock.Now.AddHours(1));
+        var holder = Guid.NewGuid();
+        started.ReserveSeat(holder, Guid.NewGuid(), Clock.Now);
+        started.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), Clock.Now);
+        started.ReleaseSeat(holder);
+        Assert.Empty(started.PromoteWaitlisted(Clock.Now.AddHours(2)));
+
+        var cancelled = NewRide(capacity: 1);
+        holder = Guid.NewGuid();
+        cancelled.ReserveSeat(holder, Guid.NewGuid(), Clock.Now);
+        cancelled.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), Clock.Now);
+        cancelled.Cancel("Landslide");
+        cancelled.ReleaseSeat(holder);
+        Assert.Empty(cancelled.PromoteWaitlisted(Clock.Now));
+    }
+
+    [Fact]
+    public void RiderIds_include_riders_waiting_for_a_seat()
+    {
+        var ride = NewRide(capacity: 1);
+        var seated = Guid.NewGuid();
+        var waiting = Guid.NewGuid();
+        ride.ReserveSeat(Guid.NewGuid(), seated, Clock.Now);
+        ride.ReserveSeat(Guid.NewGuid(), waiting, Clock.Now);
+
+        Assert.Equal([seated, waiting], ride.RiderIds);
     }
 
     [Fact]

@@ -6,7 +6,7 @@ namespace BBG.Registrations.Infrastructure.Persistence;
 
 internal sealed class RegistrationRepository(RegistrationsDbContext db) : IRegistrationRepository
 {
-    private static readonly RegistrationStatus[] ActiveStatuses = [RegistrationStatus.Pending, RegistrationStatus.Confirmed];
+    private static readonly RegistrationStatus[] ActiveStatuses = [RegistrationStatus.Pending, RegistrationStatus.Waitlisted, RegistrationStatus.Confirmed];
 
     public Task<RideRegistration?> GetAsync(Guid registrationId, CancellationToken cancellationToken) =>
         db.Registrations.SingleOrDefaultAsync(r => r.Id == registrationId, cancellationToken);

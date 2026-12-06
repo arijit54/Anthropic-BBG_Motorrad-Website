@@ -33,6 +33,28 @@ public sealed class RideRegistrationConfirmedHandler(
     }
 }
 
+/// <summary>Step 3, when the ride was full: the rider is now in line for a seat.</summary>
+public sealed class RideRegistrationWaitlistedHandler(
+    IRegistrationRepository registrations, IUnitOfWork unitOfWork, TimeProvider clock, ILogger<RideRegistrationWaitlistedHandler> logger)
+    : IIntegrationEventHandler<RideRegistrationWaitlisted>
+{
+    public async Task HandleAsync(RideRegistrationWaitlisted e, CancellationToken cancellationToken)
+    {
+        var registration = await registrations.GetAsync(e.RegistrationId, cancellationToken);
+        if (registration is null)
+        {
+            logger.LogWarning("Waitlist place for unknown registration {RegistrationId}", e.RegistrationId);
+            return;
+        }
+
+        // Fails harmlessly if the rider already cancelled, or a seat freed up and the confirmation got here first.
+        if (registration.Waitlist(e.Position, clock.GetUtcNow()).IsSuccess)
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+    }
+}
+
 public sealed class RideRegistrationRejectedHandler(
     IRegistrationRepository registrations, IUnitOfWork unitOfWork, TimeProvider clock, ILogger<RideRegistrationRejectedHandler> logger)
     : IIntegrationEventHandler<RideRegistrationRejected>

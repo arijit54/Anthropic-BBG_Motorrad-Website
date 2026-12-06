@@ -15,7 +15,7 @@ internal sealed class RideReadModel(RidesDbContext db) : IRideReadModel
             r.Capacity, r.SeatsAvailable, r.CaptainId,
             r.Stops.Select(s => new RouteStopDto(s.Name, s.Latitude, s.Longitude)).ToList(),
             r.DurationMinutes, r.RouteGeometry, r.RouteSource.ToString(),
-            r.Category.ToString(), r.EndsAt, r.IsFeatured);
+            r.Category.ToString(), r.EndsAt, r.IsFeatured, r.WaitlistCount);
     }
 
     public async Task<IReadOnlyList<RideSummaryDto>> ListUpcomingAsync(DateTimeOffset from, int take, CancellationToken cancellationToken)
@@ -30,7 +30,8 @@ internal sealed class RideReadModel(RidesDbContext db) : IRideReadModel
                 r.Difficulty.ToString(), r.Status.ToString(), r.Capacity, r.SeatsAvailable,
                 r.Category.ToString(), r.EndsAt, r.IsFeatured,
                 // The places in between, for "KOLKATA → NAMCHI → PELLING → GANGTOK".
-                r.Stops.Skip(1).SkipLast(1).Select(s => s.Name).ToList()))
+                r.Stops.Skip(1).SkipLast(1).Select(s => s.Name).ToList(),
+                r.WaitlistCount))
             .ToList();
     }
 }

@@ -115,6 +115,12 @@ else
                     {
                         <p class="small" style="margin:8px 0 0;color:var(--bbg-warning)">@(_ride.SeatsAvailable == 1 ? "1 seat left" : $"{_ride.SeatsAvailable} seats left")</p>
                     }
+                    else
+                    {
+                        <p class="small waitlist-note"><Icon Name="users" Size="16" />
+                            @(_ride.WaitlistCount switch { 0 => "Full. Join the waitlist and take the next free seat.", 1 => "Full · 1 rider waiting for a seat", var n => $"Full · {n} riders waiting for a seat" })
+                        </p>
+                    }
 
                     @if (_canGoLive)
                     {
@@ -133,10 +139,20 @@ else
                                     }
                                     else
                                     {
-                                        <button class="btn primary block" disabled="@(_busy || _ride.SeatsAvailable == 0)" @onclick="Register">
-                                            @(_ride.SeatsAvailable == 0 ? "Ride is full" : "Register for this ride")
-                                        </button>
-                                        <p class="small muted" style="margin:12px 0 0">Your seat is held as Pending until it is confirmed. You can withdraw from My rides.</p>
+                                        @if (_ride.SeatsAvailable > 0)
+                                        {
+                                            <button class="btn primary block" disabled="@_busy" @onclick="Register">Register for this ride</button>
+                                            <p class="small muted" style="margin:12px 0 0">Your seat is held as Pending until it is confirmed. You can withdraw from My rides.</p>
+                                        }
+                                        else if (_ride.WaitlistCount < 100)
+                                        {
+                                            <button class="btn primary block" disabled="@_busy" @onclick="Register">Join the waitlist</button>
+                                            <p class="small muted" style="margin:12px 0 0">Seats go to the waitlist first come, first served. You'll be notified the moment one is yours.</p>
+                                        }
+                                        else
+                                        {
+                                            <button class="btn primary block" disabled>Ride is full</button>
+                                        }
                                     }
                                     <AuthorizeView Roles="admin" Context="admin">
                                         <details class="admin-tools">
@@ -201,7 +217,7 @@ else
         if (AuthState is null || (await AuthState).User.Identity?.IsAuthenticated != true) return null;
         var mine = await Registrations.ListMineAsync();
         return mine.Value?
-            .Where(r => r.RideId == RideId && r.Status is "Pending" or "Confirmed")
+            .Where(r => r.RideId == RideId && r.IsActive)
             .OrderByDescending(r => r.SubmittedAt)
             .FirstOrDefault();
     }

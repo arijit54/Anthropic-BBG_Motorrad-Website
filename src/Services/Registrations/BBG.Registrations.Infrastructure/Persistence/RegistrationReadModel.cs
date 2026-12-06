@@ -9,14 +9,14 @@ internal sealed class RegistrationReadModel(RegistrationsDbContext db) : IRegist
     public Task<RegistrationDto?> GetForMemberAsync(Guid registrationId, Guid memberId, CancellationToken cancellationToken) =>
         db.Registrations.AsNoTracking()
             .Where(r => r.Id == registrationId && r.MemberId == memberId)
-            .Select(r => new RegistrationDto(r.Id, r.RideId, r.RideTitle, r.RideStartsAt, r.Status.ToString(), r.StatusReason, r.SubmittedAt))
+            .Select(r => new RegistrationDto(r.Id, r.RideId, r.RideTitle, r.RideStartsAt, r.Status.ToString(), r.StatusReason, r.SubmittedAt, r.WaitlistPosition))
             .SingleOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<RegistrationDto>> ListForMemberAsync(Guid memberId, CancellationToken cancellationToken) =>
         await db.Registrations.AsNoTracking()
             .Where(r => r.MemberId == memberId)
             .OrderByDescending(r => r.RideStartsAt)
-            .Select(r => new RegistrationDto(r.Id, r.RideId, r.RideTitle, r.RideStartsAt, r.Status.ToString(), r.StatusReason, r.SubmittedAt))
+            .Select(r => new RegistrationDto(r.Id, r.RideId, r.RideTitle, r.RideStartsAt, r.Status.ToString(), r.StatusReason, r.SubmittedAt, r.WaitlistPosition))
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Guid>> ListConfirmedMemberIdsAsync(Guid rideId, CancellationToken cancellationToken) =>

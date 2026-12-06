@@ -302,6 +302,8 @@ button.link { background: none; border: 0; padding: 0; cursor: pointer; font: in
 .badge.ok, .badge.status-confirmed { color: var(--bbg-success); border-color: color-mix(in srgb, var(--bbg-success) 45%, transparent); }
 .badge.warn, .badge.status-pending, .badge.status-waitlisted { color: var(--bbg-warning); border-color: color-mix(in srgb, var(--bbg-warning) 45%, transparent); }
 .badge.bad, .badge.status-rejected, .badge.status-cancelled { color: var(--bbg-danger); border-color: color-mix(in srgb, var(--bbg-danger) 45%, transparent); }
+.badge.waitlist { color: var(--bbg-warning); border-color: color-mix(in srgb, var(--bbg-warning) 45%, transparent); }
+.waitlist-note { display: flex; gap: 8px; align-items: center; margin: 8px 0 0; color: var(--bbg-warning); }
 .badge.open { color: var(--bbg-yellow); border-color: color-mix(in srgb, var(--bbg-yellow) 45%, transparent); }
 .badge.easy { color: var(--bbg-light-grey); }
 .badge.moderate { color: var(--bbg-yellow); border-color: color-mix(in srgb, var(--bbg-yellow) 45%, transparent); }

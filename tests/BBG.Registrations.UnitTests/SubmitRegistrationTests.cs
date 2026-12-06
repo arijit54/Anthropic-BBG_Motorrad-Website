@@ -65,12 +65,18 @@ public class SubmitRegistrationTests
     }
 
     [Fact]
-    public async Task Fails_fast_when_the_ride_is_full_or_missing()
+    public async Task Accepts_a_request_for_a_full_ride_so_the_rider_can_join_the_waitlist()
     {
         var full = OpenRide(seats: 0);
-        Assert.Equal(RegistrationErrors.RideFull,
-            (await Handler(full).HandleAsync(new SubmitRegistrationCommand(full.Id, Guid.NewGuid()), CancellationToken.None)).Error);
+        var result = await Handler(full).HandleAsync(new SubmitRegistrationCommand(full.Id, Guid.NewGuid()), CancellationToken.None);
 
+        Assert.Equal("Pending", result.Value.Status);
+        Assert.Single(_outbox.Events.OfType<RideRegistrationSubmitted>());
+    }
+
+    [Fact]
+    public async Task Fails_fast_when_the_ride_is_missing()
+    {
         Assert.Equal(RegistrationErrors.RideNotFound,
             (await Handler(Result<RideSnapshot?>.Success(null)).HandleAsync(new SubmitRegistrationCommand(Guid.NewGuid(), Guid.NewGuid()), CancellationToken.None)).Error);
     }

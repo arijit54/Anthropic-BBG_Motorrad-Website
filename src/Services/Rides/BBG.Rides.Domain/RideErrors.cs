@@ -18,9 +18,10 @@ public static class RideErrors
     public static readonly Error InvalidEnd = Error.Validation("rides.invalid_end", $"A ride must end after it starts, and within {Ride.MaxDays} days.");
     public static readonly Error InvalidDistance = Error.Validation("rides.invalid_distance", "The route must be between 1 and 5000 km long.");
     public static readonly Error Full = Error.Conflict("rides.full", "The ride is full.");
+    public static readonly Error WaitlistFull = Error.Conflict("rides.waitlist_full", $"The ride is full and so is its waitlist ({Ride.MaxWaitlist} riders).");
     public static readonly Error Cancelled = Error.Conflict("rides.cancelled", "The ride has been cancelled.");
     public static readonly Error AlreadyStarted = Error.Conflict("rides.already_started", "The ride has already started.");
-    public static readonly Error AlreadyRegistered = Error.Conflict("rides.already_registered", "The member already holds a seat on this ride.");
+    public static readonly Error AlreadyRegistered = Error.Conflict("rides.already_registered", "The member already holds a seat on this ride, or is waiting for one.");
     public static Error CapacityBelowReserved(int reserved) =>
         Error.Validation("rides.capacity_below_reserved", $"{reserved} riders already hold seats, so the capacity can't be lower than {reserved}.");
     public static readonly Error CancellationReasonRequired = Error.Validation("rides.cancellation_reason_required", "A reason is required to cancel a ride.");

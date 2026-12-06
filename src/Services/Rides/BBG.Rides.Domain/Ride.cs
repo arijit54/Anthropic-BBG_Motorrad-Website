@@ -65,7 +65,11 @@ public sealed class Ride
     public const int MaxCapacity = 500;
     public const int MaxDays = 60;
 
+    /// <summary>How many riders may queue for a full ride.</summary>
+    public const int MaxWaitlist = 100;
+
     private readonly List<SeatReservation> _reservations = [];
+    private readonly List<WaitlistEntry> _waitlist = [];
     private readonly List<RouteStop> _stops = [];
 
     private Ride() { } // EF Core
@@ -101,7 +105,17 @@ public sealed class Ride
     /// </summary>
     public int ReservedSeats { get; private set; }
 
+    /// <summary>Denormalised like <see cref="ReservedSeats"/>, so a waitlist change also trips the concurrency check.</summary>
+    public int WaitlistCount { get; private set; }
+
     public IReadOnlyCollection<SeatReservation> Reservations => _reservations.AsReadOnly();
+
+    /// <summary>Riders waiting for a seat, first come first served.</summary>
+    public IReadOnlyList<WaitlistEntry> Waitlist =>
+        _waitlist.OrderBy(w => w.JoinedAt).ThenBy(w => w.RegistrationId).ToList().AsReadOnly();
+
+    /// <summary>Everyone the ride concerns: riders holding seats and riders waiting for one.</summary>
+    public IReadOnlyList<Guid> RiderIds => _reservations.Select(r => r.MemberId).Concat(_waitlist.Select(w => w.MemberId)).ToList();
 
     /// <summary>Start, stops along the way and finish, in riding order. Empty for rides planned before routes existed.</summary>
     public IReadOnlyList<RouteStop> Stops => _stops.AsReadOnly();
@@ -195,28 +209,67 @@ public sealed class Ride
     private static int RoundKm(double km) => (int)Math.Round(km, MidpointRounding.AwayFromZero);
 
     /// <summary>
-    /// Reserves a seat for a registration. Idempotent per registration id, so a redelivered
-    /// message produces the same outcome instead of a second seat.
+    /// Reserves a seat for a registration, or puts the rider on the waitlist when the ride is full.
+    /// Idempotent per registration id, so a redelivered message produces the same outcome instead of a second seat.
     /// </summary>
-    public Result ReserveSeat(Guid registrationId, Guid memberId, DateTimeOffset now)
+    public Result<SeatOutcome> ReserveSeat(Guid registrationId, Guid memberId, DateTimeOffset now)
     {
-        if (_reservations.Any(r => r.RegistrationId == registrationId)) return Result.Success();
+        if (_reservations.Any(r => r.RegistrationId == registrationId)) return SeatOutcome.Reserved;
+        if (_waitlist.Any(w => w.RegistrationId == registrationId)) return SeatOutcome.Waitlisted(PositionOf(registrationId));
         if (Status == RideStatus.Cancelled) return RideErrors.Cancelled;
         if (now >= StartsAt) return RideErrors.AlreadyStarted;
-        if (_reservations.Any(r => r.MemberId == memberId)) return RideErrors.AlreadyRegistered;
-        if (SeatsAvailable == 0) return RideErrors.Full;
+        if (_reservations.Any(r => r.MemberId == memberId) || _waitlist.Any(w => w.MemberId == memberId)) return RideErrors.AlreadyRegistered;
+
+        if (SeatsAvailable == 0)
+        {
+            if (_waitlist.Count >= MaxWaitlist) return RideErrors.WaitlistFull;
+            _waitlist.Add(new WaitlistEntry(registrationId, memberId, now));
+            WaitlistCount = _waitlist.Count;
+            return SeatOutcome.Waitlisted(PositionOf(registrationId));
+        }
 
         _reservations.Add(new SeatReservation(registrationId, memberId, now));
         ReservedSeats = _reservations.Count;
-        return Result.Success();
+        return SeatOutcome.Reserved;
     }
 
-    /// <returns><c>true</c> when a seat was released; <c>false</c> when there was nothing to release (idempotent).</returns>
+    /// <summary>1 for the next rider in line.</summary>
+    public int PositionOf(Guid registrationId)
+    {
+        var index = Waitlist.Select(w => w.RegistrationId).ToList().IndexOf(registrationId);
+        return index < 0 ? 0 : index + 1;
+    }
+
+    /// <summary>Frees a seat, or a place on the waitlist.</summary>
+    /// <returns><c>true</c> when something was released; <c>false</c> when there was nothing to release (idempotent).</returns>
     public bool ReleaseSeat(Guid registrationId)
     {
-        var released = _reservations.RemoveAll(r => r.RegistrationId == registrationId) > 0;
+        var released = _reservations.RemoveAll(r => r.RegistrationId == registrationId) > 0
+                       | _waitlist.RemoveAll(w => w.RegistrationId == registrationId) > 0;
         ReservedSeats = _reservations.Count;
+        WaitlistCount = _waitlist.Count;
         return released;
+    }
+
+    /// <summary>
+    /// Gives free seats to the riders at the front of the waitlist. Nothing moves once the ride has started or
+    /// been cancelled.
+    /// </summary>
+    /// <returns>The riders who now hold a seat, in the order they joined.</returns>
+    public IReadOnlyList<WaitlistEntry> PromoteWaitlisted(DateTimeOffset now)
+    {
+        if (Status == RideStatus.Cancelled || now >= StartsAt || _waitlist.Count == 0 || SeatsAvailable == 0) return [];
+
+        var promoted = Waitlist.Take(SeatsAvailable).ToList();
+        foreach (var entry in promoted)
+        {
+            _waitlist.Remove(entry);
+            _reservations.Add(new SeatReservation(entry.RegistrationId, entry.MemberId, now));
+        }
+
+        ReservedSeats = _reservations.Count;
+        WaitlistCount = _waitlist.Count;
+        return promoted;
     }
 
     public Result Cancel(string reason)
@@ -228,6 +281,29 @@ public sealed class Ride
         CancellationReason = reason.Trim();
         return Result.Success();
     }
+}
+
+/// <summary>What happened to a request for a seat: a seat, or a place in the queue for one.</summary>
+public sealed record SeatOutcome(bool OnWaitlist, int Position)
+{
+    public static readonly SeatOutcome Reserved = new(false, 0);
+    public static SeatOutcome Waitlisted(int position) => new(true, position);
+}
+
+public sealed class WaitlistEntry
+{
+    private WaitlistEntry() { } // EF Core
+
+    internal WaitlistEntry(Guid registrationId, Guid memberId, DateTimeOffset joinedAt)
+    {
+        RegistrationId = registrationId;
+        MemberId = memberId;
+        JoinedAt = joinedAt;
+    }
+
+    public Guid RegistrationId { get; private set; }
+    public Guid MemberId { get; private set; }
+    public DateTimeOffset JoinedAt { get; private set; }
 }
 
 public sealed class SeatReservation

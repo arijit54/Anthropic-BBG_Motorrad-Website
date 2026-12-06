@@ -1,3 +1,4 @@
+using BBG.Contracts.Registrations;
 using BBG.Contracts.Rides;
 using BBG.Rides.Application.Abstractions;
 using BBG.Rides.Application.UseCases;
@@ -104,6 +105,27 @@ public class RoutePlanningTests
         Assert.Equal([RideUpdatedChanges.Route], updated.Changes);
         Assert.Equal([memberId], updated.AffectedMemberIds);
         Assert.Equal(190, updated.DistanceKm);
+    }
+
+    [Fact]
+    public async Task Adding_seats_confirms_riders_on_the_waitlist()
+    {
+        var rides = new InMemoryRides();
+        var ride = RideTests.NewRide(capacity: 1);
+        var seated = Guid.NewGuid();
+        ride.ReserveSeat(Guid.NewGuid(), seated, Clock.Now);
+        var waiting = Guid.NewGuid();
+        ride.ReserveSeat(Guid.NewGuid(), waiting, Clock.Now);
+        rides.Add(ride);
+        var outbox = new RecordingOutbox();
+        var same = ride.Stops.Select(s => new RouteStopDto(s.Name, s.Latitude, s.Longitude)).ToList();
+
+        await new UpdateRideHandler(rides, new RoutePlanning(new FakeRouter(null)), outbox, new CountingUnitOfWork(), Clock)
+            .HandleAsync(new UpdateRideCommand(ride.Id, RideTests.Details(ride.StartsAt, capacity: 3), same), CancellationToken.None);
+
+        Assert.Equal([seated, waiting], outbox.Single<RideUpdated>().AffectedMemberIds);
+        Assert.Equal(waiting, outbox.Single<RideRegistrationConfirmed>().MemberId);
+        Assert.Equal((1, 0), (ride.SeatsAvailable, ride.WaitlistCount));
     }
 
     [Fact]

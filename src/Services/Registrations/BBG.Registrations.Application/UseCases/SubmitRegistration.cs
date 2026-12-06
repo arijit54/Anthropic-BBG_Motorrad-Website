@@ -11,8 +11,8 @@ public sealed record SubmitRegistrationCommand(Guid RideId, Guid MemberId) : ICo
 
 /// <summary>
 /// Step 1 of the registration saga. Synchronous REST checks give the rider immediate feedback
-/// (no profile, unknown/full ride). The authoritative seat decision is made asynchronously by the
-/// Rides service, so the result is "Pending" (HTTP 202) and later becomes Confirmed or Rejected.
+/// (no profile, unknown or closed ride). The authoritative seat decision is made asynchronously by the
+/// Rides service, so the result is "Pending" (HTTP 202) and later becomes Confirmed, Waitlisted or Rejected.
 /// </summary>
 internal sealed class SubmitRegistrationHandler(
     IRegistrationRepository registrations,
@@ -39,7 +39,7 @@ internal sealed class SubmitRegistrationHandler(
 
         var now = clock.GetUtcNow();
         if (!snapshot.IsScheduled || snapshot.StartsAt <= now) return RegistrationErrors.RideNotOpen;
-        if (snapshot.SeatsAvailable <= 0) return RegistrationErrors.RideFull;
+        // A full ride still takes the request: the Rides service puts the rider on its waitlist.
 
         var registration = RideRegistration.Submit(snapshot.Id, command.MemberId, snapshot.Title, snapshot.StartsAt, now);
         registrations.Add(registration);
@@ -53,5 +53,5 @@ internal sealed class SubmitRegistrationHandler(
 internal static class RegistrationMapping
 {
     public static RegistrationDto ToDto(this RideRegistration r) =>
-        new(r.Id, r.RideId, r.RideTitle, r.RideStartsAt, r.Status.ToString(), r.StatusReason, r.SubmittedAt);
+        new(r.Id, r.RideId, r.RideTitle, r.RideStartsAt, r.Status.ToString(), r.StatusReason, r.SubmittedAt, r.WaitlistPosition);
 }

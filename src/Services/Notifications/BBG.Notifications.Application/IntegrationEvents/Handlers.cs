@@ -28,6 +28,17 @@ public sealed class RegistrationConfirmedNotifier(INotificationDispatcher dispat
             cancellationToken);
 }
 
+public sealed class RegistrationWaitlistedNotifier(INotificationDispatcher dispatcher) : IIntegrationEventHandler<RideRegistrationWaitlisted>
+{
+    public Task HandleAsync(RideRegistrationWaitlisted e, CancellationToken cancellationToken) =>
+        dispatcher.SendToMembersAsync([e.MemberId], new NotificationMessage(
+            e.EventId, NotificationCategory.RegistrationWaitlisted,
+            $"You're on the waitlist (#{e.Position}): {e.RideTitle}",
+            $"\"{e.RideTitle}\" ({Format.When(e.RideStartsAt)}) is full, so you're #{e.Position} in line. " +
+            "If a seat frees up it's yours automatically, and we'll tell you straight away."),
+            cancellationToken);
+}
+
 public sealed class RegistrationRejectedNotifier(INotificationDispatcher dispatcher) : IIntegrationEventHandler<RideRegistrationRejected>
 {
     public Task HandleAsync(RideRegistrationRejected e, CancellationToken cancellationToken) =>

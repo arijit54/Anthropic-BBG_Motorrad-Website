@@ -1,4 +1,4 @@
-@* Open / Few seats / Full / Cancelled pill for a ride. *@
+@* Open / Few seats / Full (waitlist open) / Cancelled pill for a ride. *@
 <span class="badge @Css"><span class="dot"></span>@Label</span>
 
 @code {
@@ -7,10 +7,14 @@
     private (string Css, string Label) State => Ride switch
     {
         { Status: "Cancelled" } => ("bad", "Cancelled"),
-        { SeatsAvailable: <= 0 } => ("warn", "Full"),
+        { SeatsAvailable: <= 0, WaitlistCount: >= MaxWaitlist } => ("warn", "Full"),
+        { SeatsAvailable: <= 0 } => ("waitlist", "Full · waitlist open"),
         var r when r.SeatsAvailable * 5 <= r.Capacity => ("warn", r.SeatsAvailable == 1 ? "1 seat left" : $"{r.SeatsAvailable} seats left"),
         _ => ("open", "Registration open"),
     };
+
+    /// <summary>Mirrors the Rides service's limit, so a ride whose queue is closed reads as plain "Full".</summary>
+    private const int MaxWaitlist = 100;
 
     private string Css => State.Css;
     private string Label => State.Label;

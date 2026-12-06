@@ -3,6 +3,7 @@ using BBG.BuildingBlocks.Common.Results;
 using BBG.BuildingBlocks.Messaging.Abstractions;
 using BBG.Contracts.Rides;
 using BBG.Rides.Application.Abstractions;
+using BBG.Rides.Application.IntegrationEvents;
 using BBG.Rides.Domain;
 
 namespace BBG.Rides.Application.UseCases;
@@ -28,13 +29,16 @@ internal sealed class UpdateRideHandler(
             route = planned.Value.Route;
         }
 
-        var updated = ride.Update(command.Details, route, clock.GetUtcNow());
+        var now = clock.GetUtcNow();
+        var updated = ride.Update(command.Details, route, now);
         if (updated.IsFailure) return updated.Error;
         if (updated.Value == RideChanges.None) return Result.Success();
 
+        // Everyone affected hears about the change, including riders still waiting; then extra seats go to the waitlist.
         outbox.Enqueue(new RideUpdated(
             ride.Id, ride.Title, ride.StartsAt, ride.MeetingPoint, ride.Destination, ride.DistanceKm,
-            Describe(updated.Value), ride.Reservations.Select(r => r.MemberId).ToList()));
+            Describe(updated.Value), ride.RiderIds));
+        WaitlistPromotion.Promote(ride, outbox, now);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

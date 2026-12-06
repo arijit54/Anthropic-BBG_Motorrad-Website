@@ -29,7 +29,7 @@ public sealed class RegistrationsDbContext(DbContextOptions<RegistrationsDbConte
             // Safety net behind the application check: one active registration per member per ride.
             b.HasIndex(x => new { x.RideId, x.MemberId })
                 .IsUnique()
-                .HasFilter("\"Status\" IN ('Pending', 'Confirmed')");
+                .HasFilter("\"Status\" IN ('Pending', 'Waitlisted', 'Confirmed')");
         });
     }
 

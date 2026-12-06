@@ -40,7 +40,7 @@ public class RegistrationSagaTests
     }
 
     [Fact]
-    public async Task Rejects_when_the_ride_is_full()
+    public async Task Waitlists_when_the_ride_is_full()
     {
         var ride = RideTests.NewRide(capacity: 1);
         ride.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), _clock.Now);
@@ -48,8 +48,21 @@ public class RegistrationSagaTests
 
         await Handler().HandleAsync(new RideRegistrationSubmitted(Guid.NewGuid(), ride.Id, Guid.NewGuid()), CancellationToken.None);
 
-        Assert.Equal(RideErrors.Full.Message, _outbox.Single<RideRegistrationRejected>().Reason);
+        Assert.Equal(1, _outbox.Single<RideRegistrationWaitlisted>().Position);
         Assert.Empty(_outbox.Events.OfType<RideRegistrationConfirmed>());
+        Assert.Equal(1, _uow.Commits);
+    }
+
+    [Fact]
+    public async Task Rejects_when_the_waitlist_is_full_too()
+    {
+        var ride = RideTests.NewRide(capacity: 1);
+        for (var i = 0; i <= Ride.MaxWaitlist; i++) ride.ReserveSeat(Guid.NewGuid(), Guid.NewGuid(), _clock.Now);
+        _rides.Add(ride);
+
+        await Handler().HandleAsync(new RideRegistrationSubmitted(Guid.NewGuid(), ride.Id, Guid.NewGuid()), CancellationToken.None);
+
+        Assert.Equal(RideErrors.WaitlistFull.Message, _outbox.Single<RideRegistrationRejected>().Reason);
     }
 
     [Fact]
@@ -81,9 +94,30 @@ public class RegistrationSagaTests
         var registrationId = Guid.NewGuid();
         ride.ReserveSeat(registrationId, Guid.NewGuid(), _clock.Now);
 
-        await new RideRegistrationCancelledHandler(_rides, _uow)
+        await new RideRegistrationCancelledHandler(_rides, _outbox, _uow, _clock)
             .HandleAsync(new RideRegistrationCancelled(registrationId, ride.Id, Guid.NewGuid()), CancellationToken.None);
 
         Assert.Equal(1, ride.SeatsAvailable);
+        Assert.Empty(_outbox.Events);
+    }
+
+    [Fact]
+    public async Task A_released_seat_confirms_the_next_rider_in_the_same_commit()
+    {
+        var ride = RideTests.NewRide(capacity: 1);
+        _rides.Add(ride);
+        var holder = Guid.NewGuid();
+        ride.ReserveSeat(holder, Guid.NewGuid(), _clock.Now);
+        var waiting = Guid.NewGuid();
+        var waitingMember = Guid.NewGuid();
+        ride.ReserveSeat(waiting, waitingMember, _clock.Now);
+
+        await new RideRegistrationCancelledHandler(_rides, _outbox, _uow, _clock)
+            .HandleAsync(new RideRegistrationCancelled(holder, ride.Id, Guid.NewGuid()), CancellationToken.None);
+
+        var confirmed = _outbox.Single<RideRegistrationConfirmed>();
+        Assert.Equal((waiting, waitingMember), (confirmed.RegistrationId, confirmed.MemberId));
+        Assert.Equal((0, 0), (ride.SeatsAvailable, ride.WaitlistCount));
+        Assert.Equal(1, _uow.Commits);
     }
 }

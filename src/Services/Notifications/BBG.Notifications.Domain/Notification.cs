@@ -10,7 +10,8 @@ public enum NotificationCategory
     RideCancelled,
     SosRaised,
     SosResolved,
-    RideUpdated
+    RideUpdated,
+    RegistrationWaitlisted
 }
 
 /// <summary>An in-app notification in a member's inbox.</summary>

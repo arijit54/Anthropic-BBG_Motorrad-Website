@@ -23,7 +23,7 @@ internal sealed class CancelRideHandler(IRideRepository rides, IIntegrationEvent
 
         outbox.Enqueue(new RideCancelled(
             ride.Id, ride.Title, ride.StartsAt, ride.CancellationReason!,
-            ride.Reservations.Select(r => r.MemberId).ToList()));
+            ride.RiderIds));
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

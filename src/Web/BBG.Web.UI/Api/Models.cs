@@ -8,7 +8,8 @@ public sealed record AuthResponse(Guid UserId, string DisplayName, string Role, 
 public sealed record RideSummary(
     Guid Id, string Title, string MeetingPoint, string Destination, DateTimeOffset StartsAt,
     int DistanceKm, string Difficulty, string Status, int Capacity, int SeatsAvailable,
-    string Category = "DayRide", DateTimeOffset? EndsAt = null, bool Featured = false, IReadOnlyList<string>? Via = null)
+    string Category = "DayRide", DateTimeOffset? EndsAt = null, bool Featured = false, IReadOnlyList<string>? Via = null,
+    int WaitlistCount = 0)
 {
     /// <summary>"KOLKATA → NAMCHI → PELLING → GANGTOK": start, the places in between, finish.</summary>
     public IReadOnlyList<string> Route => [MeetingPoint, .. Via ?? [], Destination];
@@ -18,10 +19,10 @@ public sealed record RideDetails(
     Guid Id, string Title, string? Description, string MeetingPoint, string Destination, DateTimeOffset StartsAt,
     int DistanceKm, string Difficulty, string Status, string? CancellationReason, int Capacity, int SeatsAvailable, Guid CaptainId,
     IReadOnlyList<RouteStop>? Stops = null, int? DurationMinutes = null, string? RouteGeometry = null, string? RouteSource = null,
-    string Category = "DayRide", DateTimeOffset? EndsAt = null, bool Featured = false)
+    string Category = "DayRide", DateTimeOffset? EndsAt = null, bool Featured = false, int WaitlistCount = 0)
 {
     public RideSummary ToSummary() => new(Id, Title, MeetingPoint, Destination, StartsAt, DistanceKm, Difficulty, Status, Capacity, SeatsAvailable,
-        Category, EndsAt, Featured, Stops is { Count: > 2 } ? Stops.Skip(1).SkipLast(1).Select(s => s.Name).ToList() : []);
+        Category, EndsAt, Featured, Stops is { Count: > 2 } ? Stops.Skip(1).SkipLast(1).Select(s => s.Name).ToList() : [], WaitlistCount);
 
     public bool HasRoute => Stops is { Count: >= 2 };
 }
@@ -80,7 +81,12 @@ public sealed class RideForm
 }
 
 public sealed record Registration(
-    Guid Id, Guid RideId, string RideTitle, DateTimeOffset RideStartsAt, string Status, string? StatusReason, DateTimeOffset SubmittedAt);
+    Guid Id, Guid RideId, string RideTitle, DateTimeOffset RideStartsAt, string Status, string? StatusReason, DateTimeOffset SubmittedAt,
+    int WaitlistPosition = 0)
+{
+    /// <summary>Pending, waitlisted or confirmed: the rider still has a claim on the ride.</summary>
+    public bool IsActive => Status is "Pending" or "Waitlisted" or "Confirmed";
+}
 
 public sealed record Motorcycle(Guid Id, string Make, string Model, int Year, string? RegistrationNumber);
 

@@ -18,6 +18,7 @@ builder.Services.AddHealthChecks().AddDbContextCheck<NotificationsDbContext>();
 
 builder.Services.AddRabbitMqMessaging(builder.Configuration)
     .Subscribe<RideRegistrationConfirmed, RegistrationConfirmedNotifier>()
+    .Subscribe<RideRegistrationWaitlisted, RegistrationWaitlistedNotifier>()
     .Subscribe<RideRegistrationRejected, RegistrationRejectedNotifier>()
     .Subscribe<RideScheduled, RideScheduledNotifier>()
     .Subscribe<RideCancelled, RideCancelledNotifier>()

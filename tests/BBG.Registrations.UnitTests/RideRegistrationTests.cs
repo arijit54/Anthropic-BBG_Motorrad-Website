@@ -31,6 +31,37 @@ public class RideRegistrationTests
     }
 
     [Fact]
+    public void A_waitlisted_registration_stays_active_and_is_confirmed_when_a_seat_frees_up()
+    {
+        var r = Pending();
+        Assert.True(r.Waitlist(3, Clock.Now).IsSuccess);
+        Assert.True(r.Waitlist(3, Clock.Now).IsSuccess);
+        Assert.Equal((RegistrationStatus.Waitlisted, 3, true), (r.Status, r.WaitlistPosition, r.IsActive));
+
+        Assert.True(r.Confirm(Clock.Now).IsSuccess);
+        Assert.Equal((RegistrationStatus.Confirmed, 0), (r.Status, r.WaitlistPosition));
+        Assert.Null(r.StatusReason);
+    }
+
+    [Fact]
+    public void A_waitlist_place_arriving_after_the_confirmation_is_ignored()
+    {
+        var r = Pending();
+        r.Confirm(Clock.Now);
+        Assert.True(r.Waitlist(1, Clock.Now).IsFailure);
+        Assert.Equal(RegistrationStatus.Confirmed, r.Status);
+    }
+
+    [Fact]
+    public void A_rider_can_leave_the_waitlist()
+    {
+        var r = Pending();
+        r.Waitlist(1, Clock.Now);
+        Assert.True(r.Cancel("Changed plans", Clock.Now).IsSuccess);
+        Assert.False(r.IsActive);
+    }
+
+    [Fact]
     public void A_cancelled_registration_cannot_be_confirmed_later()
     {
         var r = Pending();

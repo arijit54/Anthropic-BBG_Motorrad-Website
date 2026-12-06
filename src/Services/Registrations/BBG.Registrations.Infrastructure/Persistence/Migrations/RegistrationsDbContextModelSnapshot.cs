@@ -18,7 +18,7 @@ namespace BBG.Registrations.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("registrations")
-                .HasAnnotation("ProductVersion", "8.0.11")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -98,13 +98,16 @@ namespace BBG.Registrations.Infrastructure.Persistence.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
+                    b.Property<int>("WaitlistPosition")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("MemberId");
 
                     b.HasIndex("RideId", "MemberId")
                         .IsUnique()
-                        .HasFilter("\"Status\" IN ('Pending', 'Confirmed')");
+                        .HasFilter("\"Status\" IN ('Pending', 'Waitlisted', 'Confirmed')");
 
                     b.ToTable("ride_registrations", "registrations");
                 });

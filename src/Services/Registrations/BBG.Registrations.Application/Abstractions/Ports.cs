@@ -27,7 +27,8 @@ public interface IMemberDirectory
 }
 
 public sealed record RegistrationDto(
-    Guid Id, Guid RideId, string RideTitle, DateTimeOffset RideStartsAt, string Status, string? StatusReason, DateTimeOffset SubmittedAt);
+    Guid Id, Guid RideId, string RideTitle, DateTimeOffset RideStartsAt, string Status, string? StatusReason, DateTimeOffset SubmittedAt,
+    int WaitlistPosition = 0);
 
 public interface IRegistrationReadModel
 {

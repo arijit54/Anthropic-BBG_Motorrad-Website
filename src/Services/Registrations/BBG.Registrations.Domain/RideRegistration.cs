@@ -7,13 +7,16 @@ public enum RegistrationStatus
     /// <summary>Accepted by this service; waiting for the Rides service to reserve a seat.</summary>
     Pending,
     Confirmed,
+
+    /// <summary>The ride was full: the rider waits in line and is confirmed when a seat frees up.</summary>
+    Waitlisted,
     Rejected,
     Cancelled
 }
 
 /// <summary>
 /// State machine for one member's request to join one ride:
-/// Pending → Confirmed | Rejected; Pending/Confirmed → Cancelled.
+/// Pending → Confirmed | Waitlisted | Rejected; Waitlisted → Confirmed; Pending/Waitlisted/Confirmed → Cancelled.
 /// Transitions triggered by redelivered events are no-ops (idempotent).
 /// </summary>
 public sealed class RideRegistration
@@ -30,7 +33,10 @@ public sealed class RideRegistration
     public DateTimeOffset SubmittedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public bool IsActive => Status is RegistrationStatus.Pending or RegistrationStatus.Confirmed;
+    public bool IsActive => Status is RegistrationStatus.Pending or RegistrationStatus.Waitlisted or RegistrationStatus.Confirmed;
+
+    /// <summary>The place in line when the rider joined the waitlist (1 = next); 0 otherwise.</summary>
+    public int WaitlistPosition { get; private set; }
 
     public static RideRegistration Submit(Guid rideId, Guid memberId, string rideTitle, DateTimeOffset rideStartsAt, DateTimeOffset now) => new()
     {
@@ -54,10 +60,24 @@ public sealed class RideRegistration
     public Result Confirm(DateTimeOffset now)
     {
         if (Status == RegistrationStatus.Confirmed) return Result.Success();
-        if (Status != RegistrationStatus.Pending) return RegistrationErrors.InvalidTransition;
+        if (Status is not (RegistrationStatus.Pending or RegistrationStatus.Waitlisted)) return RegistrationErrors.InvalidTransition;
 
         Status = RegistrationStatus.Confirmed;
         StatusReason = null;
+        WaitlistPosition = 0;
+        UpdatedAt = now;
+        return Result.Success();
+    }
+
+    /// <summary>The ride is full; the Rides service queued the rider at <paramref name="position"/>.</summary>
+    public Result Waitlist(int position, DateTimeOffset now)
+    {
+        if (Status == RegistrationStatus.Waitlisted) return Result.Success();
+        if (Status != RegistrationStatus.Pending) return RegistrationErrors.InvalidTransition;
+
+        Status = RegistrationStatus.Waitlisted;
+        WaitlistPosition = Math.Max(1, position);
+        StatusReason = $"Ride full: joined the waitlist at #{WaitlistPosition}";
         UpdatedAt = now;
         return Result.Success();
     }
@@ -80,6 +100,7 @@ public sealed class RideRegistration
 
         Status = RegistrationStatus.Cancelled;
         StatusReason = reason;
+        WaitlistPosition = 0;
         UpdatedAt = now;
         return Result.Success();
     }

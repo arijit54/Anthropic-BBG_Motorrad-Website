@@ -143,6 +143,9 @@ namespace BBG.Rides.Infrastructure.Persistence.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
+                    b.Property<int>("WaitlistCount")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Status", "StartsAt");
@@ -204,9 +207,36 @@ namespace BBG.Rides.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("RideId");
                         });
 
+                    b.OwnsMany("BBG.Rides.Domain.WaitlistEntry", "Waitlist", b1 =>
+                        {
+                            b1.Property<Guid>("RegistrationId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTimeOffset>("JoinedAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<Guid>("MemberId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("RideId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("RegistrationId");
+
+                            b1.HasIndex("RideId", "MemberId")
+                                .IsUnique();
+
+                            b1.ToTable("ride_waitlist", "rides");
+
+                            b1.WithOwner()
+                                .HasForeignKey("RideId");
+                        });
+
                     b.Navigation("Reservations");
 
                     b.Navigation("Stops");
+
+                    b.Navigation("Waitlist");
                 });
 #pragma warning restore 612, 618
         }

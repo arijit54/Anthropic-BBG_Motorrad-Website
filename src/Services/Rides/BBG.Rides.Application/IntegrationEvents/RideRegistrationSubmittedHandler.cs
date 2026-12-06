@@ -9,7 +9,7 @@ namespace BBG.Rides.Application.IntegrationEvents;
 
 /// <summary>
 /// Step 2 of the registration saga (choreography): try to reserve a seat and answer with
-/// Confirmed or Rejected. The seat and the reply are committed atomically via the outbox.
+/// Confirmed, Waitlisted or Rejected. The seat and the reply are committed atomically via the outbox.
 /// </summary>
 public sealed class RideRegistrationSubmittedHandler(
     IRideRepository rides,
@@ -29,7 +29,11 @@ public sealed class RideRegistrationSubmittedHandler(
         }
 
         var result = ride.ReserveSeat(e.RegistrationId, e.MemberId, clock.GetUtcNow());
-        if (result.IsSuccess)
+        if (result.IsSuccess && result.Value.OnWaitlist)
+        {
+            outbox.Enqueue(new RideRegistrationWaitlisted(e.RegistrationId, ride.Id, e.MemberId, ride.Title, ride.StartsAt, result.Value.Position));
+        }
+        else if (result.IsSuccess)
         {
             outbox.Enqueue(new RideRegistrationConfirmed(e.RegistrationId, ride.Id, e.MemberId, ride.Title, ride.StartsAt));
         }

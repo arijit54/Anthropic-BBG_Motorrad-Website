@@ -45,6 +45,16 @@ public sealed class RidesDbContext(DbContextOptions<RidesDbContext> options) : D
             });
             b.Navigation(x => x.Reservations).UsePropertyAccessMode(PropertyAccessMode.Field);
 
+            b.OwnsMany(x => x.Waitlist, w =>
+            {
+                w.ToTable("ride_waitlist");
+                w.WithOwner().HasForeignKey("RideId");
+                w.HasKey(x => x.RegistrationId);
+                w.Property(x => x.RegistrationId).ValueGeneratedNever();
+                w.HasIndex("RideId", nameof(WaitlistEntry.MemberId)).IsUnique();
+            });
+            b.Navigation(x => x.Waitlist).UsePropertyAccessMode(PropertyAccessMode.Field);
+
             // The stops are always read and written with their ride, in order: one JSON column keeps them together.
             b.OwnsMany(x => x.Stops, s =>
             {
