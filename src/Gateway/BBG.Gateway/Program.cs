@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
+using BBG.Gateway;
 using Microsoft.AspNetCore.RateLimiting;
 
 // API Gateway: the only public entry point for the website and the mobile app.
@@ -47,12 +48,29 @@ builder.Services.AddRateLimiter(o =>
 
 builder.Services.AddHealthChecks();
 
+builder.Services.Configure<WakeUpOptions>(builder.Configuration.GetSection(WakeUpOptions.SectionName));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<BackendWakeUp>();
+// A cold service can take about a minute to answer; nothing waits for these pings.
+builder.Services.AddHttpClient(BackendWakeUp.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(120));
+
 var app = builder.Build();
 
 if (trustedNetworks.Length > 0)
 {
     app.UseForwardedHeaders();
 }
+
+// Visitor traffic (not the host's own health checks) wakes sleeping backends; see BackendWakeUp.
+app.Use((context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.RequestServices.GetRequiredService<BackendWakeUp>().OnActivity();
+    }
+
+    return next(context);
+});
 
 app.UseCors();
 app.UseRateLimiter();
