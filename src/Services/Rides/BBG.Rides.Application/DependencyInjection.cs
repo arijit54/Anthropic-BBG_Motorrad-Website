@@ -1,0 +1,18 @@
+using BBG.BuildingBlocks.Common.Cqrs;
+using BBG.Rides.Application.Abstractions;
+using BBG.Rides.Application.UseCases;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace BBG.Rides.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddRidesApplication(this IServiceCollection services)
+    {
+        services.AddScoped<ICommandHandler<ScheduleRideCommand, Guid>, ScheduleRideHandler>();
+        services.AddScoped<ICommandHandler<CancelRideCommand>, CancelRideHandler>();
+        services.AddScoped<IQueryHandler<GetRideQuery, RideDetailsDto>, GetRideHandler>();
+        services.AddScoped<IQueryHandler<ListUpcomingRidesQuery, IReadOnlyList<RideSummaryDto>>, ListUpcomingRidesHandler>();
+        return services;
+    }
+}

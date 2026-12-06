@@ -1,0 +1,48 @@
+using BBG.BuildingBlocks.Common.Cqrs;
+using BBG.BuildingBlocks.Messaging.Outbox.EntityFrameworkCore;
+using BBG.Rides.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace BBG.Rides.Infrastructure.Persistence;
+
+public sealed class RidesDbContext(DbContextOptions<RidesDbContext> options) : DbContext(options), IUnitOfWork
+{
+    public DbSet<Ride> Rides => Set<Ride>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("rides");
+        modelBuilder.AddOutboxMessages();
+
+        modelBuilder.Entity<Ride>(b =>
+        {
+            b.ToTable("rides");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.Property(x => x.Title).HasMaxLength(120).IsRequired();
+            b.Property(x => x.Description).HasMaxLength(4000);
+            b.Property(x => x.MeetingPoint).HasMaxLength(200).IsRequired();
+            b.Property(x => x.Destination).HasMaxLength(200).IsRequired();
+            b.Property(x => x.CancellationReason).HasMaxLength(500);
+            b.Property(x => x.Difficulty).HasConversion<string>().HasMaxLength(20);
+            b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            b.Ignore(x => x.SeatsAvailable);
+            b.HasIndex(x => new { x.Status, x.StartsAt });
+
+            // PostgreSQL xmin system column as optimistic concurrency token.
+            b.Property<uint>("Version").IsRowVersion();
+
+            b.OwnsMany(x => x.Reservations, r =>
+            {
+                r.ToTable("seat_reservations");
+                r.WithOwner().HasForeignKey("RideId");
+                r.HasKey(x => x.RegistrationId);
+                r.Property(x => x.RegistrationId).ValueGeneratedNever();
+                r.HasIndex("RideId", nameof(SeatReservation.MemberId)).IsUnique();
+            });
+            b.Navigation(x => x.Reservations).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+    }
+
+    Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken) => SaveChangesAsync(cancellationToken);
+}
