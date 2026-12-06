@@ -13,8 +13,8 @@ flowchart LR
         APP[Mobile app<br/>.NET MAUI Blazor Hybrid]
     end
 
-    WEB -->|HTTPS / REST| GW
-    APP -->|HTTPS / REST| GW
+    WEB -->|HTTPS / REST · WebSocket| GW
+    APP -->|HTTPS / REST · WebSocket| GW
 
     GW[API Gateway<br/>YARP · CORS · rate limiting]
 
@@ -23,22 +23,28 @@ flowchart LR
     GW -->|/api/rides| RIDE[Rides]
     GW -->|/api/registrations| REG[Registrations]
     GW -->|/api/notifications| NOTI[Notifications]
+    GW -->|/api/tracking · SignalR hub| TRK[Tracking]
 
     REG -. REST /internal .-> RIDE
     REG -. REST /internal .-> MEM
     NOTI -. REST /internal .-> MEM
     REG -. REST /internal token .-> ID
     NOTI -. REST /internal token .-> ID
+    TRK -. REST /internal .-> RIDE
+    TRK -. REST /internal .-> REG
+    TRK -. REST /internal token .-> ID
 
     ID --- IDDB[(identity db)]
     MEM --- MEMDB[(members db)]
     RIDE --- RIDEDB[(rides db)]
     REG --- REGDB[(registrations db)]
     NOTI --- NOTIDB[(notifications db)]
+    TRK --- TRKDB[(tracking db)]
 
     RIDE <==>|events| MQ{{RabbitMQ<br/>topic exchange bbg.events}}
     REG <==>|events| MQ
     MQ ==>|events| NOTI
+    TRK ==>|SOS events| MQ
 ```
 
 | Service | Owns (single source of truth) | Public REST (via gateway) | Internal REST (service token) | Broker |
@@ -46,8 +52,9 @@ flowchart LR
 | **Identity** | Accounts, password hashes, roles; issues JWTs | `POST /api/identity/register`, `/login` | `POST /internal/identity/token` (client credentials) | – |
 | **Members** | Rider profiles, garage (motorcycles) | `/api/members/me`, `/me/motorcycles` | `GET /internal/members/{id}/contact`, `/internal/members/contacts` | – |
 | **Rides** | Rides, **seat capacity**, seat reservations | `GET /api/rides`, `GET /api/rides/{id}`, `POST /api/rides` (admin), `POST /api/rides/{id}/cancel` (admin) | `GET /internal/rides/{id}` | consumes `RideRegistrationSubmitted`, `RideRegistrationCancelled`; publishes `RideRegistrationConfirmed/Rejected`, `RideScheduled`, `RideCancelled` |
-| **Registrations** | A member's request to join a ride and its status | `POST /api/registrations`, `GET /me`, `GET /{id}`, `POST /{id}/cancel` | – | publishes `RideRegistrationSubmitted`, `RideRegistrationCancelled`; consumes `Confirmed`, `Rejected`, `RideCancelled` |
-| **Notifications** | In-app inbox; e-mail delivery | `GET /api/notifications/me`, `POST /{id}/read` | – | consumes `Confirmed`, `Rejected`, `RideScheduled`, `RideCancelled` |
+| **Registrations** | A member's request to join a ride and its status | `POST /api/registrations`, `GET /me`, `GET /{id}`, `POST /{id}/cancel` | `GET /internal/registrations/rides/{id}/confirmed-members` | publishes `RideRegistrationSubmitted`, `RideRegistrationCancelled`; consumes `Confirmed`, `Rejected`, `RideCancelled` |
+| **Notifications** | In-app inbox; e-mail delivery | `GET /api/notifications/me`, `POST /{id}/read` | – | consumes `Confirmed`, `Rejected`, `RideScheduled`, `RideCancelled`, `SosRaised`, `SosResolved` |
+| **Tracking** | Live sessions, each rider's latest position, SOS alerts | `GET /api/tracking/rides/{id}`, `POST …/session/start` and `…/end` (leader), `POST …/positions`, `POST …/sos`, `POST /api/tracking/sos/{id}/acknowledge` and `/resolve`; SignalR hub `/api/tracking/hub` | – | publishes `SosRaised`, `SosResolved` (outbox) |
 | **Gateway** | Nothing (no business logic) | Routes `/api/**` only | – | – |
 
 ## 2. Communication rules
@@ -63,6 +70,9 @@ enforce the structural ones, so a violation fails the build.
    (client-credentials) and the callee requires the `service` role.
 4. **The message broker is used only for ride registrations and notifications.** Those are the
    flows where the work is naturally asynchronous: the seat decision, its compensation, and fan-out to riders.
+   SOS alerts reach riders through this same notification flow (`SosRaised`, `SosResolved`).
+   The Tracking service's SignalR hub is not service-to-service communication: it pushes live
+   changes from one service to the clients watching a ride, through the gateway.
 5. **Database per service.** Each service has its own PostgreSQL server (separate containers in
    `docker-compose.yml`) and schema. No service reads another's tables.
 6. **Shared code is infrastructure only.** `src/BuildingBlocks` contains plumbing (results, HTTP defaults,
@@ -87,7 +97,45 @@ availability to the callee's. A chain of REST calls on a request path would make
   handling an event; if Members is down, the broker retries the message and then dead-letters it.
   Nothing is lost and no rider waits.
 
-## 3. The ride-registration saga (choreography)
+## 3. Live tracking and SOS
+
+```mermaid
+sequenceDiagram
+    participant L as Leader app
+    participant R as Rider app
+    participant T as Tracking
+    participant RR as Rides + Registrations
+    participant MQ as RabbitMQ
+    participant N as Notifications
+    L->>T: POST session/start
+    T->>RR: REST /internal (roster, cached 30 s)
+    R->>T: SignalR JoinRide(rideId) → snapshot
+    R->>T: POST positions (1 fix, or an offline batch)
+    T-->>R: hub: PositionsChanged (to everyone on the ride)
+    R->>T: POST sos
+    T->>T: store alert + SosRaised in the outbox (one transaction)
+    T-->>L: hub: SosChanged
+    T->>MQ: SosRaised (outbox relay)
+    MQ->>N: SosRaised → inbox + e-mail with a map link to the leader and every other rider
+```
+
+- **Who can take part.** The ride's leader (its captain) or an admin, plus riders with a **confirmed**
+  registration. Tracking reads that roster over REST and caches it for 30 s. If Rides or Registrations
+  is unavailable, it keeps using a roster it already has for up to 12 h, so SOS keeps working through
+  an outage. Only a ride Tracking has never seen gets `503`.
+- **Writes are REST, the hub only pushes.** REST survives flaky mobile connections, retries and
+  offline queues. A phone that loses signal buffers its fixes and posts them as one batch when the
+  signal returns. Only the newest usable fix is applied; older ones never move a rider backwards.
+  Fixes more than 6 h old or over 2 min in the future are ignored.
+- **SOS never depends on a live session.** Pressing it again updates the open alert instead of
+  alerting everyone twice; a unique index backs that up. Another rider acknowledges the alert. The rider
+  ("I'm safe") or the leader closes it.
+- **Privacy.** Only the latest fix per rider is stored, with no trail. Every position of a ride is deleted when the
+  leader ends the session; a multi-day expedition is ended each evening and started again the next morning.
+- **Push is best effort.** The change is committed before it is pushed. A client that reconnects
+  calls `JoinRide` (or `GET /api/tracking/rides/{id}`) to catch up.
+
+## 4. The ride-registration saga (choreography)
 
 The Rides service is the only authority on capacity, so a registration is a three-step choreographed saga.
 There is no central orchestrator: each service reacts to events.
@@ -135,7 +183,7 @@ sequenceDiagram
 | A member double-books | Domain check, plus a unique `(RideId, MemberId)` index on reservations and a filtered unique index on active registrations | `Ride.ReserveSeat`, both DbContexts |
 | Poison message | 3 in-process attempts (each in a fresh DI scope), then dead-letter queue `<queue>.dlq` | `RabbitMqConsumerService` |
 
-## 4. Inside a service (Clean Architecture)
+## 5. Inside a service (Clean Architecture)
 
 Every service has the same four projects. Dependencies point inwards only.
 
@@ -154,7 +202,7 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
 - **Api**: thin endpoint modules (`IEndpointModule`) that map HTTP to commands and `Result`s to
   RFC 7807 problem responses.
 
-## 5. SOLID, concretely
+## 6. SOLID, concretely
 
 | Principle | Where to look |
 |---|---|
@@ -164,26 +212,28 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
 | **I**nterface segregation | Write repositories (`IRideRepository`) are separate from read models (`IRideReadModel`). Registrations needs only `IRideCatalog.FindRideAsync` and `IMemberDirectory.HasProfileAsync`, not a general "client". The UI has one small API interface per service. Use cases depend on `IIntegrationEventOutbox` (enqueue only), never on the broker. |
 | **D**ependency inversion | Application defines ports; Infrastructure implements them; Api wires them up. The architecture tests fail the build if an Application project references EF Core, ASP.NET Core, RabbitMQ or its own Infrastructure. `TimeProvider` is injected everywhere, so time-dependent rules are deterministic in tests. |
 
-## 6. Microservice patterns used
+## 7. Microservice patterns used
 
 | Pattern | Implementation |
 |---|---|
-| Decompose by business capability | Identity, Members, Rides, Registrations, Notifications |
+| Decompose by business capability | Identity, Members, Rides, Registrations, Notifications, Tracking |
 | API Gateway | `src/Gateway` (YARP): routing, CORS, per-client rate limits; `/internal/**` not exposed |
-| Database per service | 5 PostgreSQL servers; separate schemas and migration histories |
-| Saga (choreography) + compensating transactions | Ride registration, see §3 |
-| Transactional outbox | `EfCoreOutbox` + `OutboxDispatcher` in Rides and Registrations |
+| Database per service | 6 PostgreSQL servers; separate schemas and migration histories |
+| Saga (choreography) + compensating transactions | Ride registration, see §4 |
+| Transactional outbox | `EfCoreOutbox` + `OutboxDispatcher` in Rides, Registrations and Tracking (SOS) |
 | Idempotent consumer | Domain-level idempotency, unique indexes |
 | Competing consumers | One durable queue per service; scale a service out and its instances share the queue |
 | Dead-letter queue | `bbg.events.dlx` → `<service>.dlq` |
 | Circuit breaker, retry, timeout | `Microsoft.Extensions.Http.Resilience` on every internal REST client |
+| Cache-aside, stale-if-error | Tracking's roster cache: fresh for 30 s, served stale for up to 12 h while Rides or Registrations is down |
+| Server push | SignalR hub in Tracking, proxied by the gateway as a WebSocket |
 | Access token / client credentials | User JWTs from Identity; machine tokens for service-to-service REST |
 | Health check API | `/health/live` (process) and `/health/ready` (includes the database) on each service |
 | Externalised configuration | `appsettings` + environment variables; secrets via `.env` / a secret store |
 | CQRS (lite) | Separate read models with no-tracking projections |
 | Backend for the frontend | Gateway routes; UI view models are independent of service internals |
 
-## 7. Adding a new service (checklist)
+## 8. Adding a new service (checklist)
 
 1. Create `src/Services/<Name>/` with the four projects (copy the shape of Members).
 2. Give it its own database container in `docker-compose.yml` and its own schema in its DbContext.
@@ -194,7 +244,7 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
 5. Add the service name to the `Services` array in `tests/BBG.ArchitectureTests`.
 6. Add a `<Name>.UnitTests` project for domain and use-case tests.
 
-## 8. Known trade-offs and next steps
+## 9. Known trade-offs and next steps
 
 - **Symmetric JWT signing key** shared by Identity and the validators keeps setup simple. For production,
   move to an asymmetric key published as JWKS so that only Identity can sign tokens.
@@ -208,4 +258,10 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
 - **Runtime support.** Everything targets .NET 10 (LTS, supported until November 2028). MAUI versions
   have a shorter support window than the .NET runtime, so plan to move the app to the next MAUI release
   before MAUI 10 support ends.
+- **Live tracking at scale.** The SignalR hub runs in one Tracking instance. To run several, add a
+  backplane (Redis or Azure SignalR Service) so a push reaches clients connected to any instance.
+- **Roster freshness.** A rider confirmed or withdrawn a moment ago is seen by Tracking within 30 s.
+  A rider who withdraws keeps receiving pushes for a ride they already joined until they reconnect.
+- **SOS reach.** SOS goes to the in-app inbox and e-mail. Push notifications and SMS to an emergency
+  contact are the next channels (each is one `INotificationChannel`). Emergency contacts would live in Members.
 - **Kubernetes manifests / Helm** once the club outgrows a single host.

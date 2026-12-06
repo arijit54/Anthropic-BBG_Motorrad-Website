@@ -27,7 +27,8 @@ The website (Blazor WebAssembly) and the app (MAUI Blazor Hybrid) render the sam
 | App icon and splash | `src/Mobile/BBG.Mobile/Resources` (logo badge on #0B0D0F) |
 
 Bottom tabs are Rides, My rides, Inbox and Profile: the sections the backend supports today.
-The design's Live Map and Community tabs, live tracking and SOS arrive with their services.
+The design's Community tab arrives with its service. The Tracking service (live positions and SOS) is built;
+its Live Map page and SOS button are the next UI step.
 Fonts load from Google Fonts with system fallbacks; self-host them for fully offline app use.
 
 ## Principles
@@ -58,5 +59,5 @@ the other rides (Ajodhya Hills, Mandarmani, Dooars) are sample content.
 ## Implementation notes
 
 The design is stack-agnostic and is implemented in this repo's C# stack (Blazor WebAssembly
-website, .NET MAUI Blazor Hybrid app), not React / React Native. Live tracking and SOS need a
-new backend service (a SignalR hub fits the .NET stack) that does not exist yet.
+website, .NET MAUI Blazor Hybrid app), not React / React Native. Live tracking and SOS are served
+by the Tracking service (REST writes, SignalR hub pushes); see docs/ARCHITECTURE.md §3.
