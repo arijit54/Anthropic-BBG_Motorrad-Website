@@ -1,0 +1,103 @@
+# BBG Motorrad
+
+Website and (soon) mobile app for the **BBG Motorrad** motorcycle riding community: plan rides,
+register for them, manage your rider profile and garage, and get notified.
+
+Built in **C# / .NET 8** as **microservices**. Each service has its own database. Services talk to
+each other over **REST**, and use a **message broker (RabbitMQ) only for ride registrations and notifications**.
+Inside each service, the code follows **SOLID** and Clean Architecture.
+
+➡️ **Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for the design, patterns and rules.
+
+## Repository layout
+
+```
+src/
+  BuildingBlocks/        cross-cutting plumbing only (no business logic)
+    BBG.BuildingBlocks.Common                     Result/Error, CQRS handler abstractions
+    BBG.BuildingBlocks.Web                        JWT auth, problem details, health, endpoint modules
+    BBG.BuildingBlocks.Http                       resilient, authenticated service-to-service REST clients
+    BBG.BuildingBlocks.Messaging.Abstractions     integration events, outbox port, handler interface
+    BBG.BuildingBlocks.Messaging.RabbitMQ         broker adapter (publisher, consumer, DLQ)
+    BBG.BuildingBlocks.Messaging.Outbox.EntityFrameworkCore   transactional outbox
+  Contracts/BBG.Contracts   integration-event schemas (the published language between services)
+  Services/
+    Identity/       accounts, login, JWT and machine tokens
+    Members/        rider profiles and garage
+    Rides/          rides and seat capacity
+    Registrations/  ride registrations (saga participant)
+    Notifications/  in-app inbox and e-mail
+      each = <Svc>.Domain / .Application / .Infrastructure / .Api
+  Gateway/BBG.Gateway        YARP API gateway (the only public entry point)
+  Web/
+    BBG.Web.UI      Razor class library: pages + API clients (shared with the future mobile app)
+    BBG.Web         Blazor WebAssembly host (the website)
+tests/
+  BBG.<Service>.UnitTests    domain and use-case tests
+  BBG.ArchitectureTests      enforces service boundaries and layering
+deploy/                      Dockerfiles and nginx config
+docker-compose.yml           everything, with one PostgreSQL per service
+```
+
+## Run it
+
+### Everything in Docker
+
+```bash
+cp .env.example .env     # then change every value
+docker compose up --build
+```
+
+- Website: http://localhost:5200
+- API gateway: http://localhost:5100
+- RabbitMQ management: http://localhost:15672 (user `bbg`, password from `.env`)
+
+The account whose e-mail matches `ADMIN_EMAIL` becomes a ride captain (admin) when it signs up,
+and can plan and cancel rides.
+
+### From your IDE (debugging)
+
+Start only the infrastructure in Docker, then run the services with their `Development` launch profiles
+(ports 5101–5105, gateway 5100, website 5200):
+
+```bash
+docker compose up -d identity-db members-db rides-db registrations-db notifications-db rabbitmq
+dotnet run --project src/Services/Identity/BBG.Identity.Api
+dotnet run --project src/Services/Members/BBG.Members.Api
+dotnet run --project src/Services/Rides/BBG.Rides.Api
+dotnet run --project src/Services/Registrations/BBG.Registrations.Api
+dotnet run --project src/Services/Notifications/BBG.Notifications.Api
+dotnet run --project src/Gateway/BBG.Gateway
+dotnet run --project src/Web/BBG.Web
+```
+
+Development settings (`appsettings.Development.json`) contain **development-only** secrets and run
+database migrations on startup. To make yourself a captain locally, set `Bootstrap__AdminEmails__0=<your e-mail>`
+for the Identity service before signing up.
+
+Each service has Swagger UI at `/swagger` in Development.
+
+### Tests
+
+```bash
+dotnet test BBGMotorrad.sln
+```
+
+### Database migrations
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <Name> \
+  -p src/Services/Rides/BBG.Rides.Infrastructure \
+  -s src/Services/Rides/BBG.Rides.Api \
+  -o Persistence/Migrations
+```
+
+## Roadmap
+
+- 📱 Mobile app: .NET MAUI Blazor Hybrid, reusing `BBG.Web.UI`
+- 🖼️ Ride gallery and ride reports (a new service, with its own storage)
+- 🔔 Push and WhatsApp notification channels (new `INotificationChannel` implementations)
+- 🔭 OpenTelemetry tracing and central logging
+- 🔐 Asymmetric JWT signing (JWKS); secrets in a vault
+- ☸️ Kubernetes / Helm deployment
