@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Published language between services: integration event schemas only. No behaviour, no domain types. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\BBG.BuildingBlocks.Messaging.Abstractions\BBG.BuildingBlocks.Messaging.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

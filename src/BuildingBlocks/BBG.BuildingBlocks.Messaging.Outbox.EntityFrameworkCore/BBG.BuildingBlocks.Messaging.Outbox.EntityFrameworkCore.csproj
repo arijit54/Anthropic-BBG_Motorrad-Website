@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BBG.BuildingBlocks.Messaging.Abstractions\BBG.BuildingBlocks.Messaging.Abstractions.csproj" />
+  </ItemGroup>
+</Project>
