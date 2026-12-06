@@ -1,0 +1,35 @@
+using BBG.BuildingBlocks.Messaging.RabbitMQ;
+using BBG.BuildingBlocks.Web;
+using BBG.Contracts.Registrations;
+using BBG.Contracts.Rides;
+using BBG.Notifications.Application;
+using BBG.Notifications.Application.IntegrationEvents;
+using BBG.Notifications.Infrastructure;
+using BBG.Notifications.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddServiceDefaults(typeof(Program).Assembly);
+builder.Services.AddNotificationsApplication();
+builder.Services.AddNotificationsInfrastructure(builder.Configuration);
+builder.Services.AddHealthChecks().AddDbContextCheck<NotificationsDbContext>();
+
+builder.Services.AddRabbitMqMessaging(builder.Configuration)
+    .Subscribe<RideRegistrationConfirmed, RegistrationConfirmedNotifier>()
+    .Subscribe<RideRegistrationRejected, RegistrationRejectedNotifier>()
+    .Subscribe<RideScheduled, RideScheduledNotifier>()
+    .Subscribe<RideCancelled, RideCancelledNotifier>();
+
+var app = builder.Build();
+
+if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<NotificationsDbContext>().Database.MigrateAsync();
+}
+
+app.MapServiceDefaults();
+app.Run();
+
+public partial class Program;
