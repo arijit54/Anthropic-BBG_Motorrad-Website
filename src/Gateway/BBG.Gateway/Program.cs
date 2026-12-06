@@ -1,4 +1,5 @@
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 
 // API Gateway: the only public entry point for the website and the mobile app.
@@ -11,6 +12,22 @@ builder.Services.AddReverseProxy().LoadFromConfig(builder.Configuration.GetSecti
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 // Credentials are allowed for the explicit origins only: the SignalR client sends them on its negotiate request.
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+
+// Behind an HTTPS proxy (deploy/server) every request would come from the proxy's address, so all
+// visitors would share one rate-limit budget. The proxy's network is listed in ForwardedHeaders:TrustedNetworks
+// and only it may say who the real client is; with no list, X-Forwarded-For is ignored entirely.
+var trustedNetworks = builder.Configuration.GetSection("ForwardedHeaders:TrustedNetworks").Get<string[]>() ?? [];
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = 1;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+    foreach (var network in trustedNetworks)
+    {
+        o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+    }
+});
 
 builder.Services.AddRateLimiter(o =>
 {
@@ -31,6 +48,11 @@ builder.Services.AddRateLimiter(o =>
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
+
+if (trustedNetworks.Length > 0)
+{
+    app.UseForwardedHeaders();
+}
 
 app.UseCors();
 app.UseRateLimiter();
