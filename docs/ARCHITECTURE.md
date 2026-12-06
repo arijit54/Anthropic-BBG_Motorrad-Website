@@ -10,7 +10,7 @@ a feature: most "where does this go?" questions are answered here.
 flowchart LR
     subgraph Clients
         WEB[Website<br/>Blazor WebAssembly]
-        APP[Mobile app<br/>MAUI Blazor Hybrid · planned]
+        APP[Mobile app<br/>.NET MAUI Blazor Hybrid]
     end
 
     WEB -->|HTTPS / REST| GW
@@ -202,6 +202,10 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
   To avoid the duplicates, claim rows with `SELECT … FOR UPDATE SKIP LOCKED`.
 - **E-mail is best effort.** The in-app inbox is the durable record. If e-mail becomes critical, give it its own outbox.
 - **Observability.** Add OpenTelemetry tracing across the gateway, REST and RabbitMQ hops, plus centralised logs.
-- **Mobile app.** All pages and API clients live in the `BBG.Web.UI` Razor class library, so a .NET MAUI
-  Blazor Hybrid app can host them with a `SecureStorage`-backed `ITokenStore`.
+- **Mobile app.** `src/Mobile/BBG.Mobile` hosts the `BBG.Web.UI` pages in a BlazorWebView. It swaps in a
+  `SecureStorage`-backed `ITokenStore` and sets the gateway URL at build time. Native features (push
+  notifications, offline ride details, maps) can be added behind interfaces in the app project.
+- **Runtime support.** Everything targets .NET 10 (LTS, supported until November 2028). MAUI versions
+  have a shorter support window than the .NET runtime, so plan to move the app to the next MAUI release
+  before MAUI 10 support ends.
 - **Kubernetes manifests / Helm** once the club outgrows a single host.

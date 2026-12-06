@@ -1,6 +1,6 @@
 # BBG Motorrad
 
-Website and (soon) mobile app for the **BBG Motorrad** motorcycle riding community: plan rides,
+Website and Android/iOS app for the **BBG Motorrad** motorcycle riding community: plan rides,
 register for them, manage your rider profile and garage, and get notified.
 
 Built in **C# / .NET 10 (LTS)** as **microservices**. Each service has its own database. Services talk to
@@ -30,8 +30,10 @@ src/
       each = <Svc>.Domain / .Application / .Infrastructure / .Api
   Gateway/BBG.Gateway        YARP API gateway (the only public entry point)
   Web/
-    BBG.Web.UI      Razor class library: pages + API clients (shared with the future mobile app)
+    BBG.Web.UI      Razor class library: pages, styles + API clients (shared by website and app)
     BBG.Web         Blazor WebAssembly host (the website)
+  Mobile/
+    BBG.Mobile      .NET MAUI Blazor Hybrid app (Android; iOS when built on a Mac)
 tests/
   BBG.<Service>.UnitTests    domain and use-case tests
   BBG.ArchitectureTests      enforces service boundaries and layering
@@ -77,6 +79,20 @@ for the Identity service before signing up.
 
 Each service has Swagger UI at `/swagger` in Development.
 
+### Mobile app
+
+The app shows the same pages as the website inside a native shell, and stores the
+sign-in token in the device keystore. It has its own solution, because it needs the MAUI workload:
+
+```bash
+dotnet workload install maui-android     # once; also install the Android SDK (e.g. via Android Studio)
+dotnet build src/Mobile/BBG.Mobile -f net10.0-android -t:Run   # runs on a connected device/emulator
+```
+
+Debug builds call the gateway at `http://10.0.2.2:5100/`, which is your machine as seen from the Android
+emulator. For a real phone or a release build, pass the gateway's public HTTPS address:
+`-p:GatewayUrl=https://api.your-domain/`. CI builds the Android app on every push.
+
 ### Tests
 
 ```bash
@@ -95,7 +111,7 @@ dotnet ef migrations add <Name> \
 
 ## Roadmap
 
-- 📱 Mobile app: .NET MAUI Blazor Hybrid, reusing `BBG.Web.UI`
+- 📱 Publish the app: signing keys, store listings, a public HTTPS gateway; push notifications
 - 🖼️ Ride gallery and ride reports (a new service, with its own storage)
 - 🔔 Push and WhatsApp notification channels (new `INotificationChannel` implementations)
 - 🔭 OpenTelemetry tracing and central logging
