@@ -5,6 +5,9 @@
     Android builds on Linux, macOS and Windows; iOS needs a Mac.
   -->
   <PropertyGroup>
+    <!-- Clear the single TargetFramework set for every project in Directory.Build.props;
+         otherwise NuGet restores this app as plain net10.0 and ignores the platforms. -->
+    <TargetFramework></TargetFramework>
     <TargetFrameworks>net10.0-android</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">$(TargetFrameworks);net10.0-ios</TargetFrameworks>
     <OutputType>Exe</OutputType>
