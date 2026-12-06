@@ -103,7 +103,10 @@ internal sealed class RidesApi(HttpClient http) : IRidesApi
     {
         f.Title, f.Description,
         StartsAt = new DateTimeOffset(DateTime.SpecifyKind(f.StartsAtLocal, DateTimeKind.Local)).ToUniversalTime(),
-        f.Capacity, f.Difficulty,
+        f.Capacity, f.Difficulty, f.Category, f.Featured,
+        EndsAt = f.Category == "DayRide" || f.EndsAtLocal is null
+            ? (DateTimeOffset?)null
+            : new DateTimeOffset(DateTime.SpecifyKind(f.EndsAtLocal.Value, DateTimeKind.Local)).ToUniversalTime(),
         Stops = f.Stops.Select(s => s.ToStop()).ToList()
     };
 

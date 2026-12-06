@@ -13,6 +13,9 @@ public static class RideErrors
     public static readonly Error InvalidDescription = Error.Validation("rides.invalid_description", "Description must be at most 4000 characters.");
     public static readonly Error StartInPast = Error.Validation("rides.start_in_past", "A ride must start in the future.");
     public static readonly Error InvalidCapacity = Error.Validation("rides.invalid_capacity", $"Capacity must be between 1 and {Ride.MaxCapacity}.");
+    public static readonly Error InvalidCategory = Error.Validation("rides.invalid_category", "Choose a day ride, a weekend ride or an expedition.");
+    public static readonly Error EndRequired = Error.Validation("rides.end_required", "Weekend rides and expeditions need the date riders are back.");
+    public static readonly Error InvalidEnd = Error.Validation("rides.invalid_end", $"A ride must end after it starts, and within {Ride.MaxDays} days.");
     public static readonly Error InvalidDistance = Error.Validation("rides.invalid_distance", "The route must be between 1 and 5000 km long.");
     public static readonly Error Full = Error.Conflict("rides.full", "The ride is full.");
     public static readonly Error Cancelled = Error.Conflict("rides.cancelled", "The ride has been cancelled.");

@@ -175,8 +175,7 @@ else
     private bool _busy;
     private bool _canGoLive;
 
-    private RideSummary Summary => new(_ride!.Id, _ride.Title, _ride.MeetingPoint, _ride.Destination, _ride.StartsAt,
-        _ride.DistanceKm, _ride.Difficulty, _ride.Status, _ride.Capacity, _ride.SeatsAvailable);
+    private RideSummary Summary => _ride!.ToSummary();
 
     private int FilledPercent => _ride is { Capacity: > 0 } r ? (r.Capacity - r.SeatsAvailable) * 100 / r.Capacity : 0;
 

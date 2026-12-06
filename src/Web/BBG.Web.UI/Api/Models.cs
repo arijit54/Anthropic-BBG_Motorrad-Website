@@ -7,13 +7,22 @@ public sealed record AuthResponse(Guid UserId, string DisplayName, string Role, 
 
 public sealed record RideSummary(
     Guid Id, string Title, string MeetingPoint, string Destination, DateTimeOffset StartsAt,
-    int DistanceKm, string Difficulty, string Status, int Capacity, int SeatsAvailable);
+    int DistanceKm, string Difficulty, string Status, int Capacity, int SeatsAvailable,
+    string Category = "DayRide", DateTimeOffset? EndsAt = null, bool Featured = false, IReadOnlyList<string>? Via = null)
+{
+    /// <summary>"KOLKATA → NAMCHI → PELLING → GANGTOK": start, the places in between, finish.</summary>
+    public IReadOnlyList<string> Route => [MeetingPoint, .. Via ?? [], Destination];
+}
 
 public sealed record RideDetails(
     Guid Id, string Title, string? Description, string MeetingPoint, string Destination, DateTimeOffset StartsAt,
     int DistanceKm, string Difficulty, string Status, string? CancellationReason, int Capacity, int SeatsAvailable, Guid CaptainId,
-    IReadOnlyList<RouteStop>? Stops = null, int? DurationMinutes = null, string? RouteGeometry = null, string? RouteSource = null)
+    IReadOnlyList<RouteStop>? Stops = null, int? DurationMinutes = null, string? RouteGeometry = null, string? RouteSource = null,
+    string Category = "DayRide", DateTimeOffset? EndsAt = null, bool Featured = false)
 {
+    public RideSummary ToSummary() => new(Id, Title, MeetingPoint, Destination, StartsAt, DistanceKm, Difficulty, Status, Capacity, SeatsAvailable,
+        Category, EndsAt, Featured, Stops is { Count: > 2 } ? Stops.Skip(1).SkipLast(1).Select(s => s.Name).ToList() : []);
+
     public bool HasRoute => Stops is { Count: >= 2 };
 }
 
@@ -51,6 +60,9 @@ public sealed class RideForm
     public DateTime StartsAtLocal { get; set; } = DateTime.Today.AddDays(7).AddHours(6);
     public int Capacity { get; set; } = 20;
     public string Difficulty { get; set; } = "Easy";
+    public string Category { get; set; } = "DayRide";
+    public DateTime? EndsAtLocal { get; set; }
+    public bool Featured { get; set; }
     public List<PlannedStop> Stops { get; set; } = [];
 
     public static RideForm From(RideDetails ride) => new()
@@ -60,6 +72,9 @@ public sealed class RideForm
         StartsAtLocal = ride.StartsAt.LocalDateTime,
         Capacity = ride.Capacity,
         Difficulty = ride.Difficulty,
+        Category = ride.Category,
+        EndsAtLocal = ride.EndsAt?.LocalDateTime,
+        Featured = ride.Featured,
         Stops = (ride.Stops ?? []).Select(s => new PlannedStop { Name = s.Name, Latitude = s.Latitude, Longitude = s.Longitude }).ToList()
     };
 }

@@ -73,6 +73,11 @@ namespace BBG.Rides.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("CaptainId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -95,6 +100,12 @@ namespace BBG.Rides.Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("DurationMinutes")
                         .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("EndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsFeatured")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("MeetingPoint")
                         .IsRequired()

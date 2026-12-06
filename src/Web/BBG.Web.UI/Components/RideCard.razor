@@ -4,9 +4,9 @@
         <Photo Slot="expeditions" Class="photo-fill" Seed="@Seed" Road="@Featured" Lines="@Featured"
                Sizes="@(Featured ? "(min-width: 900px) 58vw, 100vw" : "(min-width: 900px) 33vw, 100vw")" />
         <span class="pills">
-            @if (Featured)
+            @if (Featured || Ride.Featured)
             {
-                <span class="badge featured-badge">Next ride</span>
+                <span class="badge featured-badge">@(Ride.Featured ? "Featured" : "Next ride")</span>
             }
             <RideAvailability Ride="Ride" />
             <span class="badge @Ride.Difficulty.ToLowerInvariant()">@Ride.Difficulty</span>
@@ -14,9 +14,16 @@
         <span class="ride-km">@Ride.DistanceKm<small>KM</small></span>
     </div>
     <div class="ride-body">
-        <p class="ride-when">@Ride.StartsAt.LocalDateTime.ToString("ddd d MMM yyyy · HH:mm")</p>
+        <p class="ride-kicker"><span>@RideFormat.Category(Ride.Category)</span><span>@RideFormat.Duration(Ride)</span></p>
         <h3>@Ride.Title</h3>
-        <p class="ride-route">@Ride.MeetingPoint <span class="arrow">→</span> @Ride.Destination</p>
+        <p class="ride-when">@RideFormat.Dates(Ride)</p>
+        <p class="ride-route">
+            @for (var i = 0; i < Ride.Route.Count; i++)
+            {
+                @if (i > 0) { <span class="arrow">→</span> }
+                @RideFormat.ShortPlace(Ride.Route[i])
+            }
+        </p>
         @if (Featured)
         {
             <dl class="facts">

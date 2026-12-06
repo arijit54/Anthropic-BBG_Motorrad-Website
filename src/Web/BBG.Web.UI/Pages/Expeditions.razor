@@ -1,0 +1,101 @@
+@page "/rides"
+@inject IRidesApi Rides
+
+<PageTitle>Expeditions & rides · BBG MOTORRAD</PageTitle>
+
+<section class="hero compact" aria-labelledby="rides-title">
+    <Photo Slot="expeditions" Class="hero-media photo-fill" Seed="7" Lines="true" Priority="true" />
+    <div class="hero-content">
+        <p class="eyebrow">The calendar</p>
+        <h1 id="rides-title"><span class="hero-line"><span>Expeditions</span></span><span class="hero-line"><span style="--d:.1s"><em>&amp; rides.</em></span></span></h1>
+        <p class="lede fade-in">From sunrise runs out of Kolkata to five-day Himalayan expeditions. Pick your road.</p>
+    </div>
+</section>
+
+<div class="container">
+    <div class="filters" role="group" aria-label="Show">
+        @foreach (var (key, label) in Filters)
+        {
+            <button type="button" class="filter @(_filter == key ? "on" : "")" aria-pressed="@(_filter == key ? "true" : "false")" @onclick="() => _filter = key">
+                @label<span class="n">@Count(key)</span>
+            </button>
+        }
+    </div>
+
+    <ErrorAlert Message="@_error" />
+
+    @if (_rides is null && _error is null)
+    {
+        <div class="grid" style="margin-top:32px">
+            @for (var i = 0; i < 3; i++) { <div class="skeleton" style="height:420px"></div> }
+        </div>
+    }
+    else if (_rides is not null)
+    {
+        var shown = Shown.ToList();
+        @if (shown.Count == 0)
+        {
+            <div class="card empty" style="margin-top:32px">
+                <h3>Nothing here yet</h3>
+                <p>@(_rides.Count == 0 ? "The ride captains are planning the next route. Check back soon." : "No rides match this filter. Try another.")</p>
+                @if (_filter != "all") { <button class="btn" @onclick='() => _filter = "all"'>Show all rides</button> }
+            </div>
+        }
+        else
+        {
+            <div class="ride-list" style="margin-top:32px">
+                <RideCard Ride="shown[0]" Featured="true" />
+                @if (shown.Count > 1)
+                {
+                    <div class="grid">
+                        @foreach (var ride in shown.Skip(1))
+                        {
+                            <div data-reveal><RideCard Ride="ride" /></div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "show")] public string? Show { get; set; }
+
+    private static readonly (string Key, string Label)[] Filters =
+    [
+        ("all", "All upcoming"),
+        ("featured", "Featured"),
+        ("DayRide", "One-day"),
+        ("Weekend", "Weekend"),
+        ("Expedition", "Expeditions"),
+        ("open", "Seats open"),
+    ];
+
+    private List<RideSummary>? _rides;
+    private string? _error;
+    private string _filter = "all";
+
+    protected override void OnParametersSet()
+    {
+        if (Show is not null && Filters.Any(f => f.Key == Show)) _filter = Show;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Rides.ListUpcomingAsync();
+        (_rides, _error) = (result.Value, result.Error);
+    }
+
+    private IEnumerable<RideSummary> Matching(string key) => (_rides ?? []).Where(r => key switch
+    {
+        "all" => true,
+        "featured" => r.Featured,
+        "open" => r.SeatsAvailable > 0,
+        _ => r.Category == key
+    });
+
+    private IEnumerable<RideSummary> Shown => Matching(_filter);
+
+    private int Count(string key) => Matching(key).Count();
+}

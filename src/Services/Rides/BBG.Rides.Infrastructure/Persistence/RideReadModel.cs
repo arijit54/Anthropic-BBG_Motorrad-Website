@@ -14,16 +14,23 @@ internal sealed class RideReadModel(RidesDbContext db) : IRideReadModel
             r.Difficulty.ToString(), r.Status.ToString(), r.CancellationReason,
             r.Capacity, r.SeatsAvailable, r.CaptainId,
             r.Stops.Select(s => new RouteStopDto(s.Name, s.Latitude, s.Longitude)).ToList(),
-            r.DurationMinutes, r.RouteGeometry, r.RouteSource.ToString());
+            r.DurationMinutes, r.RouteGeometry, r.RouteSource.ToString(),
+            r.Category.ToString(), r.EndsAt, r.IsFeatured);
     }
 
-    public async Task<IReadOnlyList<RideSummaryDto>> ListUpcomingAsync(DateTimeOffset from, int take, CancellationToken cancellationToken) =>
-        await db.Rides.AsNoTracking()
+    public async Task<IReadOnlyList<RideSummaryDto>> ListUpcomingAsync(DateTimeOffset from, int take, CancellationToken cancellationToken)
+    {
+        var rides = await db.Rides.AsNoTracking()
             .Where(r => r.StartsAt >= from && r.Status == RideStatus.Scheduled)
             .OrderBy(r => r.StartsAt)
             .Take(take)
-            .Select(r => new RideSummaryDto(
-                r.Id, r.Title, r.MeetingPoint, r.Destination, r.StartsAt, r.DistanceKm,
-                r.Difficulty.ToString(), r.Status.ToString(), r.Capacity, r.Capacity - r.ReservedSeats))
             .ToListAsync(cancellationToken);
+        return rides.Select(r => new RideSummaryDto(
+                r.Id, r.Title, r.MeetingPoint, r.Destination, r.StartsAt, r.DistanceKm,
+                r.Difficulty.ToString(), r.Status.ToString(), r.Capacity, r.SeatsAvailable,
+                r.Category.ToString(), r.EndsAt, r.IsFeatured,
+                // The places in between, for "KOLKATA → NAMCHI → PELLING → GANGTOK".
+                r.Stops.Skip(1).SkipLast(1).Select(s => s.Name).ToList()))
+            .ToList();
+    }
 }

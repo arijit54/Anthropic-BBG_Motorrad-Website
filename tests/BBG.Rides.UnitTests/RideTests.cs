@@ -220,6 +220,41 @@ public class RideTests
     }
 
     [Fact]
+    public void An_expedition_needs_the_date_riders_are_back()
+    {
+        var start = Clock.Now.AddDays(20);
+        var noEnd = new RideDetails("West Sikkim grand expedition", null, start, 12, RideDifficulty.Challenging, RideCategory.Expedition);
+        Assert.Equal(RideErrors.EndRequired, Ride.Schedule(noEnd, Route(), Guid.NewGuid(), Clock.Now).Error);
+
+        var ride = Ride.Schedule(noEnd with { EndsAt = start.AddDays(4), Featured = true }, Route(), Guid.NewGuid(), Clock.Now).Value;
+        Assert.Equal(RideCategory.Expedition, ride.Category);
+        Assert.Equal(start.AddDays(4), ride.EndsAt);
+        Assert.True(ride.IsFeatured);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(Ride.MaxDays + 1)]
+    public void A_ride_ends_after_it_starts_and_within_the_limit(int days)
+    {
+        var start = Clock.Now.AddDays(5);
+        var details = new RideDetails("Weekend in the Dooars", null, start, 10, RideDifficulty.Moderate, RideCategory.Weekend, start.AddDays(days));
+        Assert.Equal(RideErrors.InvalidEnd, Ride.Schedule(details, Route(), Guid.NewGuid(), Clock.Now).Error);
+    }
+
+    [Fact]
+    public void Moving_the_end_date_counts_as_a_new_schedule()
+    {
+        var start = Clock.Now.AddDays(5);
+        var weekend = new RideDetails("Weekend in the Dooars", null, start, 10, RideDifficulty.Moderate, RideCategory.Weekend, start.AddDays(2));
+        var ride = Ride.Schedule(weekend, Route(), Guid.NewGuid(), Clock.Now).Value;
+
+        var changes = ride.Update(weekend with { EndsAt = start.AddDays(3) }, Route(), Clock.Now).Value;
+
+        Assert.Equal(RideChanges.StartTime, changes);
+    }
+
+    [Fact]
     public void Cancel_requires_a_reason()
     {
         Assert.Equal(RideErrors.CancellationReasonRequired, NewRide().Cancel(" ").Error);

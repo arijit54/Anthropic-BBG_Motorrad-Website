@@ -17,7 +17,7 @@ internal sealed class RideEndpoints : IEndpointModule
     /// </summary>
     public sealed record RideRequest(
         string Title, string? Description, DateTimeOffset StartsAt, int Capacity, RideDifficulty Difficulty,
-        IReadOnlyList<RouteStopDto> Stops);
+        IReadOnlyList<RouteStopDto> Stops, RideCategory Category = RideCategory.DayRide, DateTimeOffset? EndsAt = null, bool Featured = false);
 
     public sealed record RoutePreviewRequest(IReadOnlyList<RouteStopDto> Stops);
 
@@ -69,5 +69,5 @@ internal sealed class RideEndpoints : IEndpointModule
     }
 
     private static RideDetails Details(RideRequest body) =>
-        new(body.Title, body.Description, body.StartsAt, body.Capacity, body.Difficulty);
+        new(body.Title, body.Description, body.StartsAt, body.Capacity, body.Difficulty, body.Category, body.EndsAt, body.Featured);
 }

@@ -2,9 +2,22 @@
 <EditForm Model="Form" OnSubmit="Submit" FormName="ride" class="ride-editor">
     <section class="card raised editor-section" aria-labelledby="details-title">
         <div class="editor-step"><span>1</span><h2 id="details-title">The ride</h2></div>
-        <label>Title <InputText @bind-Value="Form.Title" placeholder="e.g. Sunrise run to Digha" /></label>
+        <label>Title <InputText @bind-Value="Form.Title" placeholder="e.g. The West Sikkim grand expedition" /></label>
+        <fieldset class="segmented" aria-label="Kind of ride">
+            @foreach (var (key, label) in RideFormat.Categories)
+            {
+                <label class="@(Form.Category == key ? "on" : "")">
+                    <input type="radio" name="ride-category" value="@key" checked="@(Form.Category == key)" @onchange="() => SetCategory(key)" />
+                    @label
+                </label>
+            }
+        </fieldset>
         <div class="form-grid three">
             <label>Starts at <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="Form.StartsAtLocal" /></label>
+            @if (Form.Category != "DayRide")
+            {
+                <label>Back on <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="Form.EndsAtLocal" /></label>
+            }
             <label>Seats <InputNumber @bind-Value="Form.Capacity" min="1" max="500" /></label>
             <label>Difficulty
                 <InputSelect @bind-Value="Form.Difficulty">
@@ -14,6 +27,7 @@
                 </InputSelect>
             </label>
         </div>
+        <label class="check"><InputCheckbox @bind-Value="Form.Featured" /> Feature this ride on the home page</label>
         <label style="margin-bottom:0">Notes for riders <InputTextArea rows="3" @bind-Value="Form.Description" placeholder="Fuel stops, breakfast, what to bring…" /></label>
     </section>
 
@@ -52,6 +66,14 @@
     private RoutePlan? _plan;
 
     private void Planned(RoutePlan? plan) => _plan = plan;
+
+    private void SetCategory(string key)
+    {
+        Form.Category = key;
+        // A sensible return date to start from: the next evening for a weekend, five days for an expedition.
+        if (key != "DayRide" && Form.EndsAtLocal is null)
+            Form.EndsAtLocal = Form.StartsAtLocal.Date.AddDays(key == "Weekend" ? 1 : 4).AddHours(18);
+    }
 
     private Task Submit() => OnSubmit.InvokeAsync(Form);
 }

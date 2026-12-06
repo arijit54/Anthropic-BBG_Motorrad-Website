@@ -69,6 +69,7 @@ internal sealed class UpdateRideHandler(
         if (changes.HasFlag(RideChanges.Capacity)) names.Add(RideUpdatedChanges.Capacity);
         if (changes.HasFlag(RideChanges.Difficulty)) names.Add(RideUpdatedChanges.Difficulty);
         if (changes.HasFlag(RideChanges.Route)) names.Add(RideUpdatedChanges.Route);
+        if (changes.HasFlag(RideChanges.Category)) names.Add(RideUpdatedChanges.Category);
         return names;
     }
 }

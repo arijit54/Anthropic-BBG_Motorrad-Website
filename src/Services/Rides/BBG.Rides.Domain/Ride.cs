@@ -19,7 +19,8 @@ public enum RideChanges
     StartTime = 4,
     Capacity = 8,
     Difficulty = 16,
-    Route = 32
+    Route = 32,
+    Category = 64
 }
 
 public enum RideStatus
@@ -28,13 +29,32 @@ public enum RideStatus
     Cancelled
 }
 
-/// <summary>What a captain decides about a ride apart from its route.</summary>
+/// <summary>The kind of ride, which riders filter by.</summary>
+public enum RideCategory
+{
+    /// <summary>Out and back the same day.</summary>
+    DayRide,
+
+    /// <summary>Two or three days, usually over a weekend.</summary>
+    Weekend,
+
+    /// <summary>A multi-day expedition.</summary>
+    Expedition
+}
+
+/// <summary>
+/// What a captain decides about a ride apart from its route. <see cref="EndsAt"/> is when riders are back
+/// (required for weekend rides and expeditions); <see cref="Featured"/> puts the ride in the spotlight.
+/// </summary>
 public sealed record RideDetails(
     string Title,
     string? Description,
     DateTimeOffset StartsAt,
     int Capacity,
-    RideDifficulty Difficulty);
+    RideDifficulty Difficulty,
+    RideCategory Category = RideCategory.DayRide,
+    DateTimeOffset? EndsAt = null,
+    bool Featured = false);
 
 /// <summary>
 /// Aggregate root for a club ride. It is the single authority on seat capacity, so every
@@ -43,6 +63,7 @@ public sealed record RideDetails(
 public sealed class Ride
 {
     public const int MaxCapacity = 500;
+    public const int MaxDays = 60;
 
     private readonly List<SeatReservation> _reservations = [];
     private readonly List<RouteStop> _stops = [];
@@ -63,6 +84,12 @@ public sealed class Ride
     public string? RouteGeometry { get; private set; }
     public int Capacity { get; private set; }
     public RideDifficulty Difficulty { get; private set; }
+    public RideCategory Category { get; private set; }
+
+    /// <summary>When riders are back; null for a day ride planned without one.</summary>
+    public DateTimeOffset? EndsAt { get; private set; }
+
+    public bool IsFeatured { get; private set; }
     public RideStatus Status { get; private set; }
     public string? CancellationReason { get; private set; }
     public Guid CaptainId { get; private set; }
@@ -108,13 +135,14 @@ public sealed class Ride
         if (validation.IsFailure) return validation.Error;
         if (details.Capacity < ReservedSeats) return RideErrors.CapacityBelowReserved(ReservedSeats);
 
-        var before = (Title, Description, StartsAt, Capacity, Difficulty, Route: RouteKey());
+        var before = (Title, Description, StartsAt, EndsAt, Capacity, Difficulty, Category, IsFeatured, Route: RouteKey());
         Apply(details, route);
 
         var changes = RideChanges.None;
         if (Title != before.Title) changes |= RideChanges.Title;
         if (Description != before.Description) changes |= RideChanges.Description;
-        if (StartsAt != before.StartsAt) changes |= RideChanges.StartTime;
+        if (StartsAt != before.StartsAt || EndsAt != before.EndsAt) changes |= RideChanges.StartTime;
+        if (Category != before.Category || IsFeatured != before.IsFeatured) changes |= RideChanges.Category;
         if (Capacity != before.Capacity) changes |= RideChanges.Capacity;
         if (Difficulty != before.Difficulty) changes |= RideChanges.Difficulty;
         if (RouteKey() != before.Route) changes |= RideChanges.Route;
@@ -131,6 +159,9 @@ public sealed class Ride
         if (details.Description?.Trim() is { Length: > 4000 }) return RideErrors.InvalidDescription;
         if (details.StartsAt <= now) return RideErrors.StartInPast;
         if (details.Capacity is < 1 or > MaxCapacity) return RideErrors.InvalidCapacity;
+        if (!Enum.IsDefined(details.Category)) return RideErrors.InvalidCategory;
+        if (details.EndsAt is { } end && (end < details.StartsAt || end - details.StartsAt > TimeSpan.FromDays(MaxDays))) return RideErrors.InvalidEnd;
+        if (details.Category != RideCategory.DayRide && details.EndsAt is null) return RideErrors.EndRequired;
 
         if (route.Stops is null || route.Stops.Count is < RideRoute.MinStops or > RideRoute.MaxStops) return RideErrors.InvalidStopCount;
         if (route.Geometry is { Length: > RideRoute.MaxGeometryLength }) return RideErrors.InvalidRoute;
@@ -147,6 +178,9 @@ public sealed class Ride
         StartsAt = details.StartsAt.ToUniversalTime();
         Capacity = details.Capacity;
         Difficulty = details.Difficulty;
+        Category = details.Category;
+        EndsAt = details.EndsAt?.ToUniversalTime();
+        IsFeatured = details.Featured;
 
         _stops.Clear();
         _stops.AddRange(route.Stops);

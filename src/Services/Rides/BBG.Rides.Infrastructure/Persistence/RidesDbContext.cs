@@ -27,6 +27,7 @@ public sealed class RidesDbContext(DbContextOptions<RidesDbContext> options) : D
             b.Property(x => x.Difficulty).HasConversion<string>().HasMaxLength(20);
             b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             b.Property(x => x.RouteSource).HasConversion<string>().HasMaxLength(20);
+            b.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
             b.Property(x => x.RouteGeometry).HasMaxLength(RideRoute.MaxGeometryLength);
             b.Ignore(x => x.SeatsAvailable);
             b.HasIndex(x => new { x.Status, x.StartsAt });

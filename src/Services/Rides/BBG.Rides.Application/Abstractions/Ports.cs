@@ -12,12 +12,14 @@ public sealed record RouteStopDto(string Name, double Latitude, double Longitude
 
 public sealed record RideSummaryDto(
     Guid Id, string Title, string MeetingPoint, string Destination, DateTimeOffset StartsAt,
-    int DistanceKm, string Difficulty, string Status, int Capacity, int SeatsAvailable);
+    int DistanceKm, string Difficulty, string Status, int Capacity, int SeatsAvailable,
+    string Category, DateTimeOffset? EndsAt, bool Featured, IReadOnlyList<string> Via);
 
 public sealed record RideDetailsDto(
     Guid Id, string Title, string? Description, string MeetingPoint, string Destination, DateTimeOffset StartsAt,
     int DistanceKm, string Difficulty, string Status, string? CancellationReason, int Capacity, int SeatsAvailable, Guid CaptainId,
-    IReadOnlyList<RouteStopDto> Stops, int? DurationMinutes, string? RouteGeometry, string RouteSource);
+    IReadOnlyList<RouteStopDto> Stops, int? DurationMinutes, string? RouteGeometry, string RouteSource,
+    string Category, DateTimeOffset? EndsAt, bool Featured);
 
 public interface IRideReadModel
 {

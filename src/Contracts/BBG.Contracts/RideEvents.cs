@@ -12,7 +12,7 @@ public sealed record RideCancelled(
 
 /// <summary>
 /// Rides → Registrations, Notifications: a captain changed a ride before it started.
-/// <see cref="Changes"/> names what changed ("title", "description", "start_time", "capacity", "difficulty", "route").
+/// <see cref="Changes"/> names what changed ("title", "description", "start_time" (start or end), "capacity", "difficulty", "route", "category").
 /// </summary>
 public sealed record RideUpdated(
     Guid RideId, string Title, DateTimeOffset StartsAt, string MeetingPoint, string Destination, int DistanceKm,
@@ -27,4 +27,5 @@ public static class RideUpdatedChanges
     public const string Capacity = "capacity";
     public const string Difficulty = "difficulty";
     public const string Route = "route";
+    public const string Category = "category";
 }
