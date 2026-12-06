@@ -1,0 +1,42 @@
+using BBG.BuildingBlocks.Common.Cqrs;
+using BBG.BuildingBlocks.Common.Results;
+using BBG.Identity.Application.Abstractions;
+using BBG.Identity.Domain;
+
+namespace BBG.Identity.Application.UseCases;
+
+public sealed record AuthResult(Guid UserId, string DisplayName, string Role, string AccessToken, DateTimeOffset ExpiresAt);
+
+public sealed record RegisterUserCommand(string Email, string DisplayName, string Password) : ICommand<AuthResult>;
+
+internal sealed class RegisterUserHandler(
+    IUserAccountRepository accounts,
+    IPasswordPolicy passwordPolicy,
+    IPasswordHasher hasher,
+    IRoleAssignmentPolicy rolePolicy,
+    ITokenIssuer tokens,
+    IUnitOfWork unitOfWork,
+    TimeProvider clock) : ICommandHandler<RegisterUserCommand, AuthResult>
+{
+    public async Task<Result<AuthResult>> HandleAsync(RegisterUserCommand command, CancellationToken cancellationToken)
+    {
+        var email = EmailAddress.Create(command.Email);
+        if (email.IsFailure) return email.Error;
+        if (!passwordPolicy.IsSatisfiedBy(command.Password)) return IdentityErrors.WeakPassword;
+        if (await accounts.ExistsAsync(email.Value, cancellationToken)) return IdentityErrors.EmailTaken;
+
+        var account = UserAccount.Create(email.Value, command.DisplayName, hasher.Hash(command.Password), rolePolicy.RoleFor(email.Value), clock.GetUtcNow());
+        if (account.IsFailure) return account.Error;
+
+        accounts.Add(account.Value);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return account.Value.ToAuthResult(tokens.IssueForUser(account.Value));
+    }
+}
+
+internal static class AuthResultMapping
+{
+    public static AuthResult ToAuthResult(this UserAccount account, AccessToken token) =>
+        new(account.Id, account.DisplayName, account.Role.ToString().ToLowerInvariant(), token.Token, token.ExpiresAt);
+}
