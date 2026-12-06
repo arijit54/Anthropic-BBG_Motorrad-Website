@@ -4,7 +4,14 @@ namespace BBG.Notifications.Application.Abstractions;
 
 public sealed record RecipientContact(Guid MemberId, string FullName, string Email);
 
-public sealed record NotificationMessage(Guid SourceEventId, NotificationCategory Category, string Title, string Body);
+/// <param name="Push">Set only for messages worth interrupting someone for (SOS); others never become push notifications.</param>
+public sealed record NotificationMessage(Guid SourceEventId, NotificationCategory Category, string Title, string Body, PushContent? Push = null);
+
+/// <summary>
+/// The push version of a message: a short body, where tapping it leads (a path in the website and app),
+/// and a key that makes a later message replace this one on the device (e.g. "Asha is safe" replaces her SOS).
+/// </summary>
+public sealed record PushContent(string Body, string Link, string CollapseKey);
 
 /// <summary>
 /// One way of reaching a rider (in-app inbox, e-mail, later push/SMS/WhatsApp).
@@ -41,4 +48,41 @@ public sealed record NotificationDto(Guid Id, string Category, string Title, str
 public interface INotificationReadModel
 {
     Task<IReadOnlyList<NotificationDto>> ListForRecipientAsync(Guid recipientId, bool unreadOnly, int take, CancellationToken cancellationToken);
+}
+
+// ---------- Push notifications ----------
+
+public interface IPushDeviceRepository
+{
+    Task<PushDevice?> FindByTokenAsync(string token, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PushDevice>> ListForMemberAsync(Guid memberId, CancellationToken cancellationToken);
+    void Add(PushDevice device);
+    void Remove(PushDevice device);
+}
+
+/// <summary>What a push service is asked to show.</summary>
+public sealed record PushPayload(string Title, string Body, string Link, string CollapseKey, NotificationCategory Category);
+
+public enum PushOutcome
+{
+    Delivered,
+    /// <summary>The device uninstalled the app, revoked permission or the token expired: forget it.</summary>
+    DeviceGone,
+    /// <summary>A temporary problem; the in-app inbox still has the message.</summary>
+    Failed
+}
+
+/// <summary>One push service (FCM, Web Push). Add a platform by adding an implementation.</summary>
+public interface IPushSender
+{
+    PushPlatform Platform { get; }
+    Task<PushOutcome> SendAsync(PushDevice device, PushPayload payload, CancellationToken cancellationToken);
+}
+
+/// <summary>What clients need to subscribe: the Web Push (VAPID) public key, when Web Push is set up.</summary>
+public sealed record PushConfigDto(string? WebPushPublicKey, IReadOnlyList<string> Platforms);
+
+public interface IPushConfiguration
+{
+    PushConfigDto Describe();
 }

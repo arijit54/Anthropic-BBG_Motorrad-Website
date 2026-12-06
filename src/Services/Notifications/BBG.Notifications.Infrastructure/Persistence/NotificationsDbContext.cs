@@ -7,6 +7,7 @@ namespace BBG.Notifications.Infrastructure.Persistence;
 public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbContext> options) : DbContext(options), IUnitOfWork
 {
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -21,6 +22,18 @@ public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbConte
             b.Property(x => x.Body).HasMaxLength(2000).IsRequired();
             b.HasIndex(x => new { x.SourceEventId, x.RecipientId }).IsUnique();
             b.HasIndex(x => new { x.RecipientId, x.CreatedAt });
+        });
+        modelBuilder.Entity<PushDevice>(b =>
+        {
+            b.ToTable("push_devices");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.Property(x => x.Platform).HasConversion<string>().HasMaxLength(20);
+            b.Property(x => x.Token).HasMaxLength(PushDevice.MaxTokenLength).IsRequired();
+            b.Property(x => x.P256dh).HasMaxLength(200);
+            b.Property(x => x.Auth).HasMaxLength(100);
+            b.HasIndex(x => x.Token).IsUnique();
+            b.HasIndex(x => x.MemberId);
         });
     }
 

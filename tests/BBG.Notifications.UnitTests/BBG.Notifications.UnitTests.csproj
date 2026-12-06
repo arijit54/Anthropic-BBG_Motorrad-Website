@@ -13,6 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../BBG.Testing/BBG.Testing.csproj" />
-    <ProjectReference Include="../../src/Services/Notifications/BBG.Notifications.Application/BBG.Notifications.Application.csproj" />
+    <ProjectReference Include="../../src/Services/Notifications/BBG.Notifications.Infrastructure/BBG.Notifications.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

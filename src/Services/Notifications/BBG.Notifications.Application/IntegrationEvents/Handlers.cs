@@ -71,7 +71,11 @@ public sealed class SosRaisedNotifier(INotificationDispatcher dispatcher) : IInt
         return dispatcher.SendToMembersAsync(e.RecipientIds, new NotificationMessage(
             e.EventId, NotificationCategory.SosRaised,
             $"SOS: {e.MemberName} needs help",
-            $"{e.MemberName} raised SOS on \"{e.RideTitle}\" at {Format.When(e.RaisedAt)}.\n{where}{said}\nOpen the live map to respond."),
+            $"{e.MemberName} raised SOS on \"{e.RideTitle}\" at {Format.When(e.RaisedAt)}.\n{where}{said}\nOpen the live map to respond.",
+            new PushContent(
+                $"{(string.IsNullOrEmpty(e.Message) ? "Needs help" : e.Message)} · {e.RideTitle}. " +
+                (e.Latitude is null ? "No position shared. Tap for the live map." : "Tap to see where."),
+                Links.LiveRide(e.RideId), Links.SosKey(e.AlertId))),
             cancellationToken);
     }
 }
@@ -84,6 +88,19 @@ public sealed class SosResolvedNotifier(INotificationDispatcher dispatcher) : II
             e.ResolvedByRider ? $"{e.MemberName} is safe" : $"SOS closed: {e.MemberName}",
             e.ResolvedByRider
                 ? $"{e.MemberName} marked themselves safe on \"{e.RideTitle}\"."
-                : $"{e.ResolvedByName} closed {e.MemberName}'s SOS on \"{e.RideTitle}\"."),
+                : $"{e.ResolvedByName} closed {e.MemberName}'s SOS on \"{e.RideTitle}\".",
+            // Same collapse key: on the phone this replaces the SOS alert instead of adding to it.
+            new PushContent(
+                e.ResolvedByRider ? $"All clear on {e.RideTitle}." : $"Closed by {e.ResolvedByName} · {e.RideTitle}.",
+                Links.LiveRide(e.RideId), Links.SosKey(e.AlertId))),
             cancellationToken);
+}
+
+/// <summary>Paths in the website and app that a push notification opens.</summary>
+internal static class Links
+{
+    public static string LiveRide(Guid rideId) => $"rides/{rideId}/live";
+
+    /// <summary>32 characters: Web Push limits a topic to 32 URL-safe characters.</summary>
+    public static string SosKey(Guid alertId) => alertId.ToString("N");
 }

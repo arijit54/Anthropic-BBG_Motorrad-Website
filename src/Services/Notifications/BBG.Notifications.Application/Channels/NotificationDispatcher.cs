@@ -9,7 +9,11 @@ public interface INotificationDispatcher
     Task BroadcastAsync(NotificationMessage message, CancellationToken cancellationToken);
 }
 
-/// <summary>Resolves recipients and fans a message out to every registered channel.</summary>
+/// <summary>
+/// Resolves recipients and fans a message out to every registered channel, one channel at a time
+/// across all recipients, in registration order. Push is registered first, so for an SOS every
+/// rider's phone buzzes before the slower channels (e-mail) start.
+/// </summary>
 internal sealed class NotificationDispatcher(
     IEnumerable<INotificationChannel> channels,
     IMemberContactDirectory directory,
@@ -19,6 +23,7 @@ internal sealed class NotificationDispatcher(
 
     public async Task SendToMembersAsync(IEnumerable<Guid> memberIds, NotificationMessage message, CancellationToken cancellationToken)
     {
+        var contacts = new List<RecipientContact>();
         foreach (var memberId in memberIds.Distinct())
         {
             var contact = await directory.FindAsync(memberId, cancellationToken);
@@ -27,31 +32,34 @@ internal sealed class NotificationDispatcher(
                 logger.LogWarning("Member {MemberId} has no profile; skipping {Category}", memberId, message.Category);
                 continue;
             }
-
-            await DeliverAsync(contact, message, cancellationToken);
+            contacts.Add(contact);
         }
+
+        await DeliverAsync(contacts, message, cancellationToken);
     }
 
     public async Task BroadcastAsync(NotificationMessage message, CancellationToken cancellationToken)
     {
-        await foreach (var contact in directory.GetAllAsync(cancellationToken))
-        {
-            await DeliverAsync(contact, message, cancellationToken);
-        }
+        var contacts = new List<RecipientContact>();
+        await foreach (var contact in directory.GetAllAsync(cancellationToken)) contacts.Add(contact);
+        await DeliverAsync(contacts, message, cancellationToken);
     }
 
-    private async Task DeliverAsync(RecipientContact contact, NotificationMessage message, CancellationToken cancellationToken)
+    private async Task DeliverAsync(IReadOnlyList<RecipientContact> contacts, NotificationMessage message, CancellationToken cancellationToken)
     {
         foreach (var channel in _channels)
         {
-            try
+            foreach (var contact in contacts)
             {
-                await channel.DeliverAsync(contact, message, cancellationToken);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                // One failing channel (e.g. SMTP down) must not block the others; the in-app inbox is the durable record.
-                logger.LogError(ex, "Channel {Channel} failed for member {MemberId}", channel.Name, contact.MemberId);
+                try
+                {
+                    await channel.DeliverAsync(contact, message, cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // One failing channel (e.g. SMTP down) must not block the others; the in-app inbox is the durable record.
+                    logger.LogError(ex, "Channel {Channel} failed for member {MemberId}", channel.Name, contact.MemberId);
+                }
             }
         }
     }

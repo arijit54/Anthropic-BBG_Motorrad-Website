@@ -2,9 +2,15 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Google.Apis.Auth" />
+    <PackageReference Include="Lib.Net.Http.WebPush" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../BBG.Notifications.Application/BBG.Notifications.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="BBG.Notifications.UnitTests" />
     <ProjectReference Include="../../../BuildingBlocks/BBG.BuildingBlocks.Http/BBG.BuildingBlocks.Http.csproj" />
   </ItemGroup>
 </Project>

@@ -11,11 +11,16 @@ public static class DependencyInjection
     public static IServiceCollection AddNotificationsApplication(this IServiceCollection services)
     {
         services.AddScoped<INotificationDispatcher, NotificationDispatcher>();
+        // Order matters: the dispatcher runs channels in this order, so urgent pushes go out first.
+        services.AddScoped<INotificationChannel, PushNotificationChannel>();
         services.AddScoped<INotificationChannel, InAppNotificationChannel>();
         services.AddScoped<INotificationChannel, EmailNotificationChannel>();
 
         services.AddScoped<IQueryHandler<ListMyNotificationsQuery, IReadOnlyList<NotificationDto>>, ListMyNotificationsHandler>();
         services.AddScoped<ICommandHandler<MarkNotificationReadCommand>, MarkNotificationReadHandler>();
+        services.AddScoped<ICommandHandler<RegisterPushDeviceCommand>, RegisterPushDeviceHandler>();
+        services.AddScoped<ICommandHandler<UnregisterPushDeviceCommand>, UnregisterPushDeviceHandler>();
+        services.AddScoped<IQueryHandler<GetPushConfigQuery, PushConfigDto>, GetPushConfigHandler>();
         return services;
     }
 }

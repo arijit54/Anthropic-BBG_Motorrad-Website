@@ -1,0 +1,155 @@
+using System.Net;
+using System.Text.Json;
+using BBG.Notifications.Application.Abstractions;
+using BBG.Notifications.Application.Channels;
+using BBG.Notifications.Application.UseCases;
+using BBG.Notifications.Domain;
+using BBG.Notifications.Infrastructure.Push;
+using BBG.Testing;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace BBG.Notifications.UnitTests;
+
+public class PushTests
+{
+    private static readonly Guid Asha = Guid.NewGuid(), Vikram = Guid.NewGuid();
+    private static readonly DateTimeOffset Now = new(2026, 12, 6, 8, 0, 0, TimeSpan.Zero);
+    private const string ChromeEndpoint = "https://fcm.googleapis.com/fcm/send/abc123";
+
+    private sealed class Devices : IPushDeviceRepository
+    {
+        public List<PushDevice> Items { get; } = [];
+        public Task<PushDevice?> FindByTokenAsync(string token, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(d => d.Token == token));
+        public Task<IReadOnlyList<PushDevice>> ListForMemberAsync(Guid memberId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<PushDevice>>(Items.Where(d => d.MemberId == memberId).ToList());
+        public void Add(PushDevice device) => Items.Add(device);
+        public void Remove(PushDevice device) => Items.Remove(device);
+    }
+
+    private sealed class FakeSender(PushPlatform platform, PushOutcome outcome) : IPushSender
+    {
+        public List<(PushDevice Device, PushPayload Payload)> Sent { get; } = [];
+        public PushPlatform Platform => platform;
+        public Task<PushOutcome> SendAsync(PushDevice device, PushPayload payload, CancellationToken ct)
+        {
+            lock (Sent) Sent.Add((device, payload));
+            return Task.FromResult(outcome);
+        }
+    }
+
+    private static RegisterPushDeviceHandler Register(Devices devices) => new(devices, new CountingUnitOfWork(), new FixedClock(Now));
+
+    private static NotificationMessage Sos(PushContent? push) =>
+        new(Guid.NewGuid(), NotificationCategory.SosRaised, "SOS: Asha needs help", "Long inbox body", push);
+
+    [Theory]
+    [InlineData("https://fcm.googleapis.com/fcm/send/x", true)]
+    [InlineData("https://updates.push.services.mozilla.com/wpush/v2/x", true)]
+    [InlineData("https://web.push.apple.com/x", true)]
+    [InlineData("https://sg2p.notify.windows.com/w/?token=x", true)]
+    [InlineData("http://fcm.googleapis.com/fcm/send/x", false)]        // not https
+    [InlineData("https://fcm.googleapis.com:8443/x", false)]          // odd port
+    [InlineData("https://evil.example/fcm.googleapis.com", false)]    // not a push service
+    [InlineData("https://fcm.googleapis.com.evil.example/x", false)]
+    [InlineData("https://169.254.169.254/latest/meta-data", false)]   // cloud metadata (SSRF)
+    public void Only_real_browser_push_services_are_accepted(string endpoint, bool accepted) =>
+        Assert.Equal(accepted, PushDevice.Register(Asha, PushPlatform.WebPush, endpoint, "p256dh-key", "auth-secret", Now).IsSuccess);
+
+    [Fact]
+    public void Web_push_needs_its_encryption_keys() =>
+        Assert.True(PushDevice.Register(Asha, PushPlatform.WebPush, ChromeEndpoint, null, "auth", Now).IsFailure);
+
+    [Fact]
+    public async Task A_shared_phone_moves_to_whoever_signed_in_last()
+    {
+        var devices = new Devices();
+        await Register(devices).HandleAsync(new RegisterPushDeviceCommand(Asha, "fcm", "token-1", null, null), CancellationToken.None);
+        await Register(devices).HandleAsync(new RegisterPushDeviceCommand(Vikram, "fcm", "token-1", null, null), CancellationToken.None);
+
+        Assert.Equal(Vikram, Assert.Single(devices.Items).MemberId);
+    }
+
+    [Fact]
+    public async Task A_member_keeps_at_most_ten_devices_dropping_the_stalest()
+    {
+        var devices = new Devices();
+        for (var i = 0; i < 12; i++)
+        {
+            await new RegisterPushDeviceHandler(devices, new CountingUnitOfWork(), new FixedClock(Now.AddMinutes(i)))
+                .HandleAsync(new RegisterPushDeviceCommand(Asha, "fcm", $"token-{i}", null, null), CancellationToken.None);
+        }
+
+        Assert.Equal(PushDevice.MaxDevicesPerMember, devices.Items.Count);
+        Assert.DoesNotContain(devices.Items, d => d.Token is "token-0" or "token-1");
+    }
+
+    [Fact]
+    public async Task Unknown_platforms_are_rejected_and_unregister_only_touches_your_own_device()
+    {
+        var devices = new Devices();
+        Assert.True((await Register(devices).HandleAsync(new RegisterPushDeviceCommand(Asha, "sms", "t", null, null), CancellationToken.None)).IsFailure);
+
+        await Register(devices).HandleAsync(new RegisterPushDeviceCommand(Asha, "fcm", "token-1", null, null), CancellationToken.None);
+        await new UnregisterPushDeviceHandler(devices, new CountingUnitOfWork()).HandleAsync(new UnregisterPushDeviceCommand(Vikram, "token-1"), CancellationToken.None);
+        Assert.Single(devices.Items);
+
+        await new UnregisterPushDeviceHandler(devices, new CountingUnitOfWork()).HandleAsync(new UnregisterPushDeviceCommand(Asha, "token-1"), CancellationToken.None);
+        Assert.Empty(devices.Items);
+    }
+
+    [Fact]
+    public async Task Push_goes_to_every_device_and_forgets_the_ones_that_are_gone()
+    {
+        var devices = new Devices();
+        devices.Add(PushDevice.Register(Asha, PushPlatform.Fcm, "phone", null, null, Now).Value);
+        devices.Add(PushDevice.Register(Asha, PushPlatform.WebPush, ChromeEndpoint, "k", "a", Now).Value);
+        var fcm = new FakeSender(PushPlatform.Fcm, PushOutcome.Delivered);
+        var web = new FakeSender(PushPlatform.WebPush, PushOutcome.DeviceGone);
+        var uow = new CountingUnitOfWork();
+        var channel = new PushNotificationChannel(devices, [fcm, web], uow, NullLogger<PushNotificationChannel>.Instance);
+
+        await channel.DeliverAsync(new RecipientContact(Asha, "Asha", "a@x"), Sos(new PushContent("Crash", "rides/1/live", "key")), CancellationToken.None);
+
+        Assert.Equal("Crash", Assert.Single(fcm.Sent).Payload.Body);
+        Assert.Single(web.Sent);
+        Assert.Equal("phone", Assert.Single(devices.Items).Token);
+        Assert.Equal(1, uow.Commits);
+    }
+
+    [Fact]
+    public async Task Messages_without_push_content_are_never_pushed()
+    {
+        var devices = new Devices();
+        devices.Add(PushDevice.Register(Asha, PushPlatform.Fcm, "phone", null, null, Now).Value);
+        var fcm = new FakeSender(PushPlatform.Fcm, PushOutcome.Delivered);
+        var channel = new PushNotificationChannel(devices, [fcm], new CountingUnitOfWork(), NullLogger<PushNotificationChannel>.Instance);
+
+        await channel.DeliverAsync(new RecipientContact(Asha, "Asha", "a@x"), Sos(push: null), CancellationToken.None);
+
+        Assert.Empty(fcm.Sent);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound, "{\"error\":{\"status\":\"NOT_FOUND\",\"details\":[{\"errorCode\":\"UNREGISTERED\"}]}}", true)]
+    [InlineData(HttpStatusCode.BadRequest, "{\"error\":{\"message\":\"The registration token is not a valid FCM registration token\"}}", true)]
+    [InlineData(HttpStatusCode.Forbidden, "{\"error\":{\"details\":[{\"errorCode\":\"SENDER_ID_MISMATCH\"}]}}", true)]
+    [InlineData(HttpStatusCode.BadRequest, "{\"error\":{\"message\":\"Invalid JSON payload\"}}", false)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "", false)]
+    [InlineData(HttpStatusCode.Unauthorized, "", false)]
+    public void Fcm_errors_that_mean_the_device_is_gone(HttpStatusCode status, string body, bool gone) =>
+        Assert.Equal(gone, FcmPushSender.IsDeviceGone(status, body));
+
+    [Fact]
+    public void Fcm_message_is_high_priority_on_the_sos_channel_and_collapses_by_alert()
+    {
+        var json = JsonSerializer.SerializeToElement(FcmPushSender.BuildMessage("tok",
+            new PushPayload("SOS: Asha needs help", "Crash", "rides/r/live", "alert-key", NotificationCategory.SosRaised)));
+
+        Assert.Equal("tok", json.GetProperty("token").GetString());
+        Assert.Equal("HIGH", json.GetProperty("android").GetProperty("priority").GetString());
+        Assert.Equal("sos", json.GetProperty("android").GetProperty("notification").GetProperty("channel_id").GetString());
+        Assert.Equal("alert-key", json.GetProperty("android").GetProperty("notification").GetProperty("tag").GetString());
+        Assert.Equal("alert-key", json.GetProperty("apns").GetProperty("headers").GetProperty("apns-collapse-id").GetString());
+        Assert.Equal("rides/r/live", json.GetProperty("data").GetProperty("link").GetString());
+    }
+}

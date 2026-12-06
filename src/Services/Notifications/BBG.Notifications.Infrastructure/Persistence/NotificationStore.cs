@@ -25,3 +25,16 @@ internal sealed class NotificationReadModel(NotificationsDbContext db) : INotifi
             .Select(n => new NotificationDto(n.Id, n.Category.ToString(), n.Title, n.Body, n.CreatedAt, n.ReadAt != null))
             .ToListAsync(cancellationToken);
 }
+
+internal sealed class PushDeviceRepository(NotificationsDbContext db) : IPushDeviceRepository
+{
+    public Task<PushDevice?> FindByTokenAsync(string token, CancellationToken cancellationToken) =>
+        db.PushDevices.SingleOrDefaultAsync(d => d.Token == token, cancellationToken);
+
+    public async Task<IReadOnlyList<PushDevice>> ListForMemberAsync(Guid memberId, CancellationToken cancellationToken) =>
+        await db.PushDevices.Where(d => d.MemberId == memberId).ToListAsync(cancellationToken);
+
+    public void Add(PushDevice device) => db.PushDevices.Add(device);
+
+    public void Remove(PushDevice device) => db.PushDevices.Remove(device);
+}

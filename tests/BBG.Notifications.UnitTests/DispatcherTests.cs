@@ -82,3 +82,40 @@ public class DispatcherTests
         Assert.Single(store.Items);
     }
 }
+
+public class DispatcherOrderTests
+{
+    private sealed class Directory(params RecipientContact[] contacts) : IMemberContactDirectory
+    {
+        public Task<RecipientContact?> FindAsync(Guid memberId, CancellationToken ct) => Task.FromResult(contacts.SingleOrDefault(c => c.MemberId == memberId));
+        public async IAsyncEnumerable<RecipientContact> GetAllAsync([EnumeratorCancellation] CancellationToken ct)
+        {
+            foreach (var c in contacts) { await Task.Yield(); yield return c; }
+        }
+    }
+
+    private sealed class Journal(string name, List<string> log) : INotificationChannel
+    {
+        public string Name => name;
+        public Task DeliverAsync(RecipientContact recipient, NotificationMessage message, CancellationToken ct)
+        {
+            log.Add($"{name}:{recipient.FullName}");
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task Each_channel_reaches_everyone_before_the_next_channel_starts()
+    {
+        var log = new List<string>();
+        var asha = new RecipientContact(Guid.NewGuid(), "Asha", "a@x");
+        var vikram = new RecipientContact(Guid.NewGuid(), "Vikram", "v@x");
+        var dispatcher = new NotificationDispatcher([new Journal("push", log), new Journal("email", log)], new Directory(asha, vikram),
+            NullLogger<NotificationDispatcher>.Instance);
+
+        await dispatcher.SendToMembersAsync([asha.MemberId, vikram.MemberId],
+            new NotificationMessage(Guid.NewGuid(), NotificationCategory.SosRaised, "SOS", "Body"), CancellationToken.None);
+
+        Assert.Equal(["push:Asha", "push:Vikram", "email:Asha", "email:Vikram"], log);
+    }
+}
