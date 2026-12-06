@@ -1,0 +1,26 @@
+# One address for everything. Caddy fetches and renews the HTTPS certificate by itself (Let's Encrypt).
+# HTTPS is required: browsers only allow location sharing and push alerts on secure sites.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# The API (and the live-map SignalR hub under /api/tracking/hub) goes to the gateway.
+	handle /api/* {
+		reverse_proxy gateway:8080
+	}
+
+	# Everything else is the website.
+	handle {
+		reverse_proxy web:80
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}

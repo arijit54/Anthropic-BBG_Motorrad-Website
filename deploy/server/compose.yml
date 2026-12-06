@@ -1,0 +1,78 @@
+# Production overrides for one free server (see docs/DEPLOY-FREE.md). Always used together with the main file:
+#   deploy/server/compose.sh up -d --build
+#
+# What changes compared with docker-compose.yml:
+#   - Caddy is the only thing reachable from the internet (ports 80/443) and gets a free HTTPS certificate.
+#     It serves the website and sends /api/** to the gateway, so both live on one address.
+#   - Databases, RabbitMQ, the services and the gateway publish no ports: they stay on the private Docker network.
+#   - .NET uses workstation GC, which keeps each service's memory small on a shared VM.
+
+x-dotnet: &dotnet
+  DOTNET_gcServer: "0"
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env (e.g. bbg-motorrad.duckdns.org)}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./deploy/server/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [edge]
+    depends_on: [gateway, web]
+
+  identity-db: { ports: !reset [] }
+  members-db: { ports: !reset [] }
+  rides-db: { ports: !reset [] }
+  registrations-db: { ports: !reset [] }
+  notifications-db: { ports: !reset [] }
+  tracking-db: { ports: !reset [] }
+  rabbitmq: { ports: !reset [] }
+
+  identity-api: { environment: *dotnet }
+  members-api: { environment: *dotnet }
+  rides-api: { environment: *dotnet }
+  registrations-api: { environment: *dotnet }
+  tracking-api: { environment: *dotnet }
+
+  notifications-api:
+    environment:
+      <<: *dotnet
+      # E-mail: "Log" writes mails to the log only. For real mail use "Smtp" with a free SMTP plan (docs/DEPLOY-FREE.md).
+      Email__Provider: ${EMAIL_PROVIDER:-Log}
+      Email__FromAddress: ${EMAIL_FROM:-rides@bbg-motorrad.example}
+      Email__SmtpHost: ${SMTP_HOST:-}
+      Email__SmtpPort: ${SMTP_PORT:-587}
+      Email__SmtpUserName: ${SMTP_USERNAME:-}
+      Email__SmtpPassword: ${SMTP_PASSWORD:-}
+      Push__WebPush__Subject: ${WEBPUSH_SUBJECT:-mailto:${ACME_EMAIL}}
+
+  gateway:
+    ports: !reset []
+    networks: [default, edge]
+    environment:
+      <<: *dotnet
+      Cors__AllowedOrigins__0: https://${DOMAIN}
+      # Only Caddy (on the edge network) may tell the gateway who the real visitor is.
+      ForwardedHeaders__TrustedNetworks__0: 172.31.250.0/24
+
+  web:
+    build:
+      args:
+        GATEWAY_URL: ""   # the website calls /api on its own address
+    ports: !reset []
+    networks: [edge]
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
+
+volumes:
+  caddy-data:
+  caddy-config:
