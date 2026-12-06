@@ -15,3 +15,17 @@ jobs:
       - run: dotnet restore BBGMotorrad.sln
       - run: dotnet build BBGMotorrad.sln --no-restore -c Release
       - run: dotnet test BBGMotorrad.sln --no-build -c Release
+
+  android-app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: dotnet workload install maui-android
+      - run: dotnet build src/Mobile/BBG.Mobile/BBG.Mobile.csproj -c Release -f net8.0-android
