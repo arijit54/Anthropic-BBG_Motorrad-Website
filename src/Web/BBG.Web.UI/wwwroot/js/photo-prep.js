@@ -61,3 +61,8 @@ export function discard(key) {
     if (entry) URL.revokeObjectURL(entry.previewUrl);
     held.delete(key);
 }
+
+/** The same, for a file input found by its id (when .NET holds no reference to it, as in a list). */
+export function prepareById(id) {
+    return prepare(document.getElementById(id));
+}

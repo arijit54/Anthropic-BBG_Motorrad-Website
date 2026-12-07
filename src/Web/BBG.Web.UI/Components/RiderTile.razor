@@ -1,0 +1,39 @@
+@inject GalleryImages Images
+
+@* A rider in the directory: their lead bike's photo (or club artwork), name, home town and bike. *@
+<article class="rider-tile">
+    <a href="riders/@Rider.Handle" class="rider-link">
+        <div class="rider-media">
+            @if (Rider.CoverPhotoId is { } cover)
+            {
+                <img src="@Images.BikeThumb(cover)" alt="" loading="lazy" decoding="async" />
+            }
+            else
+            {
+                <MountainScene Class="" Seed="@Seed" Road="true" />
+            }
+            <span class="rider-badge" aria-hidden="true">@Initials.Of(Rider.FullName)</span>
+        </div>
+        <div class="rider-text">
+            <h3>@Rider.FullName</h3>
+            <p class="rider-handle">@@@Rider.Handle</p>
+            @if (Meta is { Length: > 0 } meta)
+            {
+                <p class="rider-meta">@meta</p>
+            }
+            @if (Rider.LeadBike is { } bike)
+            {
+                <p class="rider-bike"><Icon Name="bike" Size="18" StrokeWidth="1.6" /> @bike@(Rider.BikeCount > 1 ? $" + {Rider.BikeCount - 1} more" : "")</p>
+            }
+        </div>
+    </a>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public RiderCard Rider { get; set; } = default!;
+
+    /// <summary>Stable across visits, so a rider's artwork doesn't change every time the page loads.</summary>
+    private int Seed => Rider.Handle.Aggregate(7, (h, c) => unchecked(h * 31 + c)) & int.MaxValue;
+
+    private string Meta => string.Join(" · ", new[] { Rider.City, Rider.RidingSince is { } y ? $"Riding since {y}" : null }.Where(x => x is not null));
+}

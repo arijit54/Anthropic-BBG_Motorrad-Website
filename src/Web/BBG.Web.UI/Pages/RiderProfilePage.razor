@@ -1,0 +1,133 @@
+@page "/riders/{Handle}"
+@inject IMembersApi Members
+@inject GalleryImages Images
+
+<PageTitle>@(_rider?.FullName ?? "Rider") · BBG MOTORRAD</PageTitle>
+
+@if (_rider is null)
+{
+    <div class="container" style="padding-top:calc(var(--bbg-nav-height) + 48px)">
+        @if (_missing)
+        {
+            <div class="card empty">
+                <h1 class="h3">No rider here</h1>
+                <p>This rider's profile is private, or the address is wrong.</p>
+                <a class="btn primary" href="riders">Meet the riders</a>
+            </div>
+        }
+        else
+        {
+            <ErrorAlert Message="@_error" />
+            @if (_error is null) { <div class="skeleton" style="height:420px" aria-label="Loading rider"></div> }
+        }
+    </div>
+}
+else
+{
+    <section class="rider-hero" aria-labelledby="rider-name">
+        @if (Lead?.PhotoId is { } cover)
+        {
+            <img class="rider-hero-media" src="@Images.BikeLarge(cover)" alt="" decoding="async" fetchpriority="high" />
+        }
+        else
+        {
+            <MountainScene Class="rider-hero-media" Seed="@Seed" Road="true" />
+        }
+        <div class="rider-hero-content container">
+            <a class="text-link back-link" href="riders"><Icon Name="back" Size="16" /> All riders</a>
+            <div class="rider-id">
+                <span class="avatar" aria-hidden="true">@Initials.Of(_rider.FullName)</span>
+                <div>
+                    <p class="eyebrow">@@@_rider.Handle</p>
+                    <h1 id="rider-name">@_rider.FullName</h1>
+                    <ul class="rider-facts">
+                        @if (_rider.City is { } city) { <li><Icon Name="pin" Size="16" /> @city</li> }
+                        @if (RiderHandles.Years(_rider.RidingSince) is { } years) { <li><Icon Name="clock" Size="16" /> @years</li> }
+                        <li><Icon Name="users" Size="16" /> BBG rider since @_rider.JoinedAt.LocalDateTime.ToString("MMMM yyyy")</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container">
+        @if (_rider.Bio is { } bio)
+        {
+            <section class="rider-bio" aria-label="About @_rider.FullName">
+                @foreach (var paragraph in bio.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    <p>@paragraph</p>
+                }
+            </section>
+        }
+
+        <header class="section-head">
+            <div>
+                <p class="eyebrow">The garage</p>
+                <h2>@(_rider.Bikes.Count switch { 0 => "No bikes yet", 1 => "The machine", _ => $"{_rider.Bikes.Count} machines" })</h2>
+            </div>
+        </header>
+
+        @if (_rider.Bikes.Count == 0)
+        {
+            <p class="muted">@FirstName hasn't added a bike yet.</p>
+        }
+        else
+        {
+            <div class="showcase">
+                @for (var i = 0; i < _rider.Bikes.Count; i++)
+                {
+                    var bike = _rider.Bikes[i];
+                    <article class="showcase-bike @(i == 0 ? "lead" : "")" data-reveal>
+                        <div class="showcase-media">
+                            @if (bike.PhotoId is { } photo)
+                            {
+                                <img src="@Images.BikeThumb(photo)" srcset="@($"{Images.BikeThumb(photo)} 640w, {Images.BikeLarge(photo)} 1920w")"
+                                     sizes="@(i == 0 ? "(min-width: 960px) 60vw, 100vw" : "(min-width: 960px) 33vw, 100vw")"
+                                     width="@bike.PhotoWidth" height="@bike.PhotoHeight" alt="@($"{FirstName}'s {bike.Name}")" loading="lazy" decoding="async" />
+                            }
+                            else
+                            {
+                                <div class="showcase-placeholder"><Icon Name="bike" Size="56" StrokeWidth="1.1" /></div>
+                            }
+                        </div>
+                        <div class="showcase-text">
+                            @if (bike.Nickname is { } nickname)
+                            {
+                                <p class="kicker">“@nickname”</p>
+                            }
+                            <h3>@bike.Name</h3>
+                            <p class="showcase-year">@bike.Year</p>
+                            @if (bike.Story is { } story)
+                            {
+                                <p class="showcase-story">@story</p>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+
+    </div>
+}
+
+@code {
+    [Parameter] public string Handle { get; set; } = string.Empty;
+
+    private RiderProfile? _rider;
+    private string? _error;
+    private bool _missing;
+
+    private ShowcaseBike? Lead => _rider?.Bikes.FirstOrDefault(b => b.PhotoId is not null);
+    private string FirstName => _rider?.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "This rider";
+    private int Seed => Handle.Aggregate(7, (h, c) => unchecked(h * 31 + c)) & int.MaxValue;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        (_rider, _error, _missing) = (null, null, false);
+        var result = await Members.GetRiderAsync(Handle);
+        _rider = result.Value;
+        _missing = result.Status == System.Net.HttpStatusCode.NotFound;
+        _error = _missing ? null : result.Error;
+    }
+}

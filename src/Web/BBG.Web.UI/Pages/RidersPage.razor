@@ -1,0 +1,98 @@
+@page "/riders"
+@inject IMembersApi Members
+
+<PageTitle>Riders · BBG MOTORRAD</PageTitle>
+
+<section class="hero compact" aria-labelledby="riders-title">
+    <Photo Slot="riders" Class="hero-media photo-fill" Seed="9" Road="true" Priority="true" />
+    <div class="hero-content">
+        <p class="eyebrow">The riders</p>
+        <h1 id="riders-title"><span class="hero-line"><span>Faces behind</span></span><span class="hero-line"><span style="--d:.1s"><em>the visors.</em></span></span></h1>
+        <p class="lede fade-in">The riders of BBG and the machines they ride. Every profile here is one a rider chose to share.</p>
+    </div>
+</section>
+
+<div class="container">
+    <div class="riders-toolbar">
+        <label class="search-field">
+            <span class="sr-only">Search riders</span>
+            <Icon Name="search" Size="20" />
+            <input type="search" placeholder="Search by name, city or handle" @bind="_search" @bind:event="oninput" @bind:after="SearchChanged" />
+        </label>
+        <AuthorizeView>
+            <Authorized><a class="btn" href="profile#showcase"><Icon Name="profile" Size="18" /> Your public profile</a></Authorized>
+        </AuthorizeView>
+    </div>
+
+    <ErrorAlert Message="@_error" />
+
+    @if (_riders is null && _error is null)
+    {
+        <div class="rider-grid">
+            @for (var i = 0; i < 6; i++) { <div class="skeleton" style="height:340px"></div> }
+        </div>
+    }
+    else if (_riders is { Count: 0 })
+    {
+        <div class="card empty">
+            <h3>@(string.IsNullOrWhiteSpace(_search) ? "No public profiles yet" : "No riders match")</h3>
+            <p>@(string.IsNullOrWhiteSpace(_search)
+                ? "Riders choose whether to show a profile. Be the first: add your bike and go public from your profile."
+                : "Try a first name, a city or part of a handle.")</p>
+            <AuthorizeView>
+                <Authorized><a class="btn primary" href="profile#showcase">Set up your profile</a></Authorized>
+                <NotAuthorized><a class="btn primary" href="join">Join BBG</a></NotAuthorized>
+            </AuthorizeView>
+        </div>
+    }
+    else if (_riders is not null)
+    {
+        <p class="muted small" role="status">@(_riders.Count)@(_hasMore ? "+" : "") @(_riders.Count == 1 ? "rider" : "riders")</p>
+        <div class="rider-grid">
+            @foreach (var rider in _riders)
+            {
+                <RiderTile Rider="rider" @key="rider.Handle" />
+            }
+        </div>
+        @if (_hasMore)
+        {
+            <div class="load-more"><button type="button" class="btn" disabled="@_loading" @onclick="More">@(_loading ? "Loading…" : "Show more riders")</button></div>
+        }
+    }
+</div>
+
+@code {
+    private List<RiderCard>? _riders;
+    private string? _search;
+    private string? _error;
+    private bool _hasMore, _loading;
+    private int _page = 1;
+    private CancellationTokenSource? _typing;
+
+    protected override Task OnInitializedAsync() => LoadAsync(reset: true);
+
+    /// <summary>Waits for a pause in typing before searching.</summary>
+    private async Task SearchChanged()
+    {
+        _typing?.Cancel();
+        var typing = _typing = new CancellationTokenSource();
+        try { await Task.Delay(300, typing.Token); } catch (TaskCanceledException) { return; }
+        await LoadAsync(reset: true);
+    }
+
+    private Task More() => LoadAsync(reset: false);
+
+    private async Task LoadAsync(bool reset)
+    {
+        _loading = true;
+        var page = reset ? 1 : _page + 1;
+        var result = await Members.ListRidersAsync(_search, page);
+        _loading = false;
+        _error = result.Error;
+        if (result.Value is not { } found) return;
+
+        _page = page;
+        _hasMore = found.HasMore;
+        _riders = reset ? found.Items : [.. _riders ?? [], .. found.Items];
+    }
+}

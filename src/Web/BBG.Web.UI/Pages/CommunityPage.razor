@@ -1,5 +1,6 @@
 @page "/community"
 @inject ICommunityApi Community
+@inject IMembersApi Members
 
 <PageTitle>Community · BBG MOTORRAD</PageTitle>
 
@@ -74,6 +75,25 @@
         </div>
     }
 
+    @if (_riders is { Count: > 0 })
+    {
+        <section class="community-riders" aria-labelledby="riders-title">
+            <header class="section-head">
+                <div>
+                    <p class="eyebrow">The riders</p>
+                    <h2 id="riders-title">Faces behind the visors</h2>
+                </div>
+                <a class="text-link" href="riders">Meet every rider <Icon Name="arrow" Size="16" /></a>
+            </header>
+            <div class="rider-grid">
+                @foreach (var rider in _riders)
+                {
+                    <div data-reveal><RiderTile Rider="rider" /></div>
+                }
+            </div>
+        </section>
+    }
+
     <section class="cta-band" data-reveal>
         <div>
             <p class="eyebrow">The wall</p>
@@ -86,10 +106,16 @@
 
 @code {
     private List<StorySummary>? _stories;
+    private List<RiderCard>? _riders;
     private string? _error;
     private string? _kind;
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        var riders = Members.ListRidersAsync(pageSize: 4);
+        await LoadAsync();
+        _riders = (await riders).Value?.Items;
+    }
 
     private Task Filter(string? kind)
     {

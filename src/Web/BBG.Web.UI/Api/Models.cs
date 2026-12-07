@@ -123,10 +123,16 @@ public sealed record Registration(
     public bool IsActive => Status is "Pending" or "Waitlisted" or "Confirmed";
 }
 
-public sealed record Motorcycle(Guid Id, string Make, string Model, int Year, string? RegistrationNumber);
+public sealed record Motorcycle(
+    Guid Id, string Make, string Model, int Year, string? RegistrationNumber,
+    string? Nickname = null, string? Story = null, Guid? PhotoId = null, int PhotoWidth = 0, int PhotoHeight = 0)
+{
+    public string Name => $"{Make} {Model}";
+}
 
 public sealed record MemberProfile(
-    Guid Id, string Email, string FullName, string PhoneNumber, string? City, DateTimeOffset JoinedAt, IReadOnlyList<Motorcycle> Motorcycles);
+    Guid Id, string Email, string FullName, string PhoneNumber, string? City, DateTimeOffset JoinedAt, IReadOnlyList<Motorcycle> Motorcycles,
+    bool IsPublic = false, string? Handle = null, string? Bio = null, int? RidingSince = null);
 
 public sealed class ProfileForm
 {
@@ -141,6 +147,81 @@ public sealed class MotorcycleForm
     public string Model { get; set; } = string.Empty;
     public int Year { get; set; } = DateTime.Today.Year;
     public string? RegistrationNumber { get; set; }
+    public string? Nickname { get; set; }
+    public string? Story { get; set; }
+
+    public static MotorcycleForm From(Motorcycle bike) => new()
+    {
+        Make = bike.Make, Model = bike.Model, Year = bike.Year, RegistrationNumber = bike.RegistrationNumber,
+        Nickname = bike.Nickname, Story = bike.Story
+    };
+}
+
+/// <summary>What a rider shows the public. A handle is the profile's address: bbgmotorrad.com/riders/handle.</summary>
+public sealed class ShowcaseForm
+{
+    public const int MaxBio = 600;
+
+    public bool IsPublic { get; set; }
+    public string? Handle { get; set; }
+    public string? Bio { get; set; }
+    public int? RidingSince { get; set; }
+
+    public static ShowcaseForm From(MemberProfile p) => new()
+    {
+        IsPublic = p.IsPublic, Handle = p.Handle ?? RiderHandles.Suggest(p.FullName), Bio = p.Bio, RidingSince = p.RidingSince
+    };
+}
+
+public static class RiderHandles
+{
+    /// <summary>A first suggestion from the rider's name: "Asha Rao" becomes "asha-rao".</summary>
+    public static string Suggest(string fullName)
+    {
+        var parts = new List<string>();
+        var current = new System.Text.StringBuilder();
+        foreach (var c in fullName.Normalize(System.Text.NormalizationForm.FormD).ToLowerInvariant())
+        {
+            if (c is >= 'a' and <= 'z' or >= '0' and <= '9') current.Append(c);
+            else if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+            else if (current.Length > 0) { parts.Add(current.ToString()); current.Clear(); }
+        }
+        if (current.Length > 0) parts.Add(current.ToString());
+
+        var handle = string.Join('-', parts);
+        if (handle.Length > 30) handle = handle[..30].TrimEnd('-');
+        return handle.Length >= 3 ? handle : "rider";
+    }
+
+    /// <summary>"Riding since 2009 · 17 years".</summary>
+    public static string? Years(int? since)
+    {
+        if (since is not { } year) return null;
+        var years = DateTime.Today.Year - year;
+        return years switch { <= 0 => $"Riding since {year}", 1 => $"Riding since {year} · 1 year", _ => $"Riding since {year} · {years} years" };
+    }
+}
+
+/// <summary>A bike as the public sees it.</summary>
+public sealed record ShowcaseBike(
+    Guid Id, string Make, string Model, int Year, string? Nickname, string? Story, Guid? PhotoId, int PhotoWidth, int PhotoHeight)
+{
+    public string Name => $"{Make} {Model}";
+}
+
+public sealed record RiderCard(
+    string Handle, string FullName, string? City, int? RidingSince, string? Bio, int BikeCount, string? LeadBike, Guid? CoverPhotoId,
+    DateTimeOffset JoinedAt);
+
+public sealed record RiderProfile(
+    string Handle, string FullName, string? City, string? Bio, int? RidingSince, DateTimeOffset JoinedAt, IReadOnlyList<ShowcaseBike> Bikes);
+
+public sealed record RiderPage(List<RiderCard> Items, int PageNumber, int PageSize, bool HasMore);
+
+public static class Initials
+{
+    public static string Of(string? name) => string.Concat((name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2).Select(part => char.ToUpperInvariant(part[0])));
 }
 
 public sealed record NotificationItem(Guid Id, string Category, string Title, string Body, DateTimeOffset CreatedAt, bool IsRead);

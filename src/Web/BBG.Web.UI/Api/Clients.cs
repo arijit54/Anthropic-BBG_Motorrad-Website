@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using Microsoft.JSInterop;
 
 namespace BBG.Web.UI.Api;
 
@@ -36,6 +37,12 @@ public interface IMembersApi
     Task<ApiResult> UpdateProfileAsync(ProfileForm form, CancellationToken ct = default);
     Task<ApiResult> AddMotorcycleAsync(MotorcycleForm form, CancellationToken ct = default);
     Task<ApiResult> RemoveMotorcycleAsync(Guid motorcycleId, CancellationToken ct = default);
+    Task<ApiResult> UpdateMotorcycleAsync(Guid motorcycleId, MotorcycleForm form, CancellationToken ct = default);
+    Task<ApiResult> SetMotorcyclePhotoAsync(Guid motorcycleId, PreparedPhoto photo, CancellationToken ct = default);
+    Task<ApiResult> RemoveMotorcyclePhotoAsync(Guid motorcycleId, CancellationToken ct = default);
+    Task<ApiResult> UpdateShowcaseAsync(ShowcaseForm form, CancellationToken ct = default);
+    Task<ApiResult<RiderPage>> ListRidersAsync(string? search = null, int page = 1, int pageSize = 24, CancellationToken ct = default);
+    Task<ApiResult<RiderProfile>> GetRiderAsync(string handle, CancellationToken ct = default);
 }
 
 public interface INotificationsApi
@@ -128,7 +135,7 @@ internal sealed class RegistrationsApi(HttpClient http) : IRegistrationsApi
         await ApiResponseReader.ReadAsync(await http.PostAsync($"api/registrations/{registrationId}/cancel", null, ct), ct);
 }
 
-internal sealed class MembersApi(HttpClient http) : IMembersApi
+internal sealed class MembersApi(HttpClient http, IJSRuntime js) : IMembersApi
 {
     public async Task<ApiResult<MemberProfile>> GetMyProfileAsync(CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync<MemberProfile>(await http.GetAsync("api/members/me", ct), ct);
@@ -144,6 +151,33 @@ internal sealed class MembersApi(HttpClient http) : IMembersApi
 
     public async Task<ApiResult> RemoveMotorcycleAsync(Guid motorcycleId, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync(await http.DeleteAsync($"api/members/me/motorcycles/{motorcycleId}", ct), ct);
+
+    public async Task<ApiResult> UpdateMotorcycleAsync(Guid motorcycleId, MotorcycleForm form, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync(await http.PutAsJsonAsync($"api/members/me/motorcycles/{motorcycleId}", form, ct), ct);
+
+    public async Task<ApiResult> SetMotorcyclePhotoAsync(Guid motorcycleId, PreparedPhoto photo, CancellationToken ct = default)
+    {
+        await using var module = await js.InvokeAsync<IJSObjectReference>("import", ct, PreparedPhotoUpload.Module);
+        using var form = await PreparedPhotoUpload.BuildAsync(module, photo, ct);
+        var result = await ApiResponseReader.ReadAsync(await http.PutAsync($"api/members/me/motorcycles/{motorcycleId}/photo", form, ct), ct);
+        if (result.IsSuccess) await module.InvokeVoidAsync("discard", ct, photo.Key);
+        return result;
+    }
+
+    public async Task<ApiResult> RemoveMotorcyclePhotoAsync(Guid motorcycleId, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync(await http.DeleteAsync($"api/members/me/motorcycles/{motorcycleId}/photo", ct), ct);
+
+    public async Task<ApiResult> UpdateShowcaseAsync(ShowcaseForm form, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync(await http.PutAsJsonAsync("api/members/me/showcase", form, ct), ct);
+
+    public async Task<ApiResult<RiderPage>> ListRidersAsync(string? search = null, int page = 1, int pageSize = 24, CancellationToken ct = default)
+    {
+        var url = $"api/members/riders?page={page}&pageSize={pageSize}" + (string.IsNullOrWhiteSpace(search) ? "" : $"&q={Uri.EscapeDataString(search.Trim())}");
+        return await ApiResponseReader.ReadAsync<RiderPage>(await http.GetAsync(url, ct), ct);
+    }
+
+    public async Task<ApiResult<RiderProfile>> GetRiderAsync(string handle, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<RiderProfile>(await http.GetAsync($"api/members/riders/{Uri.EscapeDataString(handle)}", ct), ct);
 }
 
 internal sealed class NotificationsApi(HttpClient http) : INotificationsApi

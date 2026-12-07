@@ -1,0 +1,17 @@
+@* The fields of a bike, shared by adding and editing one in the garage. *@
+<div class="form-grid">
+    <label>Make <InputText @bind-Value="Form.Make" placeholder="Royal Enfield" maxlength="60" /></label>
+    <label>Model <InputText @bind-Value="Form.Model" placeholder="Himalayan 450" maxlength="60" /></label>
+</div>
+<div class="form-grid">
+    <label>Year <InputNumber @bind-Value="Form.Year" min="1900" max="@(DateTime.Today.Year + 1)" /></label>
+    <label><span>Registration no. <span class="muted">(private)</span></span> <InputText @bind-Value="Form.RegistrationNumber" maxlength="20" /></label>
+</div>
+<label><span>Nickname <span class="muted">(optional)</span></span> <InputText @bind-Value="Form.Nickname" placeholder="Black Pearl" maxlength="40" /></label>
+<label><span>Its story <span class="muted">(optional)</span></span>
+    <InputTextArea rows="3" @bind-Value="Form.Story" maxlength="400" placeholder="The build, the best ride, the road it was made for." />
+</label>
+
+@code {
+    [Parameter, EditorRequired] public MotorcycleForm Form { get; set; } = default!;
+}

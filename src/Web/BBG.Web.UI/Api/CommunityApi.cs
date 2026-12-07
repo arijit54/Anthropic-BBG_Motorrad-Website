@@ -62,6 +62,36 @@ public sealed class GalleryImages(Uri gateway)
 {
     public string Thumb(Guid photoId) => new Uri(gateway, $"api/community/photos/{photoId}/thumb").ToString();
     public string Large(Guid photoId) => new Uri(gateway, $"api/community/photos/{photoId}/large").ToString();
+
+    /// <summary>A bike's photo in a rider's garage (Members service).</summary>
+    public string BikeThumb(Guid photoId) => new Uri(gateway, $"api/members/photos/{photoId}/thumb").ToString();
+    public string BikeLarge(Guid photoId) => new Uri(gateway, $"api/members/photos/{photoId}/large").ToString();
+}
+
+/// <summary>Builds the multipart body for a photo the browser prepared (photo-prep.js): both sizes plus its size.</summary>
+internal static class PreparedPhotoUpload
+{
+    public const string Module = "./_content/BBG.Web.UI/js/photo-prep.js";
+
+    public static async Task<MultipartFormDataContent> BuildAsync(IJSObjectReference module, PreparedPhoto photo, CancellationToken ct)
+    {
+        var form = new MultipartFormDataContent
+        {
+            { new StringContent(photo.Width.ToString(System.Globalization.CultureInfo.InvariantCulture)), "width" },
+            { new StringContent(photo.Height.ToString(System.Globalization.CultureInfo.InvariantCulture)), "height" },
+        };
+        foreach (var size in new[] { "thumb", "large" })
+        {
+            var blob = await module.InvokeAsync<IJSStreamReference>("blob", ct, photo.Key, size);
+            var bytes = new MemoryStream();
+            await using (var stream = await blob.OpenReadStreamAsync(4 * 1024 * 1024, ct)) await stream.CopyToAsync(bytes, ct);
+            bytes.Position = 0;
+            var part = new StreamContent(bytes);
+            part.Headers.ContentType = new MediaTypeHeaderValue(photo.Type);
+            form.Add(part, size, $"{size}.{(photo.Type == "image/webp" ? "webp" : "jpg")}");
+        }
+        return form;
+    }
 }
 
 public interface ICommunityApi
@@ -98,24 +128,10 @@ internal sealed class CommunityApi(HttpClient http, IJSRuntime js) : ICommunityA
 
     public async Task<ApiResult<GalleryPhoto>> SharePhotoAsync(PreparedPhoto photo, string caption, string? place, CancellationToken ct = default)
     {
-        await using var module = await js.InvokeAsync<IJSObjectReference>("import", ct, "./_content/BBG.Web.UI/js/photo-prep.js");
-        using var form = new MultipartFormDataContent
-        {
-            { new StringContent(caption), "caption" },
-            { new StringContent(place ?? string.Empty), "place" },
-            { new StringContent(photo.Width.ToString(System.Globalization.CultureInfo.InvariantCulture)), "width" },
-            { new StringContent(photo.Height.ToString(System.Globalization.CultureInfo.InvariantCulture)), "height" },
-        };
-        foreach (var size in new[] { "thumb", "large" })
-        {
-            var blob = await module.InvokeAsync<IJSStreamReference>("blob", ct, photo.Key, size);
-            var bytes = new MemoryStream();
-            await using (var stream = await blob.OpenReadStreamAsync(4 * 1024 * 1024, ct)) await stream.CopyToAsync(bytes, ct);
-            bytes.Position = 0;
-            var part = new StreamContent(bytes);
-            part.Headers.ContentType = new MediaTypeHeaderValue(photo.Type);
-            form.Add(part, size, $"{size}.{(photo.Type == "image/webp" ? "webp" : "jpg")}");
-        }
+        await using var module = await js.InvokeAsync<IJSObjectReference>("import", ct, PreparedPhotoUpload.Module);
+        using var form = await PreparedPhotoUpload.BuildAsync(module, photo, ct);
+        form.Add(new StringContent(caption), "caption");
+        form.Add(new StringContent(place ?? string.Empty), "place");
 
         var result = await ApiResponseReader.ReadAsync<GalleryPhoto>(await http.PostAsync("api/community/photos", form, ct), ct);
         if (result.IsSuccess) await module.InvokeVoidAsync("discard", ct, photo.Key);
