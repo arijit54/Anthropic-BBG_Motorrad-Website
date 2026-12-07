@@ -12,5 +12,17 @@ internal sealed class MemberRepository(MembersDbContext db) : IMemberRepository
     public Task<bool> ExistsAsync(Guid memberId, CancellationToken cancellationToken) =>
         db.Members.AnyAsync(m => m.Id == memberId, cancellationToken);
 
+    public Task<bool> HandleTakenAsync(string handle, Guid exceptMemberId, CancellationToken cancellationToken) =>
+        db.Members.AnyAsync(m => m.Handle == handle && m.Id != exceptMemberId, cancellationToken);
+
     public void Add(Member member) => db.Members.Add(member);
+}
+
+internal sealed class MotorcyclePhotoStore(MembersDbContext db) : IMotorcyclePhotoStore
+{
+    public void Add(IEnumerable<MotorcyclePhoto> photos) => db.MotorcyclePhotos.AddRange(photos);
+
+    // A rare action (a rider replacing or removing a bike's photo), so loading the two rows is fine.
+    public async Task RemoveAsync(Guid photoId, CancellationToken cancellationToken) =>
+        db.MotorcyclePhotos.RemoveRange(await db.MotorcyclePhotos.Where(p => p.PhotoId == photoId).ToListAsync(cancellationToken));
 }

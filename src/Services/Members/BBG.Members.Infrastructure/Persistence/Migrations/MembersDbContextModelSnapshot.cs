@@ -18,7 +18,7 @@ namespace BBG.Members.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("members")
-                .HasAnnotation("ProductVersion", "8.0.11")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -27,6 +27,10 @@ namespace BBG.Members.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Bio")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
 
                     b.Property<string>("City")
                         .HasMaxLength(80)
@@ -42,6 +46,13 @@ namespace BBG.Members.Infrastructure.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<string>("Handle")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("JoinedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -50,11 +61,49 @@ namespace BBG.Members.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<int?>("RidingSince")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("FullName");
 
+                    b.HasIndex("Handle")
+                        .IsUnique()
+                        .HasFilter("\"Handle\" IS NOT NULL");
+
+                    b.HasIndex("IsPublic")
+                        .HasFilter("\"IsPublic\"");
+
                     b.ToTable("members", "members");
+                });
+
+            modelBuilder.Entity("BBG.Members.Domain.MotorcyclePhoto", b =>
+                {
+                    b.Property<Guid>("PhotoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Variant")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("PhotoId", "Variant");
+
+                    b.HasIndex("MemberId");
+
+                    b.ToTable("motorcycle_photos", "members");
                 });
 
             modelBuilder.Entity("BBG.Members.Domain.Member", b =>
@@ -77,9 +126,26 @@ namespace BBG.Members.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(60)
                                 .HasColumnType("character varying(60)");
 
+                            b1.Property<string>("Nickname")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)");
+
+                            b1.Property<int>("PhotoHeight")
+                                .HasColumnType("integer");
+
+                            b1.Property<Guid?>("PhotoId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("PhotoWidth")
+                                .HasColumnType("integer");
+
                             b1.Property<string>("RegistrationNumber")
                                 .HasMaxLength(20)
                                 .HasColumnType("character varying(20)");
+
+                            b1.Property<string>("Story")
+                                .HasMaxLength(400)
+                                .HasColumnType("character varying(400)");
 
                             b1.Property<int>("Year")
                                 .HasColumnType("integer");

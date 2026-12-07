@@ -13,6 +13,13 @@ public static class DependencyInjection
         services.AddScoped<ICommandHandler<UpdateProfileCommand>, UpdateProfileHandler>();
         services.AddScoped<ICommandHandler<AddMotorcycleCommand, Guid>, AddMotorcycleHandler>();
         services.AddScoped<ICommandHandler<RemoveMotorcycleCommand>, RemoveMotorcycleHandler>();
+        services.AddScoped<ICommandHandler<UpdateShowcaseCommand>, UpdateShowcaseHandler>();
+        services.AddScoped<ICommandHandler<UpdateMotorcycleCommand>, UpdateMotorcycleHandler>();
+        services.AddScoped<ICommandHandler<SetMotorcyclePhotoCommand, Guid>, SetMotorcyclePhotoHandler>();
+        services.AddScoped<ICommandHandler<RemoveMotorcyclePhotoCommand>, RemoveMotorcyclePhotoHandler>();
+        services.AddScoped<IQueryHandler<ListRidersQuery, Page<RiderCardDto>>, ListRidersHandler>();
+        services.AddScoped<IQueryHandler<GetRiderQuery, RiderProfileDto>, GetRiderHandler>();
+        services.AddScoped<IQueryHandler<GetMotorcyclePhotoQuery, PhotoFileDto>, GetMotorcyclePhotoHandler>();
         services.AddScoped<IQueryHandler<GetProfileQuery, MemberProfileDto>, GetProfileHandler>();
         services.AddScoped<IQueryHandler<GetContactQuery, MemberContactDto>, GetContactHandler>();
         services.AddScoped<IQueryHandler<ListContactsQuery, Page<MemberContactDto>>, ListContactsHandler>();

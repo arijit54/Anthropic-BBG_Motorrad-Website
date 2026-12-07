@@ -37,3 +37,42 @@ internal sealed class ListContactsHandler(IMemberReadModel readModel) : IQueryHa
         return await readModel.ListContactsAsync(query.PageNumber, query.PageSize, cancellationToken);
     }
 }
+
+public sealed record ListRidersQuery(string? Search, int PageNumber, int PageSize) : IQuery<Page<RiderCardDto>>;
+
+internal sealed class ListRidersHandler(IMemberReadModel readModel) : IQueryHandler<ListRidersQuery, Page<RiderCardDto>>
+{
+    public const int MaxPageSize = 48;
+
+    public async Task<Result<Page<RiderCardDto>>> HandleAsync(ListRidersQuery query, CancellationToken cancellationToken)
+    {
+        if (query.PageNumber is < 1 or > 1000 || query.PageSize is < 1 or > MaxPageSize)
+        {
+            return Error.Validation("members.invalid_paging", $"Page must be 1-1000 and page size 1-{MaxPageSize}.");
+        }
+
+        var search = query.Search?.Trim();
+        if (search is { Length: > 60 }) search = search[..60];
+        return await readModel.ListPublicRidersAsync(string.IsNullOrEmpty(search) ? null : search, query.PageNumber, query.PageSize, cancellationToken);
+    }
+}
+
+public sealed record GetRiderQuery(string Handle) : IQuery<RiderProfileDto>;
+
+internal sealed class GetRiderHandler(IMemberReadModel readModel) : IQueryHandler<GetRiderQuery, RiderProfileDto>
+{
+    public async Task<Result<RiderProfileDto>> HandleAsync(GetRiderQuery query, CancellationToken cancellationToken)
+    {
+        var handle = Member.NormaliseHandle(query.Handle);
+        if (handle is null || handle.Length > Member.MaxHandleLength) return MemberErrors.RiderNotFound;
+        return await readModel.GetPublicRiderAsync(handle, cancellationToken) is { } rider ? rider : MemberErrors.RiderNotFound;
+    }
+}
+
+public sealed record GetMotorcyclePhotoQuery(Guid PhotoId, PhotoVariant Variant) : IQuery<PhotoFileDto>;
+
+internal sealed class GetMotorcyclePhotoHandler(IMemberReadModel readModel) : IQueryHandler<GetMotorcyclePhotoQuery, PhotoFileDto>
+{
+    public async Task<Result<PhotoFileDto>> HandleAsync(GetMotorcyclePhotoQuery query, CancellationToken cancellationToken) =>
+        await readModel.GetPhotoAsync(query.PhotoId, query.Variant, cancellationToken) is { } photo ? photo : MemberErrors.PhotoNotFound;
+}

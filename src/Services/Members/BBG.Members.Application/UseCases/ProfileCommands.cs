@@ -39,3 +39,25 @@ internal sealed class UpdateProfileHandler(IMemberRepository members, IUnitOfWor
         return Result.Success();
     }
 }
+
+/// <summary>What the rider shows the public: whether their profile is public, its handle, bio and riding years.</summary>
+public sealed record UpdateShowcaseCommand(Guid MemberId, bool IsPublic, string? Handle, string? Bio, int? RidingSince) : ICommand;
+
+internal sealed class UpdateShowcaseHandler(IMemberRepository members, IUnitOfWork unitOfWork, TimeProvider clock)
+    : ICommandHandler<UpdateShowcaseCommand>
+{
+    public async Task<Result> HandleAsync(UpdateShowcaseCommand command, CancellationToken cancellationToken)
+    {
+        var member = await members.GetAsync(command.MemberId, cancellationToken);
+        if (member is null) return MemberErrors.NotFound;
+
+        var result = member.UpdateShowcase(command.IsPublic, command.Handle, command.Bio, command.RidingSince, clock.GetUtcNow());
+        if (result.IsFailure) return result;
+
+        // The unique index is the final word if two riders pick the same handle at the same moment.
+        if (member.Handle is { } handle && await members.HandleTakenAsync(handle, member.Id, cancellationToken)) return MemberErrors.HandleTaken;
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+}

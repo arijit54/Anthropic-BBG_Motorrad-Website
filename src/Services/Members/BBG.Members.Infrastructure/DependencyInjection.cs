@@ -16,6 +16,7 @@ public static class DependencyInjection
             npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "members")));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<MembersDbContext>());
         services.AddScoped<IMemberRepository, MemberRepository>();
+        services.AddScoped<IMotorcyclePhotoStore, MotorcyclePhotoStore>();
         services.AddScoped<IMemberReadModel, MemberReadModel>();
         return services;
     }
