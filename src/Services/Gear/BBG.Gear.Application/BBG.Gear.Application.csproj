@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BBG.Gear.Domain/BBG.Gear.Domain.csproj" />
+    <ProjectReference Include="../../../Contracts/BBG.Contracts/BBG.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="BBG.Gear.UnitTests" />
+  </ItemGroup>
+</Project>
