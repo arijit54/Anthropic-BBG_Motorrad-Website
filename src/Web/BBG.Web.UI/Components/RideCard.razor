@@ -7,7 +7,7 @@
         {
             @* The whole poster, on a softened copy of itself: cropping it to the card would cut its headline. *@
             <img class="ride-poster-backdrop" src="@Images.PosterThumb(poster.Id)" alt="" loading="lazy" decoding="async" />
-            <img class="ride-poster-img" src="@Images.PosterThumb(poster.Id)" alt="" loading="lazy" decoding="async"
+            <img class="ride-poster-img" src="@Images.PosterThumb(poster.Id)" alt="" loading="lazy" decoding="async" width="@poster.Width" height="@poster.Height"
                  srcset="@(Featured ? $"{Images.PosterThumb(poster.Id)} 640w, {Images.PosterLarge(poster.Id)} 1920w" : null)"
                  sizes="@(Featured ? "(min-width: 900px) 40vw, 100vw" : null)" />
         }
@@ -27,6 +27,19 @@
         <span class="ride-km">@Ride.DistanceKm<small>KM</small></span>
     </div>
     <div class="ride-body">
+        @if (Ride.Poster is not null)
+        {
+            @* On phones the poster stands alone above, so its badges and distance come down here. *@
+            <div class="ride-pills-below">
+                @if (Featured || Ride.Featured)
+                {
+                    <span class="badge featured-badge">@(Ride.Featured ? "Featured" : "Next ride")</span>
+                }
+                <RideAvailability Ride="Ride" />
+                <span class="badge @Ride.Difficulty.ToLowerInvariant()">@Ride.Difficulty</span>
+                <span class="badge">@Ride.DistanceKm km</span>
+            </div>
+        }
         <p class="ride-kicker"><span>@RideFormat.Category(Ride.Category)</span><span>@RideFormat.Duration(Ride)</span></p>
         <h3>@Ride.Title</h3>
         <p class="ride-when">@RideFormat.Dates(Ride)</p>

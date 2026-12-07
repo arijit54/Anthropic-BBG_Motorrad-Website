@@ -1015,16 +1015,31 @@ a.badge.y:hover { background: color-mix(in srgb, var(--bbg-yellow) 10%, transpar
 .poster-drop.busy::after { content: "Preparing…"; position: absolute; inset: 0; display: grid; place-items: center; background: rgb(10 10 10 / .75); color: var(--bbg-yellow); }
 .poster-side { flex: 1 1 220px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
-/* On a card the whole poster stands on a softened copy of itself; cropping it would cut its headline. */
-.ride-art.has-poster { overflow: hidden; background: var(--bbg-charcoal); }
-.ride-art .ride-poster-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(22px) brightness(.5); transform: scale(1.2); }
-/* The poster stands on the right; the badges and the distance move left, so nothing covers its headline. */
-.ride-art .ride-poster-img { position: absolute; right: 14px; top: 14px; height: calc(100% - 28px); width: auto; max-width: 52%; object-fit: contain; object-position: right top;
-  box-shadow: 0 14px 40px rgb(0 0 0 / .55); transition: transform .5s var(--bbg-ease); transform-origin: right center; }
-.ride-card:hover .ride-poster-img { transform: scale(1.03); }
-.ride-art.has-poster .pills { right: auto; max-width: calc(48% - 28px); flex-direction: column; align-items: flex-start; }
-.ride-art.has-poster .ride-km { right: auto; left: 16px; }
-.ride-art.has-poster::after { background: linear-gradient(90deg, rgb(10 10 10 / .7), transparent 55%); }
+/* Ride cards with a poster. On phones the poster is shown whole at its own shape, nothing over it, and its badges
+   sit in the card's text below. On wider cards it stands on the right of the frame over a softened copy of itself,
+   with the badges on the left. Its box is set by the frame's edges, never by its own size, which every browser
+   lays out the same way. */
+.ride-pills-below { display: none; }
+.ride-art.has-poster { background: var(--bbg-charcoal); }
+.ride-art .ride-poster-backdrop { display: none; }
+@media (max-width: 719px) {
+  .ride-art.has-poster, .featured .ride-art.has-poster { aspect-ratio: auto; min-height: 0; }
+  .ride-art.has-poster::after, .ride-art.has-poster .pills, .ride-art.has-poster .ride-km { display: none; }
+  .ride-art .ride-poster-img { display: block; width: 100%; height: auto; }
+  .ride-pills-below { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+}
+@media (min-width: 720px) {
+  .ride-art.has-poster { overflow: hidden; }
+  .ride-art .ride-poster-backdrop { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    filter: blur(22px) brightness(.5); transform: scale(1.2); }
+  .ride-art .ride-poster-img { position: absolute; top: 14px; right: 14px; bottom: 14px; left: 48%; width: calc(52% - 14px); height: calc(100% - 28px);
+    object-fit: contain; object-position: right center; filter: drop-shadow(0 14px 30px rgb(0 0 0 / .55)); transition: transform .5s var(--bbg-ease);
+    transform-origin: right center; }
+  .ride-card:hover .ride-poster-img { transform: scale(1.03); }
+  .ride-art.has-poster .pills { right: auto; max-width: calc(48% - 28px); flex-direction: column; align-items: flex-start; }
+  .ride-art.has-poster .ride-km { right: auto; left: 16px; }
+  .ride-art.has-poster::after { background: linear-gradient(90deg, rgb(10 10 10 / .7), transparent 55%); }
+}
 
 /* The ride's page: the poster softened behind the title, and whole beside it on wide screens. */
 .hero.has-poster .poster-backdrop { object-fit: cover; filter: blur(28px) saturate(1.1) brightness(.55); transform: scale(1.15); }
