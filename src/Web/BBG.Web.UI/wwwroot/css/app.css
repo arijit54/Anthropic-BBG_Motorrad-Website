@@ -1198,3 +1198,26 @@ a.badge.y:hover { background: color-mix(in srgb, var(--bbg-yellow) 10%, transpar
 .contact-email { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; margin-top: 10px; padding-top: 22px; border-top: 1px solid var(--bbg-border); }
 .contact-address { color: var(--bbg-light-grey); font-size: 15px; overflow-wrap: anywhere; }
 .contact-address:hover { color: var(--bbg-yellow); }
+
+/* ================= Live map & SOS hub ================= */
+.live-hub > * + * { margin-top: clamp(48px, 7vw, 96px); }
+.live-hub > .live-alerts { margin-top: 32px; max-width: 640px; }
+.live-signin { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: clamp(22px, 3vw, 32px); }
+.live-signin > svg { color: var(--bbg-yellow); }
+.live-signin .h3 { margin: 0 0 4px; }
+.live-signin p { margin: 0; }
+.live-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.live-card { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; padding: 20px 22px; border: 1px solid var(--bbg-border); background: var(--bbg-bg-card); }
+.live-card.on { border-left: 3px solid var(--bbg-yellow); }
+.live-card .grow { flex: 1 1 260px; min-width: 0; }
+.live-card h3 { margin: 0 0 4px; font-size: var(--bbg-fs-h3); overflow-wrap: anywhere; }
+.live-card p { margin: 0; }
+.live-card .btn { flex-shrink: 0; }
+.live-date { display: flex; flex-direction: column; align-items: center; min-width: 56px; font: 500 11px var(--bbg-font-condensed); letter-spacing: .2em; text-transform: uppercase; color: var(--bbg-text-muted); }
+.live-date strong { font: 400 36px/1 var(--bbg-font-display); color: var(--bbg-white); letter-spacing: 0; }
+.live-sos-note { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px !important; color: var(--bbg-danger); font-weight: 600; font-size: 14px; }
+.live-empty { margin: 0; }
+.live-hint { margin-top: 20px; }
+.live-later { margin-top: clamp(40px, 6vw, 72px) !important; }
+.live-privacy { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
+@media (max-width: 599px) { .live-card .btn { width: 100%; } }

@@ -25,7 +25,7 @@ The website (Blazor WebAssembly) and the app (MAUI Blazor Hybrid) render the sam
 | Registration states | `Components/RegistrationStatusPanel.razor`, `Components/StatusBadge.razor` |
 | Icons | `Components/Icon.razor` (inline stroke SVG) |
 | Navigation | `Shared/MainLayout.razor`: top bar on wide screens; below 760 px, and so always in the app, a compact header and a bottom tab bar |
-| Live map and SOS | `Pages/LiveRide.razor`, `Components/LiveMap.razor` (dark map: light tiles inverted in CSS), `Components/SosButton.razor` (press and hold, progress ring) |
+| Live map and SOS | `Pages/LiveHub.razor` (/live: your rides on now, live or not, the next ones, SOS alerts opt-in, how it works) · `Pages/LiveRide.razor`, `Components/LiveMap.razor` (dark map: light tiles inverted in CSS), `Components/SosButton.razor` (press and hold, progress ring) |
 | SOS alerts (push) | `Components/SosAlertsCard.razor` (profile, and a prompt on the live page) · `wwwroot/push-sw.js` (website notifications) · app: `sos` channel, `ic_stat_sos` status icon |
 | App icon and splash | `src/Mobile/BBG.Mobile/Resources` (logo badge on #0B0D0F) |
 

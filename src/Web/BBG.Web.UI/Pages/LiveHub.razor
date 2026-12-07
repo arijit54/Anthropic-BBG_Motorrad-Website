@@ -1,0 +1,220 @@
+@page "/live"
+@inject IRidesApi Rides
+@inject IRegistrationsApi Registrations
+@inject ITrackingApi Tracking
+@inject AuthenticationStateProvider Auth
+
+<PageTitle>Live map &amp; SOS · BBG MOTORRAD</PageTitle>
+
+@* The way into ride day: which of your rides are on now (and live), what is coming up, and how the live map and
+   SOS work. The map itself lives on each ride (rides/{id}/live), because it only makes sense for one ride. *@
+
+<section class="hero compact" aria-labelledby="live-title">
+    <Photo Slot="live" Class="hero-media photo-fill" Seed="3" Road="true" Priority="true" />
+    <div class="hero-content">
+        <p class="eyebrow">Ride day</p>
+        <h1 id="live-title"><span class="hero-line"><span>Live map</span></span><span class="hero-line"><span style="--d:.1s"><em>&amp; SOS.</em></span></span></h1>
+        <p class="lede fade-in">See the whole group on one map while you ride, and call for help with a single press and hold.</p>
+    </div>
+</section>
+
+<div class="container live-hub">
+    <AuthorizeView>
+        <NotAuthorized>
+            <section class="card live-signin" data-reveal>
+                <Icon Name="live" Size="30" />
+                <div class="grow">
+                    <h2 class="h3">Your rides, live</h2>
+                    <p class="muted">The live map is open to confirmed riders and the ride leader while a ride is on. Sign in to see yours.</p>
+                </div>
+                <a class="btn primary" href="login?returnUrl=live">Sign in</a>
+            </section>
+        </NotAuthorized>
+        <Authorized>
+            <ErrorAlert Message="@_error" />
+            @if (_cards is null && _error is null)
+            {
+                <div class="live-list">
+                    <div class="skeleton" style="height:120px"></div>
+                    <div class="skeleton" style="height:120px"></div>
+                </div>
+            }
+            else if (_cards is not null)
+            {
+                <section aria-labelledby="now-title">
+                    <header class="section-head">
+                        <div>
+                            <p class="eyebrow">On now</p>
+                            <h2 id="now-title">Ride day</h2>
+                        </div>
+                    </header>
+                    @if (Now.Count == 0)
+                    {
+                        <div class="card empty live-empty">
+                            <h3>No ride of yours is on right now</h3>
+                            <p>On ride day your ride appears here with its live map. Until then, turn on SOS alerts below so you hear if a rider needs help.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <ul class="live-list" role="list">
+                            @foreach (var card in Now)
+                            {
+                                <li class="live-card on" data-reveal>
+                                    <span class="badge @(card.IsLive ? "ok" : "")">@if (card.IsLive) {<span class="dot pulse"></span>}@(card.IsLive ? "Live" : "Not started")</span>
+                                    <div class="grow">
+                                        <h3>@card.Title</h3>
+                                        <p class="muted small">@When(card) · @(card.Leading ? "You lead" : "Confirmed rider")@(card.RidersOnMap > 0 ? $" · {card.RidersOnMap} on the map" : "")</p>
+                                        @if (card.OpenAlerts > 0)
+                                        {
+                                            <p class="live-sos-note" role="alert"><Icon Name="bell" Size="16" StrokeWidth="2" /> @card.OpenAlerts open SOS @(card.OpenAlerts == 1 ? "alert" : "alerts")</p>
+                                        }
+                                    </div>
+                                    <a class="btn primary" href="rides/@card.RideId/live"><Icon Name="map" Size="18" StrokeWidth="2" /> @(card.Leading && !card.IsLive ? "Start live ride" : "Open live map")</a>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+
+                @if (Later.Count > 0)
+                {
+                    <section aria-labelledby="later-title" class="live-later">
+                        <header class="section-head">
+                            <div>
+                                <p class="eyebrow">Coming up</p>
+                                <h2 id="later-title">Your next rides</h2>
+                            </div>
+                            <a class="text-link" href="my-rides">My rides <Icon Name="arrow" Size="16" /></a>
+                        </header>
+                        <ul class="live-list" role="list">
+                            @foreach (var card in Later)
+                            {
+                                <li class="live-card" data-reveal>
+                                    <span class="live-date"><strong>@card.StartsAt.LocalDateTime.Day</strong>@card.StartsAt.LocalDateTime.ToString("MMM", System.Globalization.CultureInfo.InvariantCulture)</span>
+                                    <div class="grow">
+                                        <h3>@card.Title</h3>
+                                        <p class="muted small">@When(card) · @(card.Leading ? "You lead" : "Confirmed rider") · the live map opens on ride day</p>
+                                    </div>
+                                    <a class="btn" href="rides/@card.RideId">Ride details</a>
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                }
+                else if (Now.Count == 0)
+                {
+                    <p class="muted live-hint">No confirmed rides yet. <a href="rides">Find a ride</a> and register; once you're confirmed it shows up here.</p>
+                }
+            }
+
+            <div class="live-alerts"><SosAlertsCard /></div>
+        </Authorized>
+    </AuthorizeView>
+
+    <section class="live-how" aria-labelledby="how-live-title">
+        <header class="section-head" data-reveal>
+            <div>
+                <p class="eyebrow">How it works</p>
+                <h2 id="how-live-title">One group, one map</h2>
+            </div>
+        </header>
+        <ol class="ride-steps">
+            <li data-reveal>
+                <span class="step-no">01</span>
+                <Icon Name="flag" Size="26" />
+                <h3>The leader starts</h3>
+                <p>At the meeting point the ride leader starts the live ride. Until then nobody's location is shared.</p>
+            </li>
+            <li data-reveal style="--d:.08s">
+                <span class="step-no">02</span>
+                <Icon Name="locate" Size="26" />
+                <h3>Share your position</h3>
+                <p>Open the live map and allow location. Your phone reports where you are every few seconds while the ride is on.</p>
+            </li>
+            <li data-reveal style="--d:.16s">
+                <span class="step-no">03</span>
+                <Icon Name="users" Size="26" />
+                <h3>See the group</h3>
+                <p>Everyone on the ride sees the whole formation, the route and who is leading. Only riders on this ride can see it.</p>
+            </li>
+            <li data-reveal style="--d:.24s">
+                <span class="step-no">04</span>
+                <Icon Name="bell" Size="26" />
+                <h3>Hold for SOS</h3>
+                <p>Press and hold the SOS button. Your position goes to every rider and the leader at once, as an alert on their phones.</p>
+            </li>
+        </ol>
+        <p class="muted small live-privacy" data-reveal><Icon Name="shield" Size="16" /> When the leader ends the ride, sharing stops and the group's positions disappear from the map.</p>
+    </section>
+</div>
+
+@code {
+    private sealed record LiveCard(Guid RideId, string Title, DateTimeOffset StartsAt, DateTimeOffset? EndsAt, bool Leading, bool OnNow,
+        bool IsLive = false, int RidersOnMap = 0, int OpenAlerts = 0);
+
+    private List<LiveCard>? _cards;
+    private string? _error;
+
+    private List<LiveCard> Now => _cards?.Where(c => c.OnNow).OrderByDescending(c => c.IsLive).ThenBy(c => c.StartsAt).ToList() ?? [];
+    private List<LiveCard> Later => _cards?.Where(c => !c.OnNow && c.StartsAt > DateTimeOffset.UtcNow).OrderBy(c => c.StartsAt).Take(5).ToList() ?? [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await Auth.GetAuthenticationStateAsync()).User;
+        if (user.Identity?.IsAuthenticated != true) return;
+
+        var mine = await Registrations.ListMineAsync();
+        if (!mine.IsSuccess)
+        {
+            _error = mine.Error;
+            return;
+        }
+
+        var cards = new Dictionary<Guid, LiveCard>();
+        var now = DateTimeOffset.UtcNow;
+
+        // Rides you are confirmed on, from a month back (a long expedition may still be on) onwards.
+        foreach (var r in (mine.Value ?? []).Where(r => r.Status == "Confirmed" && r.RideStartsAt > now.AddDays(-30)))
+        {
+            var details = (await Rides.GetAsync(r.RideId)).Value;
+            if (details is { Status: "Cancelled" }) continue;
+            var endsAt = details?.EndsAt;
+            cards[r.RideId] = new LiveCard(r.RideId, details?.Title ?? r.RideTitle, r.RideStartsAt, endsAt, false, IsOn(r.RideStartsAt, endsAt, now));
+        }
+
+        // Captains lead: rides starting within the next day are theirs to start.
+        if (user.IsInRole("admin"))
+        {
+            foreach (var ride in (await Rides.ListUpcomingAsync()).Value ?? [])
+            {
+                var on = IsOn(ride.StartsAt, ride.EndsAt, now);
+                if (on || ride.StartsAt < now.AddDays(14))
+                    cards[ride.Id] = new LiveCard(ride.Id, ride.Title, ride.StartsAt, ride.EndsAt, true, on);
+            }
+        }
+
+        // For rides on now, ask the tracking service whether the live session is running.
+        foreach (var card in cards.Values.Where(c => c.OnNow).ToList())
+        {
+            if ((await Tracking.GetLiveRideAsync(card.RideId)).Value is { } live)
+            {
+                cards[card.RideId] = card with
+                {
+                    Leading = card.Leading || live.IsLeader,
+                    IsLive = live.Session?.IsLive == true,
+                    RidersOnMap = live.Session?.IsLive == true ? live.Riders.Count : 0,
+                    OpenAlerts = live.OpenAlerts.Count,
+                };
+            }
+        }
+
+        _cards = cards.Values.ToList();
+    }
+
+    /// <summary>Ride day: from a few hours before the start (the meeting point) until the evening after the last day.</summary>
+    private static bool IsOn(DateTimeOffset startsAt, DateTimeOffset? endsAt, DateTimeOffset now) =>
+        now >= startsAt.AddHours(-6) && now <= (endsAt ?? startsAt.AddHours(14)).AddHours(6);
+
+    private static string When(LiveCard c) => RideFormat.Dates(new RideSummary(c.RideId, c.Title, "", "", c.StartsAt, 0, "", "", 0, 0, EndsAt: c.EndsAt));
+}
