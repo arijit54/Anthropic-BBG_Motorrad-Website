@@ -8,7 +8,7 @@ namespace BBG.ArchitectureTests;
 /// </summary>
 public class ServiceBoundaryTests
 {
-    private static readonly string[] Services = ["Identity", "Members", "Rides", "Registrations", "Notifications", "Tracking", "Community"];
+    private static readonly string[] Services = ["Identity", "Members", "Rides", "Registrations", "Notifications", "Tracking", "Community", "Gear"];
     private static readonly string[] Layers = ["Domain", "Application", "Infrastructure", "Api"];
 
     public static TheoryData<string> AllServices() => new(Services);

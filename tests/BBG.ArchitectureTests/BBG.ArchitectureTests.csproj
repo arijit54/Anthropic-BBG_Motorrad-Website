@@ -20,5 +20,6 @@
     <ProjectReference Include="../../src/Services/Notifications/BBG.Notifications.Api/BBG.Notifications.Api.csproj" />
     <ProjectReference Include="../../src/Services/Tracking/BBG.Tracking.Api/BBG.Tracking.Api.csproj" />
     <ProjectReference Include="../../src/Services/Community/BBG.Community.Api/BBG.Community.Api.csproj" />
+    <ProjectReference Include="../../src/Services/Gear/BBG.Gear.Api/BBG.Gear.Api.csproj" />
   </ItemGroup>
 </Project>

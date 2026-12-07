@@ -11,7 +11,10 @@ public enum NotificationCategory
     SosRaised,
     SosResolved,
     RideUpdated,
-    RegistrationWaitlisted
+    RegistrationWaitlisted,
+    GearListingApproved,
+    GearListingRejected,
+    GearInterest
 }
 
 /// <summary>An in-app notification in a member's inbox.</summary>
