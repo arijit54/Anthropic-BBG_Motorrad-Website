@@ -8,8 +8,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=Oswald:wght@400;500;600&display=swap" />
-    <link rel="stylesheet" href="_content/BBG.Web.UI/css/tokens.css" />
-    <link rel="stylesheet" href="_content/BBG.Web.UI/css/app.css" />
+    <link rel="stylesheet" href="_content/BBG.Web.UI/css/tokens#[.{fingerprint}].css" />
+    <link rel="stylesheet" href="_content/BBG.Web.UI/css/app#[.{fingerprint}].css" />
+    <!-- The build fills these in: each file's name carries a hash of its content, so a new release is never
+         served from a browser's cache of the old one. -->
+    <link rel="preload" id="webassembly" />
+    <script type="importmap"></script>
     <script src="_content/BBG.Web.UI/js/chrome.js" defer></script>
     <link rel="icon" type="image/png" href="_content/BBG.Web.UI/favicon.png" />
     <meta name="theme-color" content="#0A0A0A" />
@@ -19,6 +23,6 @@
     <div id="blazor-error-ui">
         Something went wrong. <a href="" class="reload">Reload</a>
     </div>
-    <script src="_framework/blazor.webassembly.js"></script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
 </body>
 </html>
