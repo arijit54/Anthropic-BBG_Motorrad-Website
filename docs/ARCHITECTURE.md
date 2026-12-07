@@ -47,15 +47,16 @@ flowchart LR
     REG <==>|events| MQ
     MQ ==>|events| NOTI
     TRK ==>|SOS events| MQ
+    ID ==>|account e-mail events| MQ
 ```
 
 | Service | Owns (single source of truth) | Public REST (via gateway) | Internal REST (service token) | Broker |
 |---|---|---|---|---|
-| **Identity** | Accounts, password hashes, roles; issues JWTs | `POST /api/identity/register`, `/login` | `POST /internal/identity/token` (client credentials) | – |
+| **Identity** | Accounts, password hashes, roles; issues JWTs; e-mail confirmation and password reset (one-time codes, stored hashed) | `POST /api/identity/register`, `/login`, `/verify-email`, `/password/forgot`, `/password/reset`; signed in: `GET /me`, `POST /verify-email/resend`, `/password/change` | `POST /internal/identity/token` (client credentials) | publishes `EmailVerificationRequested`, `PasswordResetRequested`, `PasswordChanged` |
 | **Members** | Rider profiles, garage (motorcycles and their photos), public rider showcase | `/api/members/me`, `/me/motorcycles` (+ `/{id}/photo`), `PUT /me/showcase`; public `GET /api/members/riders`, `/riders/{handle}`, `/photos/{id}/{variant}` | `GET /internal/members/{id}/contact`, `/internal/members/contacts` | – |
 | **Rides** | Rides, **seat capacity**, seat reservations, ride posters | `GET /api/rides`, `GET /api/rides/{id}`, `POST /api/rides` (admin), `POST /api/rides/{id}/cancel` (admin), `PUT`/`DELETE /api/rides/{id}/poster` (admin), public `GET /api/rides/posters/{id}/{variant}` | `GET /internal/rides/{id}` | consumes `RideRegistrationSubmitted`, `RideRegistrationCancelled`; publishes `RideRegistrationConfirmed/Rejected`, `RideScheduled`, `RideCancelled` |
 | **Registrations** | A member's request to join a ride and its status | `POST /api/registrations`, `GET /me`, `GET /{id}`, `POST /{id}/cancel` | `GET /internal/registrations/rides/{id}/confirmed-members` | publishes `RideRegistrationSubmitted`, `RideRegistrationCancelled`; consumes `Confirmed`, `Rejected`, `RideCancelled` |
-| **Notifications** | In-app inbox; e-mail; push (SOS) to the app and website | `GET /api/notifications/me`, `POST /{id}/read`, `PUT /push/devices` | – | consumes `Confirmed`, `Rejected`, `RideScheduled`, `RideCancelled`, `SosRaised`, `SosResolved` |
+| **Notifications** | In-app inbox; e-mail; push (SOS) to the app and website | `GET /api/notifications/me`, `POST /{id}/read`, `PUT /push/devices` | – | consumes `Confirmed`, `Rejected`, `RideScheduled`, `RideCancelled`, `SosRaised`, `SosResolved`, and Identity's account e-mail events |
 | **Tracking** | Live sessions, each rider's latest position, SOS alerts | `GET /api/tracking/rides/{id}`, `POST …/session/start` and `…/end` (leader), `POST …/positions`, `POST …/sos`, `POST /api/tracking/sos/{id}/acknowledge` and `/resolve`; SignalR hub `/api/tracking/hub` | – | publishes `SosRaised`, `SosResolved` (outbox) |
 | **Community** | Gallery photos (shared by riders, published by captains) and brotherhood stories | `GET /api/community/photos`, `POST` (rider), `/mine`, `/pending` and `POST /{id}/publish` (admin), `DELETE /{id}`, public `GET /photos/{id}/{variant}`; `GET /api/community/stories`, `/{id}`, `POST`/`PUT`/`DELETE` (admin) | – | – |
 | **Gateway** | Nothing (no business logic) | Routes `/api/**` only | – | – |
@@ -73,7 +74,8 @@ enforce the structural ones, so a violation fails the build.
    (client-credentials) and the callee requires the `service` role.
 4. **The message broker is used only for ride registrations and notifications.** Those are the
    flows where the work is naturally asynchronous: the seat decision, its compensation, and fan-out to riders.
-   SOS alerts reach riders through this same notification flow (`SosRaised`, `SosResolved`).
+   SOS alerts reach riders through this same notification flow (`SosRaised`, `SosResolved`), and so do
+   account e-mails (confirm your address, reset your password, password changed) from Identity.
    The Tracking service's SignalR hub is not service-to-service communication: it pushes live
    changes from one service to the clients watching a ride, through the gateway.
 5. **Database per service.** Each service has its own PostgreSQL server (separate containers in
@@ -313,4 +315,12 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
   shows "not set up" and everything else still works. iOS push (APNs through Firebase) is not wired yet.
 - **FCM token rotation.** A rotated FCM token is re-registered the next time the app starts with the rider
   signed in; until then, pushes to the old token fail and the inbox and e-mail still deliver.
+- **Account e-mails.** Identity queues them through its outbox; Notifications sends them straight to the account's
+  address (never to the inbox, as the links carry one-time codes). Codes are 256-bit random, stored only as a
+  SHA-256 hash, single-use, superseded by a newer one, 24 h (confirm) or 1 h (reset), and resent at most once a
+  minute. "Forgot password" answers the same whether or not the address has an account.
+- **Unconfirmed members are not blocked.** They see a reminder and can use everything. If the club wants it,
+  ride registration can require a confirmed address (Identity would add an `email_verified` claim to the JWT).
+- **A password change does not sign out other devices.** JWTs are stateless and last 8 hours. To end other
+  sessions at once, add a security stamp claim that services check, or shorter tokens with refresh tokens.
 - **Kubernetes manifests / Helm** once the club outgrows a single host.

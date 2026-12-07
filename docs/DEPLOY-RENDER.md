@@ -151,6 +151,27 @@ web tool you trust). Add `Push__WebPush__PublicKey`, `Push__WebPush__PrivateKey`
 `Push__WebPush__Subject` (`mailto:` plus your e-mail) to `bbgmotorrad-secrets`, then redeploy
 `bbgmotorrad-notifications`. Without them everything else works, and alerts still show in the site's inbox.
 
+## Sending e-mail (sign-up confirmation, password reset)
+
+New members get an e-mail to confirm their address, and "Forgot password?" on the sign-in page e-mails a reset
+link. Until you set up sending, the `bbgmotorrad-notifications` service only writes these e-mails to its log
+(**Logs** tab): members can still use everything, they just can't reset a forgotten password on their own.
+
+To send real e-mail, take a free SMTP plan (Brevo's free plan sends up to 300 mails a day; verify the sender
+address it asks for), then in Render open **bbgmotorrad-notifications → Environment** and set:
+
+| Key | Value |
+|---|---|
+| `Email__Provider` | `Smtp` |
+| `Email__SmtpHost` | e.g. `smtp-relay.brevo.com` |
+| `Email__SmtpPort` | `587` |
+| `Email__SmtpUserName` | the SMTP login the provider shows |
+| `Email__SmtpPassword` | the SMTP key (a secret: only here) |
+| `Email__FromAddress` | the sender address you verified, e.g. `rides@bbgmotorrad.com` |
+
+Save; the service restarts. Links in the e-mails open `https://bbgmotorrad.onrender.com` (set by
+`AccountLinks__WebsiteUrl` on `bbgmotorrad-identity` in `render.yaml`; change it there once your own domain works).
+
 ## Troubleshooting
 
 | Symptom | Likely cause |
@@ -161,6 +182,7 @@ web tool you trust). Add `Push__WebPush__PublicKey`, `Push__WebPush__PrivateKey`
 | Log says "password authentication failed" or "hidden password" | The password was copied as `********`; reveal it in Neon and copy again |
 | Registrations stay "Pending" | `RabbitMq__Uri` missing or wrong; check the `bbgmotorrad-rides` logs |
 | Everything stopped near the end of the month | The 750 free hours ran out; they reset on the 1st |
+| No confirmation or reset e-mail arrives | E-mail isn't set up yet (see *Sending e-mail*): the mail is in the `bbgmotorrad-notifications` log. Otherwise check spam, and that `Email__FromAddress` is verified with the provider |
 | Blueprint says the group `bbgmotorrad-secrets` doesn't exist | Create it first (step 3), with that exact name |
 
 When the club wants a site that never sleeps, the same code runs on one small server: see

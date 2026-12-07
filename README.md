@@ -62,6 +62,10 @@ docker compose up --build
 The account whose e-mail matches `ADMIN_EMAIL` becomes a ride captain (admin) when it signs up,
 and can plan and cancel rides.
 
+Sign-up e-mails a link to confirm the address; "Forgot password?" e-mails a reset link (Profile → Account &
+security changes the password). With `EMAIL_PROVIDER=Log`, the default, these e-mails are written to the log
+instead of sent: `docker compose logs notifications-api` shows them with their links. Links open `WEBSITE_URL`.
+
 ### Put it online for free
 
 - **No card, no computer:** [docs/DEPLOY-RENDER.md](docs/DEPLOY-RENDER.md) uses Render's free plan

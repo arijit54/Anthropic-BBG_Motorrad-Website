@@ -28,6 +28,7 @@ The website (Blazor WebAssembly) and the app (MAUI Blazor Hybrid) render the sam
 | Live map and SOS | `Pages/LiveHub.razor` (/live: your rides on now, live or not, the next ones, SOS alerts opt-in, how it works) · `Pages/LiveRide.razor`, `Components/LiveMap.razor` (dark map: light tiles inverted in CSS), `Components/SosButton.razor` (press and hold, progress ring) |
 | SOS alerts (push) | `Components/SosAlertsCard.razor` (profile, and a prompt on the live page) · `wwwroot/push-sw.js` (website notifications) · app: `sos` channel, `ic_stat_sos` status icon |
 | About page | `Pages/AboutPage.razor` (/about): story, values, how a ride works, ride code, contact (WhatsApp and e-mail from the `CLUB_*` settings, see `ClubInfo.cs`) |
+| Account pages | `Pages/VerifyEmail.razor`, `ForgotPassword.razor`, `ResetPassword.razor` (glass auth card, round result icon) · `Components/AccountSecurityCard.razor` (profile) · `Components/PasswordFields.razor` (show/hide, rules tick as they are met) · `Components/VerifyEmailBanner.razor` (solid floating pill at the bottom, above the app's tab bar) |
 | The app | Same pages with `html.app`: bottom tab bar, no footer, shorter page headers, opening shot ending above the tab bar (the "The app" block at the end of `app.css`) |
 | App icon, splash, system bars | `src/Mobile/BBG.Mobile/Resources` (logo badge on #0A0A0A) · `wwwroot/index.html` boot screen (badge, wordmark, tagline) · `Platforms/Android/Resources/values/colors.xml` and `MainActivity.PaintSystemBars` (black status and navigation bars, light icons) |
 
