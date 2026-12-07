@@ -164,7 +164,7 @@ public sealed class Ride
     }
 
     private string RouteKey() =>
-        string.Join('|', _stops.Select(s => FormattableString.Invariant($"{s.Name}@{s.Latitude},{s.Longitude}"))) + "#" + DistanceKm;
+        string.Join('|', _stops.Select(s => FormattableString.Invariant($"{s.Name}:{s.Kind}@{s.Latitude},{s.Longitude}"))) + "#" + DistanceKm;
 
     private static Result Validate(RideDetails details, RideRoute route, DateTimeOffset now)
     {

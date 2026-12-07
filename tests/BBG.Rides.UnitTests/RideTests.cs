@@ -363,4 +363,12 @@ public class RideTests
     {
         Assert.Equal(RideErrors.CancellationReasonRequired, NewRide().Cancel(" ").Error);
     }
+
+    [Fact]
+    public void A_stop_is_a_plain_waypoint_unless_given_a_kind()
+    {
+        Assert.Equal(StopKind.Waypoint, RouteStop.Create("Kolaghat", 22.43, 87.87).Value.Kind);
+        Assert.Equal(StopKind.Food, RouteStop.Create("Sher-e-Punjab dhaba", 22.43, 87.87, StopKind.Food).Value.Kind);
+        Assert.Equal(RideErrors.InvalidStopKind, RouteStop.Create("Kolaghat", 22.43, 87.87, (StopKind)99).Error);
+    }
 }

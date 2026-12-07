@@ -60,6 +60,7 @@ public sealed class RidesDbContext(DbContextOptions<RidesDbContext> options) : D
             {
                 s.ToJson("stops");
                 s.Property(x => x.Name).HasMaxLength(RouteStop.MaxNameLength);
+                s.Property(x => x.Kind).HasConversion<string>();
             });
             b.Navigation(x => x.Stops).UsePropertyAccessMode(PropertyAccessMode.Field);
         });

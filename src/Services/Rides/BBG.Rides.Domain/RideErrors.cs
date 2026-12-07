@@ -9,6 +9,7 @@ public static class RideErrors
     public static readonly Error InvalidStopCount = Error.Validation("rides.invalid_stop_count", $"A route needs a start and a finish, and at most {RideRoute.MaxStops} stops in all.");
     public static readonly Error InvalidStopName = Error.Validation("rides.invalid_stop_name", $"Every stop needs a name of at most {RouteStop.MaxNameLength} characters.");
     public static readonly Error InvalidStopPosition = Error.Validation("rides.invalid_stop_position", "A stop's position is not on the map.");
+    public static readonly Error InvalidStopKind = Error.Validation("rides.invalid_stop_kind", "Choose what happens at the stop: fuel, food, a break, a viewpoint, a regroup or the night's stay.");
     public static readonly Error InvalidRoute = Error.Validation("rides.invalid_route", "The route could not be read.");
     public static readonly Error InvalidDescription = Error.Validation("rides.invalid_description", "Description must be at most 4000 characters.");
     public static readonly Error StartInPast = Error.Validation("rides.start_in_past", "A ride must start in the future.");

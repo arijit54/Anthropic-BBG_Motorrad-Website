@@ -29,7 +29,7 @@ internal sealed class RoutePlanning(IRoadRouter router) : IRoutePlanning
         var routeStops = new List<RouteStop>(stops.Count);
         foreach (var s in stops)
         {
-            var stop = RouteStop.Create(s.Name, s.Latitude, s.Longitude);
+            var stop = RouteStop.Create(s.Name, s.Latitude, s.Longitude, s.Kind);
             if (stop.IsFailure) return stop.Error;
             routeStops.Add(stop.Value);
         }
@@ -56,7 +56,7 @@ internal sealed class PreviewRouteHandler(IRoutePlanning planning) : IQueryHandl
 
         var (route, legs) = planned.Value;
         return new RoutePlanDto(
-            route.Stops.Select(s => new RouteStopDto(s.Name, s.Latitude, s.Longitude)).ToList(),
+            route.Stops.Select(s => new RouteStopDto(s.Name, s.Latitude, s.Longitude, s.Kind)).ToList(),
             Math.Round(route.DistanceKm, 1), route.DurationMinutes, route.Geometry,
             legs.Select(l => Math.Round(l, 1)).ToList(), route.Source.ToString());
     }

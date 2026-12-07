@@ -39,7 +39,7 @@
                 HomeLongitude = Stops.Count > 0 ? Stops[0].Longitude : o.HomeLongitude,
                 Editable = false
             }, null);
-            await _module.InvokeVoidAsync("render", _map, Stops, Geometry, -1, true);
+            await _module.InvokeVoidAsync("render", _map, Stops.Select(s => RoutePlanner.MapStop(s.Name, s.Latitude, s.Longitude, s.Kind)).ToList(), Geometry, -1, true);
         }
         catch (JSException)
         {

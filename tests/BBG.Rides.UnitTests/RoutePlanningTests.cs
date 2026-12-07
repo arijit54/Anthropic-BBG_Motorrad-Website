@@ -160,4 +160,25 @@ public class RoutePlanningTests
 
         Assert.Empty(outbox.Events);
     }
+
+    [Fact]
+    public async Task Marking_a_stop_as_a_fuel_stop_keeps_the_measured_route_and_tells_riders()
+    {
+        var rides = new InMemoryRides();
+        var ride = RideTests.NewRide(capacity: 5);
+        var memberId = Guid.NewGuid();
+        ride.ReserveSeat(Guid.NewGuid(), memberId, Clock.Now);
+        rides.Add(ride);
+        var router = new FakeRouter(null);
+        var outbox = new RecordingOutbox();
+        var typed = ride.Stops.Select((s, i) => new RouteStopDto(s.Name, s.Latitude, s.Longitude, i == 1 ? StopKind.Overnight : StopKind.Fuel)).ToList();
+
+        await new UpdateRideHandler(rides, new RoutePlanning(router), outbox, new CountingUnitOfWork(), Clock)
+            .HandleAsync(new UpdateRideCommand(ride.Id, RideTests.Details(ride.StartsAt, capacity: 5), typed), CancellationToken.None);
+
+        Assert.Equal(0, router.Calls);
+        Assert.Equal([StopKind.Fuel, StopKind.Overnight], ride.Stops.Select(s => s.Kind));
+        Assert.Equal(120, ride.DistanceKm);
+        Assert.Equal([RideUpdatedChanges.Route], outbox.Single<RideUpdated>().Changes);
+    }
 }

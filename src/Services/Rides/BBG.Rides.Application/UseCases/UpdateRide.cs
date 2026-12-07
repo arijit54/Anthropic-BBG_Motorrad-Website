@@ -44,7 +44,7 @@ internal sealed class UpdateRideHandler(
     }
 
     /// <summary>
-    /// When only names (or nothing) changed on the route, keep the measured distance and line instead of asking
+    /// When only names or kinds (or nothing) changed on the route, keep the measured distance and line instead of asking
     /// the router again, so an outage can't turn a road distance into a straight-line one.
     /// </summary>
     private static bool SamePositions(Ride ride, IReadOnlyList<RouteStopDto>? stops) =>
@@ -57,7 +57,7 @@ internal sealed class UpdateRideHandler(
         var renamed = new List<RouteStop>(stops.Count);
         foreach (var (old, input) in ride.Stops.Zip(stops))
         {
-            var stop = RouteStop.Create(input.Name, old.Latitude, old.Longitude);
+            var stop = RouteStop.Create(input.Name, old.Latitude, old.Longitude, input.Kind);
             if (stop.IsFailure) return null; // let the planner report the problem
             renamed.Add(stop.Value);
         }

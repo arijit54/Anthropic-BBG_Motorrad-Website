@@ -13,7 +13,7 @@ internal sealed class RideReadModel(RidesDbContext db) : IRideReadModel
             r.Id, r.Title, r.Description, r.MeetingPoint, r.Destination, r.StartsAt, r.DistanceKm,
             r.Difficulty.ToString(), r.Status.ToString(), r.CancellationReason,
             r.Capacity, r.SeatsAvailable, r.CaptainId,
-            r.Stops.Select(s => new RouteStopDto(s.Name, s.Latitude, s.Longitude)).ToList(),
+            r.Stops.Select(s => new RouteStopDto(s.Name, s.Latitude, s.Longitude, s.Kind)).ToList(),
             r.DurationMinutes, r.RouteGeometry, r.RouteSource.ToString(),
             r.Category.ToString(), r.EndsAt, r.IsFeatured, r.WaitlistCount);
     }

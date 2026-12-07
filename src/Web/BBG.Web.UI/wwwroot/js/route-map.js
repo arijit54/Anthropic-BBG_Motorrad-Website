@@ -24,14 +24,46 @@ export function decodePolyline(encoded) {
     return points;
 }
 
-function stopIcon(index, count, selected) {
-    const kind = index === 0 ? "start" : index === count - 1 && count > 1 ? "finish" : "via";
+// The icon markup comes from the app's own icon set (Icon.razor), never from user input.
+function svgIcon(markup, size) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", size); svg.setAttribute("height", size);
+    svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2"); svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = markup;
+    return svg;
+}
+
+// Start in yellow, finish chequered, stops numbered. A stop with a kind (fuel, food…) shows its icon instead of its
+// number; a start or finish with a kind keeps S/F and wears the icon as a small badge.
+function stopIcon(stop, index, count, selected) {
+    const role = index === 0 ? "start" : index === count - 1 && count > 1 ? "finish" : "via";
     const el = document.createElement("div");
-    el.className = `route-pin ${kind}${selected ? " selected" : ""}`;
+    el.className = `route-pin ${role}${stop.kind ? " typed kind-" + stop.kind.toLowerCase() : ""}${selected ? " selected" : ""}`;
     const label = document.createElement("span");
-    label.textContent = kind === "start" ? "S" : kind === "finish" ? "F" : String(index);
+    if (role === "via" && stop.icon) label.appendChild(svgIcon(stop.icon, 17));
+    else label.textContent = role === "start" ? "S" : role === "finish" ? "F" : String(index);
     el.appendChild(label);
+    if (role !== "via" && stop.icon) {
+        const badge = document.createElement("i");
+        badge.className = "route-pin-badge";
+        badge.appendChild(svgIcon(stop.icon, 11));
+        el.appendChild(badge);
+    }
     return L.divIcon({ html: el, className: "route-pin-host", iconSize: [36, 44], iconAnchor: [18, 42], tooltipAnchor: [0, -40] });
+}
+
+function tooltipFor(stop, index, count) {
+    const role = index === 0 ? "Start" : index === count - 1 && count > 1 ? "Finish" : `Stop ${index}`;
+    const el = document.createElement("div");
+    const kicker = document.createElement("small");
+    kicker.textContent = stop.kindLabel ? `${role} · ${stop.kindLabel}` : role;
+    const name = document.createElement("strong");
+    name.textContent = stop.name;
+    el.append(kicker, name);
+    return el;
 }
 
 export async function create(element, options, dotnet) {
@@ -67,19 +99,19 @@ function clearPending(state) {
     state.pending = null;
 }
 
-// stops: [{ name, latitude, longitude }]; geometry: encoded polyline or null (then straight lines are drawn).
+// stops: [{ name, latitude, longitude, kind, kindLabel, icon }]; geometry: encoded polyline or null (then straight lines are drawn).
 export function render(state, stops, geometry, selected, fitView) {
     clearPending(state);
     state.selected = selected;
     for (const m of state.markers) m.remove();
     state.markers = stops.map((s, i) => {
         const marker = L.marker([s.latitude, s.longitude], {
-            icon: stopIcon(i, stops.length, i === selected),
+            icon: stopIcon(s, i, stops.length, i === selected),
             draggable: state.editable, autoPan: true, keyboard: false,
             zIndexOffset: i === selected ? 800 : (i === 0 || i === stops.length - 1 ? 400 : 0),
             title: s.name
         }).addTo(state.map);
-        marker.bindTooltip(s.name, { direction: "top", className: "route-tip" });
+        marker.bindTooltip(tooltipFor(s, i, stops.length), { direction: "top", className: "route-tip" });
         if (state.editable) {
             marker.on("dragstart", () => marker.closeTooltip());
             marker.on("dragend", () => {

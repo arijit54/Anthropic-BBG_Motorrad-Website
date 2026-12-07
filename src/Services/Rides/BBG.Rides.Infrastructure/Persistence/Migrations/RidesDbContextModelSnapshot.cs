@@ -162,6 +162,9 @@ namespace BBG.Rides.Infrastructure.Persistence.Migrations
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAdd();
 
+                            b1.Property<string>("Kind")
+                                .IsRequired();
+
                             b1.Property<double>("Latitude");
 
                             b1.Property<double>("Longitude");

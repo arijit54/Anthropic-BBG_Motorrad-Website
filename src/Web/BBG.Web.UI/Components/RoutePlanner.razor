@@ -106,11 +106,32 @@
                 var stop = Stops[i];
                 var kind = index == 0 ? "start" : index == Stops.Count - 1 ? "finish" : "via";
                 <li @key="stop.Key" class="timeline-stop @kind @(index == _selected ? "selected" : "")" id="stop-@stop.Key">
-                    <span class="timeline-badge" aria-hidden="true">@(kind == "start" ? "S" : kind == "finish" ? "F" : index.ToString())</span>
+                    <span class="timeline-badge @(StopKinds.IsTyped(stop.Kind) ? "typed" : "")" aria-hidden="true">
+                        @if (kind == "via" && StopKinds.IsTyped(stop.Kind)) { <Icon Name="@StopKinds.Icon(stop.Kind)" Size="16" StrokeWidth="2" /> }
+                        else { @(kind == "start" ? "S" : kind == "finish" ? "F" : index.ToString()) }
+                        @if (kind != "via" && StopKinds.IsTyped(stop.Kind)) { <span class="timeline-badge-kind"><Icon Name="@StopKinds.Icon(stop.Kind)" Size="11" StrokeWidth="2.4" /></span> }
+                    </span>
                     <div class="timeline-body">
                         <span class="timeline-kind">@(kind == "start" ? "Start" : kind == "finish" ? "Finish" : $"Stop {index}")</span>
                         <input value="@stop.Name" maxlength="120" aria-label="Name of @(kind == "via" ? $"stop {index}" : kind)"
                                @onchange="e => Rename(stop, e.Value?.ToString())" @onfocus="() => Select(index, false)" />
+                        <button type="button" class="kind-chip @(StopKinds.IsTyped(stop.Kind) ? "on" : "")" @onclick="() => ToggleKinds(stop)"
+                                aria-expanded="@(_kindsFor == stop.Key ? "true" : "false")" aria-label="What happens at @(stop.Name): @StopKinds.Label(stop.Kind). Change">
+                            @if (StopKinds.IsTyped(stop.Kind)) { <Icon Name="@StopKinds.Icon(stop.Kind)" Size="14" StrokeWidth="2" /> @StopKinds.Label(stop.Kind) }
+                            else { <Icon Name="plus" Size="14" StrokeWidth="2" /> <span>Stop type</span> }
+                        </button>
+                        @if (_kindsFor == stop.Key)
+                        {
+                            <div class="kind-tray" role="radiogroup" aria-label="What happens at @stop.Name">
+                                @foreach (var (key, label, icon) in StopKinds.All)
+                                {
+                                    <button type="button" role="radio" aria-checked="@(stop.Kind == key ? "true" : "false")" class="kind-option @(stop.Kind == key ? "on" : "")"
+                                            @onclick="() => SetKind(stop, key)">
+                                        <Icon Name="@icon" Size="18" StrokeWidth="1.9" /><span>@label</span>
+                                    </button>
+                                }
+                            </div>
+                        }
                     </div>
                     <div class="timeline-actions">
                         <button type="button" class="icon-btn" disabled="@(index == 0)" @onclick="() => Move(index, -1)" aria-label="Move @stop.Name earlier"><Icon Name="up" Size="18" StrokeWidth="2" /></button>
@@ -266,6 +287,17 @@
         await RedrawAsync(fit: false);
     }
 
+    private Guid? _kindsFor;
+
+    private void ToggleKinds(PlannedStop stop) => _kindsFor = _kindsFor == stop.Key ? null : stop.Key;
+
+    private async Task SetKind(PlannedStop stop, string kind)
+    {
+        stop.Kind = kind;
+        _kindsFor = null;
+        await RedrawAsync(fit: false);
+    }
+
     private async Task Move(int index, int by)
     {
         var to = index + by;
@@ -364,7 +396,7 @@
     private async Task RedrawAsync(bool fit)
     {
         if (_map is null) return;
-        var stops = Stops.Select(s => new { Name = string.IsNullOrWhiteSpace(s.Name) ? "Unnamed stop" : s.Name, s.Latitude, s.Longitude }).ToList();
+        var stops = Stops.Select(s => MapStop(string.IsNullOrWhiteSpace(s.Name) ? "Unnamed stop" : s.Name, s.Latitude, s.Longitude, s.Kind)).ToList();
         await _module!.InvokeVoidAsync("render", _map, stops, _plan?.Geometry, _selected, fit);
     }
 
@@ -429,6 +461,15 @@
     private static string Coordinates(double lat, double lon) => FormattableString.Invariant($"{lat:0.0000}, {lon:0.0000}");
 
     private sealed record LatLon(double Latitude, double Longitude);
+
+    /// <summary>A stop as route-map.js draws it: the kind's label and icon markup for its pin.</summary>
+    internal static object MapStop(string name, double latitude, double longitude, string? kind) => new
+    {
+        Name = name, Latitude = latitude, Longitude = longitude,
+        Kind = StopKinds.IsTyped(kind) ? kind : null,
+        KindLabel = StopKinds.IsTyped(kind) ? StopKinds.Label(kind) : null,
+        Icon = StopKinds.IsTyped(kind) ? Icon.PathFor(StopKinds.Icon(kind)) : null
+    };
 
     public async ValueTask DisposeAsync()
     {

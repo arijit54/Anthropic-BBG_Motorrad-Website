@@ -28,7 +28,41 @@ public sealed record RideDetails(
 }
 
 /// <summary>A point on a ride's route, as the gateway sends and accepts it.</summary>
-public sealed record RouteStop(string Name, double Latitude, double Longitude);
+public sealed record RouteStop(string Name, double Latitude, double Longitude, string Kind = "Waypoint");
+
+/// <summary>What riders do at a stop: its label and its icon on the map and in the stop list.</summary>
+public static class StopKinds
+{
+    public const string Waypoint = "Waypoint";
+
+    public static readonly (string Key, string Label, string Icon)[] All =
+    [
+        ("Waypoint", "Waypoint", "waypoint"),
+        ("Fuel", "Fuel", "fuel"),
+        ("Food", "Food", "food"),
+        ("Break", "Chai break", "cup"),
+        ("Viewpoint", "Viewpoint", "mountain"),
+        ("Regroup", "Regroup", "users"),
+        ("Overnight", "Overnight", "bed"),
+    ];
+
+    public static string Label(string? kind) => All.FirstOrDefault(k => k.Key == kind).Label ?? "Waypoint";
+    public static string Icon(string? kind) => All.FirstOrDefault(k => k.Key == kind).Icon ?? "waypoint";
+    public static bool IsTyped(string? kind) => kind is not null && kind != Waypoint && All.Any(k => k.Key == kind);
+
+    /// <summary>"2 fuel stops · 1 overnight" for a ride's route.</summary>
+    public static string Summary(IEnumerable<RouteStop> stops) => string.Join(" · ", stops
+        .Where(s => IsTyped(s.Kind)).GroupBy(s => s.Kind).OrderBy(g => Array.FindIndex(All, k => k.Key == g.Key))
+        .Select(g => g.Key switch
+        {
+            "Fuel" => g.Count() == 1 ? "1 fuel stop" : $"{g.Count()} fuel stops",
+            "Food" => g.Count() == 1 ? "1 meal" : $"{g.Count()} meals",
+            "Break" => g.Count() == 1 ? "1 chai break" : $"{g.Count()} chai breaks",
+            "Viewpoint" => g.Count() == 1 ? "1 viewpoint" : $"{g.Count()} viewpoints",
+            "Regroup" => g.Count() == 1 ? "1 regroup" : $"{g.Count()} regroups",
+            _ => g.Count() == 1 ? "1 night" : $"{g.Count()} nights",
+        }));
+}
 
 /// <summary>A measured route while the captain plans it. Source is "Road" or "StraightLine".</summary>
 public sealed record RoutePlan(
@@ -46,11 +80,12 @@ public sealed class PlannedStop
     public string Name { get; set; } = string.Empty;
     public double Latitude { get; set; }
     public double Longitude { get; set; }
+    public string Kind { get; set; } = StopKinds.Waypoint;
 
     /// <summary>True until the captain types a name of their own; until then a looked-up name may replace it.</summary>
     public bool NameIsSuggested { get; set; }
 
-    public RouteStop ToStop() => new(Name.Trim(), Latitude, Longitude);
+    public RouteStop ToStop() => new(Name.Trim(), Latitude, Longitude, Kind);
 }
 
 /// <summary>Everything a captain fills in to plan or change a ride. The distance comes from the route.</summary>
@@ -76,7 +111,7 @@ public sealed class RideForm
         Category = ride.Category,
         EndsAtLocal = ride.EndsAt?.LocalDateTime,
         Featured = ride.Featured,
-        Stops = (ride.Stops ?? []).Select(s => new PlannedStop { Name = s.Name, Latitude = s.Latitude, Longitude = s.Longitude }).ToList()
+        Stops = (ride.Stops ?? []).Select(s => new PlannedStop { Name = s.Name, Latitude = s.Latitude, Longitude = s.Longitude, Kind = s.Kind ?? StopKinds.Waypoint }).ToList()
     };
 }
 

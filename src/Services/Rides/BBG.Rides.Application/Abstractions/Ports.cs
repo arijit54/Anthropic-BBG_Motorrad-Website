@@ -8,7 +8,8 @@ public interface IRideRepository
     void Add(Ride ride);
 }
 
-public sealed record RouteStopDto(string Name, double Latitude, double Longitude);
+/// <summary>A stop as clients send and see it. <paramref name="Kind"/> defaults to a plain waypoint.</summary>
+public sealed record RouteStopDto(string Name, double Latitude, double Longitude, StopKind Kind = StopKind.Waypoint);
 
 public sealed record RideSummaryDto(
     Guid Id, string Title, string MeetingPoint, string Destination, DateTimeOffset StartsAt,

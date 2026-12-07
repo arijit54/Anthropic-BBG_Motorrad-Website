@@ -62,15 +62,29 @@ else
                         <p class="small muted" style="margin:0 0 20px">
                             @_ride.Stops!.Count stops · @_ride.DistanceKm km@(_ride.RouteSource == "StraightLine" ? " (straight-line estimate)" : " by road")
                         </p>
+                        @if (StopKinds.Summary(_ride.Stops!) is { Length: > 0 } planned)
+                        {
+                            <ul class="stop-kinds-summary" aria-label="Planned stops">
+                                @foreach (var group in _ride.Stops!.Where(s => StopKinds.IsTyped(s.Kind)).GroupBy(s => s.Kind).OrderBy(g => Array.FindIndex(StopKinds.All, k => k.Key == g.Key)))
+                                {
+                                    <li><Icon Name="@StopKinds.Icon(group.Key)" Size="16" StrokeWidth="2" /> @group.Count() × @StopKinds.Label(group.Key)</li>
+                                }
+                            </ul>
+                        }
                         <RouteMap Stops="_ride.Stops!" Geometry="@_ride.RouteGeometry" />
                         <ol class="timeline readonly" style="margin-top:20px">
                             @for (var i = 0; i < _ride.Stops!.Count; i++)
                             {
                                 var kind = i == 0 ? "start" : i == _ride.Stops.Count - 1 ? "finish" : "via";
+                                var stopKind = _ride.Stops[i].Kind;
                                 <li class="timeline-stop @kind">
-                                    <span class="timeline-badge" aria-hidden="true">@(kind == "start" ? "S" : kind == "finish" ? "F" : i.ToString())</span>
+                                    <span class="timeline-badge @(StopKinds.IsTyped(stopKind) ? "typed" : "")" aria-hidden="true">
+                                        @if (kind == "via" && StopKinds.IsTyped(stopKind)) { <Icon Name="@StopKinds.Icon(stopKind)" Size="16" StrokeWidth="2" /> }
+                                        else { @(kind == "start" ? "S" : kind == "finish" ? "F" : i.ToString()) }
+                                        @if (kind != "via" && StopKinds.IsTyped(stopKind)) { <span class="timeline-badge-kind"><Icon Name="@StopKinds.Icon(stopKind)" Size="11" StrokeWidth="2.4" /></span> }
+                                    </span>
                                     <div class="timeline-body">
-                                        <span class="timeline-kind">@(kind == "start" ? "Start" : kind == "finish" ? "Finish" : $"Stop {i}")</span>
+                                        <span class="timeline-kind">@(kind == "start" ? "Start" : kind == "finish" ? "Finish" : $"Stop {i}")@(StopKinds.IsTyped(stopKind) ? $" · {StopKinds.Label(stopKind)}" : "")</span>
                                         <a class="timeline-name" target="_blank" rel="noopener"
                                            href="@FormattableString.Invariant($"https://www.google.com/maps/search/?api=1&query={_ride.Stops[i].Latitude:0.#####},{_ride.Stops[i].Longitude:0.#####}")">@_ride.Stops[i].Name</a>
                                     </div>
