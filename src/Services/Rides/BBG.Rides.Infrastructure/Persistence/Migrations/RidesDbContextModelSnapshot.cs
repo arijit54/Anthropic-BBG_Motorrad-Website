@@ -112,6 +112,15 @@ namespace BBG.Rides.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<int>("PosterHeight")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("PosterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PosterWidth")
+                        .HasColumnType("integer");
+
                     b.Property<int>("ReservedSeats")
                         .HasColumnType("integer");
 
@@ -151,6 +160,34 @@ namespace BBG.Rides.Infrastructure.Persistence.Migrations
                     b.HasIndex("Status", "StartsAt");
 
                     b.ToTable("rides", "rides");
+                });
+
+            modelBuilder.Entity("BBG.Rides.Domain.RidePoster", b =>
+                {
+                    b.Property<Guid>("PosterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Variant")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid>("RideId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("PosterId", "Variant");
+
+                    b.HasIndex("RideId");
+
+                    b.ToTable("ride_posters", "rides");
                 });
 
             modelBuilder.Entity("BBG.Rides.Domain.Ride", b =>

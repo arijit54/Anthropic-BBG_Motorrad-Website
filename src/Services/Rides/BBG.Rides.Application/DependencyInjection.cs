@@ -12,6 +12,9 @@ public static class DependencyInjection
         services.AddScoped<ICommandHandler<ScheduleRideCommand, Guid>, ScheduleRideHandler>();
         services.AddScoped<ICommandHandler<UpdateRideCommand>, UpdateRideHandler>();
         services.AddScoped<ICommandHandler<CancelRideCommand>, CancelRideHandler>();
+        services.AddScoped<ICommandHandler<SetRidePosterCommand, PosterDto>, SetRidePosterHandler>();
+        services.AddScoped<ICommandHandler<RemoveRidePosterCommand>, RemoveRidePosterHandler>();
+        services.AddScoped<IQueryHandler<GetRidePosterQuery, PosterFileDto>, GetRidePosterHandler>();
         services.AddScoped<IRoutePlanning, RoutePlanning>();
         services.AddScoped<IQueryHandler<PreviewRouteQuery, RoutePlanDto>, PreviewRouteHandler>();
         services.AddScoped<IQueryHandler<SearchPlacesQuery, IReadOnlyList<PlaceDto>>, SearchPlacesHandler>();

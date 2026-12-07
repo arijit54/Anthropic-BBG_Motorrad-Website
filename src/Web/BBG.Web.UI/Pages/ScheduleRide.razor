@@ -23,6 +23,20 @@
         var result = await Rides.ScheduleAsync(form);
         _busy = false;
         if (!result.IsSuccess) { _error = result.Error; return; }
+
+        // The ride exists now; its poster goes up next. If that fails the ride stays published, and the captain
+        // can try the poster again on the edit page.
+        if (form.PosterChanged)
+        {
+            _busy = true;
+            var poster = await Rides.SavePosterAsync(result.Value, form);
+            _busy = false;
+            if (!poster.IsSuccess)
+            {
+                Nav.NavigateTo($"admin/rides/{result.Value}/edit?posterError={Uri.EscapeDataString(poster.Error ?? "")}");
+                return;
+            }
+        }
         Nav.NavigateTo($"rides/{result.Value}");
     }
 }

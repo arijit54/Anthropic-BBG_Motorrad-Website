@@ -17,6 +17,9 @@ public interface IRidesApi
     Task<ApiResult<RideDetails>> GetAsync(Guid rideId, CancellationToken ct = default);
     Task<ApiResult<Guid>> ScheduleAsync(RideForm form, CancellationToken ct = default);
     Task<ApiResult> UpdateAsync(Guid rideId, RideForm form, CancellationToken ct = default);
+
+    /// <summary>Uploads the poster chosen in the form, or removes the current one, if the captain changed it.</summary>
+    Task<ApiResult> SavePosterAsync(Guid rideId, RideForm form, CancellationToken ct = default);
     Task<ApiResult<RoutePlan>> PreviewRouteAsync(IReadOnlyList<RouteStop> stops, CancellationToken ct = default);
     Task<ApiResult<List<Place>>> SearchPlacesAsync(string text, double? nearLatitude, double? nearLongitude, CancellationToken ct = default);
     Task<ApiResult<Place>> NamePlaceAsync(double latitude, double longitude, CancellationToken ct = default);
@@ -74,7 +77,7 @@ internal sealed class IdentityApi(HttpClient http) : IIdentityApi
         await ApiResponseReader.ReadAsync<AuthResponse>(await http.PostAsJsonAsync("api/identity/login", new { email, password }, ct), ct);
 }
 
-internal sealed class RidesApi(HttpClient http) : IRidesApi
+internal sealed class RidesApi(HttpClient http, IJSRuntime js) : IRidesApi
 {
     public async Task<ApiResult<List<RideSummary>>> ListUpcomingAsync(CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync<List<RideSummary>>(await http.GetAsync("api/rides", ct), ct);
@@ -90,6 +93,27 @@ internal sealed class RidesApi(HttpClient http) : IRidesApi
 
     public async Task<ApiResult> UpdateAsync(Guid rideId, RideForm f, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync(await http.PutAsJsonAsync($"api/rides/{rideId}", Body(f), ct), ct);
+
+    public async Task<ApiResult> SavePosterAsync(Guid rideId, RideForm form, CancellationToken ct = default)
+    {
+        if (form.NewPoster is { } poster)
+        {
+            await using var module = await js.InvokeAsync<IJSObjectReference>("import", ct, PreparedPhotoUpload.Module);
+            using var body = await PreparedPhotoUpload.BuildAsync(module, poster, ct);
+            var uploaded = await ApiResponseReader.ReadAsync<RidePosterImage>(await http.PutAsync($"api/rides/{rideId}/poster", body, ct), ct);
+            if (!uploaded.IsSuccess) return new ApiResult(uploaded.Error, uploaded.Status);
+            await module.InvokeVoidAsync("discard", ct, poster.Key);
+            (form.CurrentPoster, form.NewPoster, form.RemovePoster) = (uploaded.Value, null, false);
+            return new ApiResult(null, System.Net.HttpStatusCode.OK);
+        }
+        if (form.RemovePoster && form.CurrentPoster is not null)
+        {
+            var removed = await ApiResponseReader.ReadAsync(await http.DeleteAsync($"api/rides/{rideId}/poster", ct), ct);
+            if (removed.IsSuccess) (form.CurrentPoster, form.RemovePoster) = (null, false);
+            return removed;
+        }
+        return new ApiResult(null, System.Net.HttpStatusCode.OK);
+    }
 
     public async Task<ApiResult<RoutePlan>> PreviewRouteAsync(IReadOnlyList<RouteStop> stops, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync<RoutePlan>(await http.PostAsJsonAsync("api/rides/route-preview", new { stops }, ct), ct);

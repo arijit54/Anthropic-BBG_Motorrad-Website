@@ -9,7 +9,7 @@ public sealed record RideSummary(
     Guid Id, string Title, string MeetingPoint, string Destination, DateTimeOffset StartsAt,
     int DistanceKm, string Difficulty, string Status, int Capacity, int SeatsAvailable,
     string Category = "DayRide", DateTimeOffset? EndsAt = null, bool Featured = false, IReadOnlyList<string>? Via = null,
-    int WaitlistCount = 0)
+    int WaitlistCount = 0, RidePosterImage? Poster = null)
 {
     /// <summary>"KOLKATA → NAMCHI → PELLING → GANGTOK": start, the places in between, finish.</summary>
     public IReadOnlyList<string> Route => [MeetingPoint, .. Via ?? [], Destination];
@@ -19,10 +19,11 @@ public sealed record RideDetails(
     Guid Id, string Title, string? Description, string MeetingPoint, string Destination, DateTimeOffset StartsAt,
     int DistanceKm, string Difficulty, string Status, string? CancellationReason, int Capacity, int SeatsAvailable, Guid CaptainId,
     IReadOnlyList<RouteStop>? Stops = null, int? DurationMinutes = null, string? RouteGeometry = null, string? RouteSource = null,
-    string Category = "DayRide", DateTimeOffset? EndsAt = null, bool Featured = false, int WaitlistCount = 0)
+    string Category = "DayRide", DateTimeOffset? EndsAt = null, bool Featured = false, int WaitlistCount = 0,
+    RidePosterImage? Poster = null)
 {
     public RideSummary ToSummary() => new(Id, Title, MeetingPoint, Destination, StartsAt, DistanceKm, Difficulty, Status, Capacity, SeatsAvailable,
-        Category, EndsAt, Featured, Stops is { Count: > 2 } ? Stops.Skip(1).SkipLast(1).Select(s => s.Name).ToList() : [], WaitlistCount);
+        Category, EndsAt, Featured, Stops is { Count: > 2 } ? Stops.Skip(1).SkipLast(1).Select(s => s.Name).ToList() : [], WaitlistCount, Poster);
 
     public bool HasRoute => Stops is { Count: >= 2 };
 }
@@ -89,6 +90,9 @@ public sealed class PlannedStop
 }
 
 /// <summary>Everything a captain fills in to plan or change a ride. The distance comes from the route.</summary>
+/// <summary>A ride's poster: fetch it with <see cref="GalleryImages.PosterThumb"/> or <see cref="GalleryImages.PosterLarge"/>.</summary>
+public sealed record RidePosterImage(Guid Id, int Width, int Height);
+
 public sealed class RideForm
 {
     public string Title { get; set; } = string.Empty;
@@ -101,8 +105,21 @@ public sealed class RideForm
     public bool Featured { get; set; }
     public List<PlannedStop> Stops { get; set; } = [];
 
+    /// <summary>The poster the ride has now; null for a new ride or one without.</summary>
+    public RidePosterImage? CurrentPoster { get; set; }
+
+    /// <summary>A poster chosen in this form, prepared in the browser and uploaded once the ride is saved.</summary>
+    public PreparedPhoto? NewPoster { get; set; }
+
+    /// <summary>The captain took the current poster away.</summary>
+    public bool RemovePoster { get; set; }
+
+    /// <summary>Whether saving the ride should also upload or remove its poster.</summary>
+    public bool PosterChanged => NewPoster is not null || (RemovePoster && CurrentPoster is not null);
+
     public static RideForm From(RideDetails ride) => new()
     {
+        CurrentPoster = ride.Poster,
         Title = ride.Title,
         Description = ride.Description,
         StartsAtLocal = ride.StartsAt.LocalDateTime,

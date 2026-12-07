@@ -25,5 +25,10 @@ public static class RideErrors
     public static readonly Error AlreadyRegistered = Error.Conflict("rides.already_registered", "The member already holds a seat on this ride, or is waiting for one.");
     public static Error CapacityBelowReserved(int reserved) =>
         Error.Validation("rides.capacity_below_reserved", $"{reserved} riders already hold seats, so the capacity can't be lower than {reserved}.");
+    public static readonly Error PosterNotFound = Error.NotFound("rides.poster_not_found", "Poster not found.");
+    public static readonly Error PosterMissing = Error.Validation("rides.poster_missing", "Choose a poster to upload.");
+    public static readonly Error UnsupportedPoster = Error.Validation("rides.unsupported_poster", "Posters must be JPEG, PNG or WebP.");
+    public static readonly Error InvalidPosterSize = Error.Validation("rides.invalid_poster_size", "The poster's size is out of range.");
+    public static Error PosterTooLarge(int maxBytes) => Error.Validation("rides.poster_too_large", $"The poster must be at most {maxBytes / 1024} KB.");
     public static readonly Error CancellationReasonRequired = Error.Validation("rides.cancellation_reason_required", "A reason is required to cancel a ride.");
 }

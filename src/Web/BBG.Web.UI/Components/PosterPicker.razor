@@ -1,0 +1,100 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject GalleryImages Images
+
+@* The ride's poster in the ride form. The browser prepares the chosen image (resized, metadata removed); it is
+   uploaded when the ride is saved, so nothing changes until the captain saves. *@
+<div class="poster-picker">
+    <label class="poster-drop @(Shown is null ? "" : "has-poster") @(_preparing ? "busy" : "")">
+        @if (Shown is { } src)
+        {
+            <img src="@src" alt="The ride's poster" />
+            <span class="poster-hint"><Icon Name="upload" Size="18" /> Replace poster</span>
+        }
+        else
+        {
+            <Icon Name="gallery" Size="34" StrokeWidth="1.4" />
+            <strong>@(_preparing ? "Preparing…" : "Add a poster")</strong>
+            <span class="muted small">Portrait works best, like 1080 × 1350. JPEG, PNG, WebP or HEIC.</span>
+        }
+        <input type="file" accept="image/*" class="sr-only" @ref="_input" @onchange="Prepare" disabled="@_preparing" aria-label="Choose the ride's poster" />
+    </label>
+    <div class="poster-side">
+        <p class="small muted" style="margin:0">The poster leads the ride's page and its card on Expeditions. Riders can open it full size to save or share.</p>
+        @if (Form.NewPoster is not null)
+        {
+            <p class="small" role="status" style="margin:0;color:var(--bbg-yellow)">New poster: it's uploaded when you save.</p>
+        }
+        else if (Form.RemovePoster && Form.CurrentPoster is not null)
+        {
+            <p class="small" role="status" style="margin:0;color:var(--bbg-warning)">The poster is removed when you save.</p>
+        }
+        <div class="actions" style="gap:8px">
+            @if (Form.NewPoster is not null)
+            {
+                <button type="button" class="btn" @onclick="Undo">@(Form.CurrentPoster is null ? "Remove" : "Keep the current poster")</button>
+            }
+            else if (Form.CurrentPoster is not null && !Form.RemovePoster)
+            {
+                <button type="button" class="btn" @onclick="() => Form.RemovePoster = true"><Icon Name="trash" Size="16" /> Remove poster</button>
+            }
+            else if (Form.RemovePoster && Form.CurrentPoster is not null)
+            {
+                <button type="button" class="btn" @onclick="() => Form.RemovePoster = false">Keep the poster</button>
+            }
+        </div>
+        <ErrorAlert Message="@_error" />
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RideForm Form { get; set; } = default!;
+
+    private ElementReference _input;
+    private IJSObjectReference? _module;
+    private string? _error;
+    private bool _preparing;
+
+    private string? Shown => Form.NewPoster?.PreviewUrl
+        ?? (Form.CurrentPoster is { } current && !Form.RemovePoster ? Images.PosterThumb(current.Id) : null);
+
+    private async Task Prepare()
+    {
+        _preparing = true;
+        _error = null;
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/BBG.Web.UI/js/photo-prep.js");
+            var prepared = await _module.InvokeAsync<PreparedPhoto?>("prepare", _input);
+            if (prepared is not null)
+            {
+                if (Form.NewPoster is { } old) await _module.InvokeVoidAsync("discard", old.Key);
+                Form.NewPoster = prepared;
+                Form.RemovePoster = false;
+            }
+        }
+        catch (JSException e)
+        {
+            _error = e.Message.Split('\n')[0];
+        }
+        _preparing = false;
+    }
+
+    private async Task Undo()
+    {
+        if (Form.NewPoster is { } chosen && _module is not null) await _module.InvokeVoidAsync("discard", chosen.Key);
+        Form.NewPoster = null;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null) return;
+        try
+        {
+            // A poster still waiting here was never saved: let its prepared copies go. One that was uploaded is already gone.
+            if (Form.NewPoster is { } chosen) await _module.InvokeVoidAsync("discard", chosen.Key);
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+}

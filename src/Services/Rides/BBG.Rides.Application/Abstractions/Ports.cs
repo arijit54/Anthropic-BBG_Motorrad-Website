@@ -8,19 +8,35 @@ public interface IRideRepository
     void Add(Ride ride);
 }
 
+/// <summary>The bytes of rides' posters, kept apart from the rides so lists never load them.</summary>
+public interface IRidePosterStore
+{
+    void Add(IEnumerable<RidePoster> posters);
+
+    /// <summary>Marks both sizes of a poster for deletion with the next save.</summary>
+    Task RemoveAsync(Guid posterId, CancellationToken cancellationToken);
+
+    Task<PosterFileDto?> GetAsync(Guid posterId, PosterVariant variant, CancellationToken cancellationToken);
+}
+
+public sealed record PosterFileDto(byte[] Data, string ContentType);
+
+/// <summary>A ride's poster as clients see it: fetch it at /api/rides/posters/{Id}/thumb or /large.</summary>
+public sealed record PosterDto(Guid Id, int Width, int Height);
+
 /// <summary>A stop as clients send and see it. <paramref name="Kind"/> defaults to a plain waypoint.</summary>
 public sealed record RouteStopDto(string Name, double Latitude, double Longitude, StopKind Kind = StopKind.Waypoint);
 
 public sealed record RideSummaryDto(
     Guid Id, string Title, string MeetingPoint, string Destination, DateTimeOffset StartsAt,
     int DistanceKm, string Difficulty, string Status, int Capacity, int SeatsAvailable,
-    string Category, DateTimeOffset? EndsAt, bool Featured, IReadOnlyList<string> Via, int WaitlistCount);
+    string Category, DateTimeOffset? EndsAt, bool Featured, IReadOnlyList<string> Via, int WaitlistCount, PosterDto? Poster = null);
 
 public sealed record RideDetailsDto(
     Guid Id, string Title, string? Description, string MeetingPoint, string Destination, DateTimeOffset StartsAt,
     int DistanceKm, string Difficulty, string Status, string? CancellationReason, int Capacity, int SeatsAvailable, Guid CaptainId,
     IReadOnlyList<RouteStopDto> Stops, int? DurationMinutes, string? RouteGeometry, string RouteSource,
-    string Category, DateTimeOffset? EndsAt, bool Featured, int WaitlistCount);
+    string Category, DateTimeOffset? EndsAt, bool Featured, int WaitlistCount, PosterDto? Poster = null);
 
 public interface IRideReadModel
 {

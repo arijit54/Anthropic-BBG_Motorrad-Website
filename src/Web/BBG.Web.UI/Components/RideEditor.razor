@@ -28,7 +28,11 @@
             </label>
         </div>
         <label class="check"><InputCheckbox @bind-Value="Form.Featured" /> Feature this ride on the home page</label>
-        <label style="margin-bottom:0">Notes for riders <InputTextArea rows="3" @bind-Value="Form.Description" placeholder="Fuel stops, breakfast, what to bring…" /></label>
+        <label>Notes for riders <InputTextArea rows="3" @bind-Value="Form.Description" placeholder="Fuel stops, breakfast, what to bring…" /></label>
+        <fieldset class="poster-field">
+            <legend>Poster <span class="muted">(optional)</span></legend>
+            <PosterPicker Form="Form" />
+        </fieldset>
     </section>
 
     <section class="editor-section route" aria-labelledby="route-title">

@@ -66,6 +66,10 @@ public sealed class GalleryImages(Uri gateway)
     /// <summary>A bike's photo in a rider's garage (Members service).</summary>
     public string BikeThumb(Guid photoId) => new Uri(gateway, $"api/members/photos/{photoId}/thumb").ToString();
     public string BikeLarge(Guid photoId) => new Uri(gateway, $"api/members/photos/{photoId}/large").ToString();
+
+    /// <summary>A ride's poster (Rides service).</summary>
+    public string PosterThumb(Guid posterId) => new Uri(gateway, $"api/rides/posters/{posterId}/thumb").ToString();
+    public string PosterLarge(Guid posterId) => new Uri(gateway, $"api/rides/posters/{posterId}/large").ToString();
 }
 
 /// <summary>Builds the multipart body for a photo the browser prepared (photo-prep.js): both sizes plus its size.</summary>

@@ -1,8 +1,21 @@
-@* Ride summary card. Featured = the large split card for the next ride. *@
+@inject GalleryImages Images
+
+@* Ride summary card. Featured = the large split card for the next ride. A ride with a poster shows it; others get club artwork. *@
 <a class="card card-link ride-card @(Featured ? "featured" : "")" href="rides/@Ride.Id">
-    <div class="ride-art frame">
-        <Photo Slot="expeditions" Class="photo-fill" Seed="@Seed" Road="@Featured" Lines="@Featured"
-               Sizes="@(Featured ? "(min-width: 900px) 58vw, 100vw" : "(min-width: 900px) 33vw, 100vw")" />
+    <div class="ride-art frame @(Ride.Poster is null ? "" : "has-poster")">
+        @if (Ride.Poster is { } poster)
+        {
+            @* The whole poster, on a softened copy of itself: cropping it to the card would cut its headline. *@
+            <img class="ride-poster-backdrop" src="@Images.PosterThumb(poster.Id)" alt="" loading="lazy" decoding="async" />
+            <img class="ride-poster-img" src="@Images.PosterThumb(poster.Id)" alt="" loading="lazy" decoding="async"
+                 srcset="@(Featured ? $"{Images.PosterThumb(poster.Id)} 640w, {Images.PosterLarge(poster.Id)} 1920w" : null)"
+                 sizes="@(Featured ? "(min-width: 900px) 40vw, 100vw" : null)" />
+        }
+        else
+        {
+            <Photo Slot="expeditions" Class="photo-fill" Seed="@Seed" Road="@Featured" Lines="@Featured"
+                   Sizes="@(Featured ? "(min-width: 900px) 58vw, 100vw" : "(min-width: 900px) 33vw, 100vw")" />
+        }
         <span class="pills">
             @if (Featured || Ride.Featured)
             {

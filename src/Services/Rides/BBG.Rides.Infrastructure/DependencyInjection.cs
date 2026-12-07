@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<RidesDbContext>());
         services.AddScoped<IRideRepository, RideRepository>();
         services.AddScoped<IRideReadModel, RideReadModel>();
+        services.AddScoped<IRidePosterStore, RidePosterStore>();
         services.AddEfCoreOutbox<RidesDbContext>(configuration);
 
         services.AddMemoryCache();

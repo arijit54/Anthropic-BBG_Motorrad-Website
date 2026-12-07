@@ -94,6 +94,11 @@ public sealed class Ride
     public DateTimeOffset? EndsAt { get; private set; }
 
     public bool IsFeatured { get; private set; }
+
+    /// <summary>The ride's poster, if the captain made one; its bytes are kept apart, in <see cref="RidePoster"/>.</summary>
+    public Guid? PosterId { get; private set; }
+    public int PosterWidth { get; private set; }
+    public int PosterHeight { get; private set; }
     public RideStatus Status { get; private set; }
     public string? CancellationReason { get; private set; }
     public Guid CaptainId { get; private set; }
@@ -270,6 +275,25 @@ public sealed class Ride
         ReservedSeats = _reservations.Count;
         WaitlistCount = _waitlist.Count;
         return promoted;
+    }
+
+    /// <summary>Gives the ride a poster. Returns the id of the poster it replaces, if any, so its bytes can be deleted.</summary>
+    public Result<Guid?> SetPoster(Guid posterId, int width, int height)
+    {
+        if (Status == RideStatus.Cancelled) return RideErrors.Cancelled;
+        if (width is < 1 or > RidePoster.MaxEdge || height is < 1 or > RidePoster.MaxEdge) return RideErrors.InvalidPosterSize;
+
+        var previous = PosterId;
+        (PosterId, PosterWidth, PosterHeight) = (posterId, width, height);
+        return previous;
+    }
+
+    /// <summary>Takes the poster away. Returns the id of the poster removed, if there was one.</summary>
+    public Guid? RemovePoster()
+    {
+        var previous = PosterId;
+        (PosterId, PosterWidth, PosterHeight) = (null, 0, 0);
+        return previous;
     }
 
     public Result Cancel(string reason)

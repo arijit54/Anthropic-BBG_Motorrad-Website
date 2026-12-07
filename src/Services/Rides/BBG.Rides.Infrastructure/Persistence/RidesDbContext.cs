@@ -8,6 +8,7 @@ namespace BBG.Rides.Infrastructure.Persistence;
 public sealed class RidesDbContext(DbContextOptions<RidesDbContext> options) : DbContext(options), IUnitOfWork
 {
     public DbSet<Ride> Rides => Set<Ride>();
+    public DbSet<RidePoster> RidePosters => Set<RidePoster>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -63,6 +64,16 @@ public sealed class RidesDbContext(DbContextOptions<RidesDbContext> options) : D
                 s.Property(x => x.Kind).HasConversion<string>();
             });
             b.Navigation(x => x.Stops).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelBuilder.Entity<RidePoster>(b =>
+        {
+            b.ToTable("ride_posters");
+            b.HasKey(x => new { x.PosterId, x.Variant });
+            b.Property(x => x.Variant).HasConversion<string>().HasMaxLength(10);
+            b.Property(x => x.ContentType).HasMaxLength(20).IsRequired();
+            b.Property(x => x.Data).IsRequired();
+            b.HasIndex(x => x.RideId);
         });
     }
 

@@ -34,12 +34,17 @@
                 (@_ride.DistanceKm km): put those on the map to save it.
             </div>
         }
+        @if (!string.IsNullOrEmpty(PosterError))
+        {
+            <div class="alert info" role="status" style="margin-bottom:24px">The ride is published, but its poster didn't upload (@PosterError). Choose it again below and save.</div>
+        }
         <RideEditor Form="_form" SubmitLabel="Save changes" OnSubmit="Submit" Error="@_error" Busy="_busy" />
     }
 </div>
 
 @code {
     [Parameter] public Guid RideId { get; set; }
+    [SupplyParameterFromQuery] public string? PosterError { get; set; }
 
     private RideDetails? _ride;
     private RideForm? _form;
@@ -64,6 +69,7 @@
         _busy = true;
         _error = null;
         var result = await Rides.UpdateAsync(RideId, form);
+        if (result.IsSuccess && form.PosterChanged) result = await Rides.SavePosterAsync(RideId, form);
         _busy = false;
         if (!result.IsSuccess) { _error = result.Error; return; }
         Nav.NavigateTo($"rides/{RideId}");

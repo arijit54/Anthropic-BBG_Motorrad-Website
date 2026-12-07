@@ -2,6 +2,7 @@
 @inject IRidesApi Rides
 @inject IRegistrationsApi Registrations
 @inject NavigationManager Nav
+@inject GalleryImages Images
 
 <PageTitle>@(_ride?.Title ?? "Ride") · BBG MOTORRAD</PageTitle>
 
@@ -18,8 +19,19 @@
 }
 else
 {
-    <section class="hero compact" aria-label="@_ride.Title">
-        <Photo Slot="expeditions" Class="hero-media photo-fill" Seed="@_ride.Id.GetHashCode()" Priority="true" />
+    <section class="hero compact @(_ride.Poster is null ? "" : "has-poster")" aria-label="@_ride.Title">
+        @if (_ride.Poster is { } poster)
+        {
+            @* The poster, softened, behind the title; and the poster itself, whole, beside it on wide screens. *@
+            <img class="hero-media poster-backdrop" src="@Images.PosterThumb(poster.Id)" alt="" decoding="async" />
+            <a class="hero-poster" href="@Images.PosterLarge(poster.Id)" target="_blank" rel="noopener" aria-label="Open the ride's poster full size">
+                <img src="@Images.PosterLarge(poster.Id)" width="@poster.Width" height="@poster.Height" alt="Poster for @_ride.Title" decoding="async" fetchpriority="high" />
+            </a>
+        }
+        else
+        {
+            <Photo Slot="expeditions" Class="hero-media photo-fill" Seed="@_ride.Id.GetHashCode()" Priority="true" />
+        }
         <div class="hero-content" style="padding-bottom:56px">
             <div class="actions" style="gap:8px;margin-bottom:20px">
                 <RideAvailability Ride="Summary" />
@@ -40,6 +52,17 @@ else
                 @if (_ride.Status == "Cancelled")
                 {
                     <div class="alert error" role="status">This ride was cancelled: @_ride.CancellationReason</div>
+                }
+
+                @if (_ride.Poster is { } inlinePoster)
+                {
+                    <figure class="ride-poster-inline">
+                        <a href="@Images.PosterLarge(inlinePoster.Id)" target="_blank" rel="noopener">
+                            <img src="@Images.PosterThumb(inlinePoster.Id)" srcset="@($"{Images.PosterThumb(inlinePoster.Id)} 640w, {Images.PosterLarge(inlinePoster.Id)} 1920w")"
+                                 sizes="100vw" width="@inlinePoster.Width" height="@inlinePoster.Height" alt="Poster for @_ride.Title" loading="lazy" decoding="async" />
+                        </a>
+                        <figcaption><a class="text-link" href="@Images.PosterLarge(inlinePoster.Id)" target="_blank" rel="noopener">Open the poster full size</a></figcaption>
+                    </figure>
                 }
 
                 <section aria-labelledby="facts-title">
