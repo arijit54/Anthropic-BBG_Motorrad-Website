@@ -9,6 +9,18 @@ public interface IIdentityApi
 {
     Task<ApiResult<AuthResponse>> RegisterAsync(string email, string displayName, string password, CancellationToken ct = default);
     Task<ApiResult<AuthResponse>> LoginAsync(string email, string password, CancellationToken ct = default);
+
+    /// <summary>The signed-in member's account: e-mail address and whether it is verified.</summary>
+    Task<ApiResult<AccountInfo>> GetMyAccountAsync(CancellationToken ct = default);
+    Task<ApiResult> VerifyEmailAsync(string token, CancellationToken ct = default);
+    Task<ApiResult> ResendVerificationAsync(CancellationToken ct = default);
+
+    /// <summary>E-mails a reset link if the address has an account; the answer is the same either way.</summary>
+    Task<ApiResult> ForgotPasswordAsync(string email, CancellationToken ct = default);
+
+    /// <summary>Sets a new password from a reset link, and signs the member in.</summary>
+    Task<ApiResult<AuthResponse>> ResetPasswordAsync(string token, string newPassword, CancellationToken ct = default);
+    Task<ApiResult> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken ct = default);
 }
 
 public interface IRidesApi
@@ -75,6 +87,24 @@ internal sealed class IdentityApi(HttpClient http) : IIdentityApi
 
     public async Task<ApiResult<AuthResponse>> LoginAsync(string email, string password, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync<AuthResponse>(await http.PostAsJsonAsync("api/identity/login", new { email, password }, ct), ct);
+
+    public async Task<ApiResult<AccountInfo>> GetMyAccountAsync(CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<AccountInfo>(await http.GetAsync("api/identity/me", ct), ct);
+
+    public async Task<ApiResult> VerifyEmailAsync(string token, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync(await http.PostAsJsonAsync("api/identity/verify-email", new { token }, ct), ct);
+
+    public async Task<ApiResult> ResendVerificationAsync(CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync(await http.PostAsync("api/identity/verify-email/resend", null, ct), ct);
+
+    public async Task<ApiResult> ForgotPasswordAsync(string email, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync(await http.PostAsJsonAsync("api/identity/password/forgot", new { email }, ct), ct);
+
+    public async Task<ApiResult<AuthResponse>> ResetPasswordAsync(string token, string newPassword, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<AuthResponse>(await http.PostAsJsonAsync("api/identity/password/reset", new { token, newPassword }, ct), ct);
+
+    public async Task<ApiResult> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync(await http.PostAsJsonAsync("api/identity/password/change", new { currentPassword, newPassword }, ct), ct);
 }
 
 internal sealed class RidesApi(HttpClient http, IJSRuntime js) : IRidesApi

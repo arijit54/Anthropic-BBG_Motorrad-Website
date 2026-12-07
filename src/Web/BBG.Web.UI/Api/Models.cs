@@ -5,6 +5,8 @@ namespace BBG.Web.UI.Api;
 
 public sealed record AuthResponse(Guid UserId, string DisplayName, string Role, string AccessToken, DateTimeOffset ExpiresAt);
 
+public sealed record AccountInfo(Guid Id, string Email, string DisplayName, string Role, bool EmailVerified, DateTimeOffset? PasswordChangedAt);
+
 public sealed record RideSummary(
     Guid Id, string Title, string MeetingPoint, string Destination, DateTimeOffset StartsAt,
     int DistanceKm, string Difficulty, string Status, int Capacity, int SeatsAvailable,

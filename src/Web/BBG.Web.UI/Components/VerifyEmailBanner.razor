@@ -1,0 +1,68 @@
+@implements IDisposable
+@inject AccountStatus Account
+@inject IIdentityApi Identity
+@inject NavigationManager Nav
+
+@* A slim reminder for signed-in members who have not confirmed their e-mail yet. Hidden on the pages that
+   already deal with it, and for the rest of the visit once closed. *@
+@if (Visible)
+{
+    <div class="verify-banner" role="status">
+        <span class="verify-banner-icon" aria-hidden="true"><Icon Name="mail" Size="18" StrokeWidth="2" /></span>
+        <p>
+            @if (_sent)
+            {
+                <span>New link sent to <strong>@Account.Current!.Email</strong>. Check your inbox.</span>
+            }
+            else
+            {
+                <span>Confirm your e-mail: we sent a link to <strong>@Account.Current!.Email</strong>.</span>
+                <button type="button" class="link" disabled="@_busy" @onclick="Resend">@(_tooSoon ? "Just sent. Try again in a minute" : "Send it again")</button>
+            }
+        </p>
+        <button type="button" class="verify-banner-close" aria-label="Hide this reminder" @onclick="() => _hidden = true"><Icon Name="close" Size="18" /></button>
+    </div>
+}
+
+@code {
+    private static bool _hidden; // for this visit (the app or the browser tab)
+    private bool _busy, _sent, _tooSoon;
+
+    private bool Visible =>
+        !_hidden && Account.Current is { EmailVerified: false } && !OnOwnPage;
+
+    private bool OnOwnPage
+    {
+        get
+        {
+            var path = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
+            return path is "verify-email" or "profile" or "reset-password";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Account.Changed += Redraw;
+        Nav.LocationChanged += OnLocationChanged;
+        await Account.GetAsync();
+    }
+
+    private void Redraw() => InvokeAsync(StateHasChanged);
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => Redraw();
+
+    private async Task Resend()
+    {
+        _busy = true;
+        var result = await Identity.ResendVerificationAsync();
+        _busy = false;
+        _sent = result.IsSuccess;
+        _tooSoon = result.Status == System.Net.HttpStatusCode.Conflict;
+    }
+
+    public void Dispose()
+    {
+        Account.Changed -= Redraw;
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

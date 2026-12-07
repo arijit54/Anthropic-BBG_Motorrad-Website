@@ -1,0 +1,83 @@
+@page "/verify-email"
+@inject IIdentityApi Identity
+@inject AccountStatus Account
+
+@* The link in the verification e-mail. The page confirms the code with a POST, so a mail scanner that only
+   fetches the link confirms nothing. *@
+<PageTitle>Confirm your e-mail · BBG MOTORRAD</PageTitle>
+
+<div class="container"><div class="card raised narrow auth-card" aria-live="polite">
+    <LogoPatch Size="72" Decorative="true" />
+    @switch (_state)
+    {
+        case State.Working:
+            <p class="eyebrow">One moment</p>
+            <h1>Confirming your e-mail…</h1>
+            <div class="skeleton" style="height:48px" aria-label="Confirming"></div>
+            break;
+
+        case State.Done:
+            <span class="result-icon ok" aria-hidden="true"><Icon Name="check" Size="30" StrokeWidth="2.2" /></span>
+            <p class="eyebrow">All set</p>
+            <h1>E-mail confirmed</h1>
+            <p class="muted">Thanks, your address is confirmed. Ride notices and account e-mails will reach you there.</p>
+            <AuthorizeView>
+                <Authorized><a class="btn primary block" href="profile">Go to my profile <Icon Name="arrow" Size="18" StrokeWidth="2" /></a></Authorized>
+                <NotAuthorized><a class="btn primary block" href="login">Sign in <Icon Name="arrow" Size="18" StrokeWidth="2" /></a></NotAuthorized>
+            </AuthorizeView>
+            break;
+
+        default:
+            <span class="result-icon bad" aria-hidden="true"><Icon Name="mail" Size="28" StrokeWidth="2" /></span>
+            <p class="eyebrow">Link not valid</p>
+            <h1>This link has expired</h1>
+            <p class="muted">Confirmation links work once and for 24 hours. If you have already confirmed, you're good to go. Otherwise, ask for a fresh link.</p>
+            <ErrorAlert Message="@_error" />
+            <AuthorizeView>
+                <Authorized>
+                    @if (_sent)
+                    {
+                        <div class="alert success" role="status">A new link is on its way to @(Account.Current?.Email ?? "your inbox").</div>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn primary block" disabled="@_busy" @onclick="Resend">Send me a new link</button>
+                    }
+                </Authorized>
+                <NotAuthorized>
+                    <a class="btn primary block" href="login?returnUrl=profile">Sign in to get a new link</a>
+                </NotAuthorized>
+            </AuthorizeView>
+            break;
+    }
+</div></div>
+
+@code {
+    private enum State { Working, Done, Failed }
+
+    [SupplyParameterFromQuery] public string? Token { get; set; }
+
+    private State _state = State.Working;
+    private string? _error;
+    private bool _busy, _sent;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Token)) { _state = State.Failed; return; }
+
+        var result = await Identity.VerifyEmailAsync(Token);
+        _state = result.IsSuccess ? State.Done : State.Failed;
+        if (result.IsSuccess) Account.MarkVerified();
+        else if ((int)result.Status is not 400) _error = result.Error; // anything other than "invalid link" is worth showing
+    }
+
+    private async Task Resend()
+    {
+        _busy = true;
+        var result = await Identity.ResendVerificationAsync();
+        _busy = false;
+        _error = result.Error;
+        _sent = result.IsSuccess;
+        if (result.IsSuccess) await Account.GetAsync();
+    }
+}

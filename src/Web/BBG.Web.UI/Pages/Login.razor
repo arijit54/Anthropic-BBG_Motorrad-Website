@@ -12,7 +12,8 @@
     <ErrorAlert Message="@_error" />
     <EditForm Model="_form" OnSubmit="Submit" FormName="login">
         <label>E-mail <InputText type="email" @bind-Value="_form.Email" autocomplete="username" /></label>
-        <label>Password <InputText type="password" @bind-Value="_form.Password" autocomplete="current-password" /></label>
+        <label><span class="label-row">Password <a class="small" href="@ForgotHref">Forgot password?</a></span>
+            <InputText type="password" @bind-Value="_form.Password" autocomplete="current-password" /></label>
         <button class="btn primary block" type="submit" disabled="@_busy">Sign in</button>
     </EditForm>
     <p class="muted small" style="margin:20px 0 0">New here? <a href="join">Join BBG MOTORRAD</a>.</p>
@@ -22,6 +23,8 @@
     [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
 
     private readonly LoginForm _form = new();
+
+    private string ForgotHref => string.IsNullOrWhiteSpace(_form.Email) ? "forgot-password" : $"forgot-password?email={Uri.EscapeDataString(_form.Email.Trim())}";
     private string? _error;
     private bool _busy;
 

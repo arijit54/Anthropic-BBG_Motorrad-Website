@@ -1,0 +1,123 @@
+@implements IDisposable
+@inject IIdentityApi Identity
+@inject AccountStatus Account
+
+@* Profile: the sign-in e-mail and whether it is confirmed, and changing the password. *@
+<section class="card security-card" id="security" aria-labelledby="security-title">
+    <h2 id="security-title" style="margin-bottom:6px">Account &amp; security</h2>
+    <p class="muted small" style="margin:0 0 20px">How you sign in. Only you see this.</p>
+
+    @if (Account.Current is not { } account)
+    {
+        <div class="skeleton" style="height:64px" aria-label="Loading account"></div>
+    }
+    else
+    {
+        <div class="security-row">
+            <span class="security-icon" aria-hidden="true"><Icon Name="mail" Size="20" /></span>
+            <div class="security-text">
+                <span class="label">E-mail</span>
+                <strong class="ink">@account.Email</strong>
+            </div>
+            @if (account.EmailVerified)
+            {
+                <span class="badge ok"><Icon Name="check" Size="14" StrokeWidth="2.4" /> Confirmed</span>
+            }
+            else
+            {
+                <span class="badge warn">Not confirmed</span>
+            }
+        </div>
+        @if (!account.EmailVerified)
+        {
+            <div class="security-note" role="status">
+                @if (_sent)
+                {
+                    <span>A new link is on its way. It works for 24 hours.</span>
+                }
+                else
+                {
+                    <span>Open the link we e-mailed you to confirm this address. Can't find it?</span>
+                    <button type="button" class="link" disabled="@_busy" @onclick="Resend">Send it again</button>
+                }
+            </div>
+            <ErrorAlert Message="@_resendError" />
+        }
+
+        <div class="security-row">
+            <span class="security-icon" aria-hidden="true"><Icon Name="lock" Size="20" /></span>
+            <div class="security-text">
+                <span class="label">Password</span>
+                <strong class="ink">@(account.PasswordChangedAt is { } changed ? $"Changed {changed.LocalDateTime:d MMM yyyy}" : "Set when you joined")</strong>
+            </div>
+            @if (!_changing)
+            {
+                <button type="button" class="btn small-btn" @onclick="StartChange">Change</button>
+            }
+        </div>
+
+        @if (_changed)
+        {
+            <div class="alert success" role="status">Password changed. We've e-mailed you a notice, just in case it wasn't you.</div>
+        }
+
+        @if (_changing)
+        {
+            <EditForm Model="_form" OnSubmit="ChangePassword" FormName="change-password" class="security-form">
+                <ErrorAlert Message="@_error" />
+                <label>Current password <InputText type="password" @bind-Value="_form.CurrentPassword" autocomplete="current-password" /></label>
+                <PasswordFields Form="_form" />
+                <div class="actions" style="gap:8px">
+                    <button class="btn primary" type="submit" disabled="@_busy">Change password</button>
+                    <button class="btn" type="button" @onclick="Cancel">Cancel</button>
+                </div>
+                <p class="muted small" style="margin:16px 0 0">Forgot your current one? <a href="forgot-password?email=@Uri.EscapeDataString(account.Email)">Reset it by e-mail</a>.</p>
+            </EditForm>
+        }
+    }
+</section>
+
+@code {
+    private readonly NewPasswordForm _form = new();
+    private string? _error, _resendError;
+    private bool _busy, _changing, _changed, _sent;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Account.Changed += Redraw;
+        await Account.RefreshAsync(); // the profile always shows the latest
+    }
+
+    private void Redraw() => InvokeAsync(StateHasChanged);
+
+    private void StartChange() { _changing = true; _changed = false; _error = null; }
+
+    private void Cancel() { _changing = false; _form.Clear(); _error = null; }
+
+    private async Task ChangePassword()
+    {
+        _error = string.IsNullOrEmpty(_form.CurrentPassword) ? "Enter your current password." : _form.Problem();
+        if (_error is not null) return;
+
+        _busy = true;
+        var result = await Identity.ChangePasswordAsync(_form.CurrentPassword, _form.NewPassword);
+        _busy = false;
+        if (!result.IsSuccess) { _error = result.Error; return; }
+
+        _form.Clear();
+        _changing = false;
+        _changed = true;
+        await Account.RefreshAsync();
+    }
+
+    private async Task Resend()
+    {
+        _busy = true;
+        var result = await Identity.ResendVerificationAsync();
+        _busy = false;
+        _resendError = result.Error;
+        _sent = result.IsSuccess;
+    }
+
+    public void Dispose() => Account.Changed -= Redraw;
+}

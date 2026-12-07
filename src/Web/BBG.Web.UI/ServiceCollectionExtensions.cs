@@ -30,7 +30,8 @@ public static class ServiceCollectionExtensions
             c.Timeout = TimeSpan.FromMinutes(3);
         }
 
-        services.AddHttpClient<IIdentityApi, IdentityApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>();
+        services.AddHttpClient<IIdentityApi, IdentityApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddScoped<AccountStatus>();
         services.AddHttpClient<IRidesApi, RidesApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<IRegistrationsApi, RegistrationsApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<IMembersApi, MembersApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
