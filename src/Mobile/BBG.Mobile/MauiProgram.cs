@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using BBG.Mobile.Services;
 using BBG.Web.UI;
@@ -7,6 +8,11 @@ namespace BBG.Mobile;
 
 public static class MauiProgram
 {
+    // MainPage.xaml names the root components only as types, which the trimmer does not follow to their
+    // constructors. Without these, a trimmed release build removed HeadOutlet's constructor and the app stopped at
+    // "Authorizing…" (CtorNotLocated).
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(Microsoft.AspNetCore.Components.Web.HeadOutlet))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(Routes))]
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();

@@ -65,4 +65,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Web\BBG.Web.UI\BBG.Web.UI.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The pages are found by reflection (the Router reads their [Route] attributes): keep the page library whole
+         when a release build is trimmed. -->
+    <TrimmerRootAssembly Include="BBG.Web.UI" />
+  </ItemGroup>
+
 </Project>
