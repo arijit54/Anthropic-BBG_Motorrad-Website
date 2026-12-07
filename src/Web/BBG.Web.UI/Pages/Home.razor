@@ -1,15 +1,26 @@
 @page "/"
 @inject IRidesApi Rides
+@inject ICommunityApi Community
+@inject IMembersApi Members
+@inject GalleryImages Images
 
 <PageTitle>BBG MOTORRAD · The road is ours</PageTitle>
 
-<section class="hero" aria-label="Welcome">
-    <Photo Slot="hero" Class="hero-media photo-fill" Road="true" Priority="true" />
+@* The home page is a film in scenes: the opening shot, the roads ahead, the numbers, why we ride, the road in
+   photos, stories and faces. The layout's own call to join closes it. Every figure and name on it is live data; a scene with nothing
+   to show yet simply is not rendered. *@
+
+<section class="hero home-hero" aria-labelledby="home-title">
+    <Photo Slot="hero" Class="hero-media photo-fill kenburns" Road="true" Lines="true" Priority="true" />
     <div class="hero-content">
-        <p class="eyebrow" style="color:var(--bbg-silver)">Kolkata · Riding community</p>
-        <h1>The road is ours.<br /><span class="alt">The brotherhood is forever.</span></h1>
-        <p class="lede">More than a riding community. A way of life.</p>
-        <div class="actions">
+        <div class="hero-tags fade-in" style="--d:.05s"><span>Kolkata</span><span>The Himalaya</span><span>Ride safe · Ride together</span></div>
+        <h1 id="home-title">
+            <span class="hero-line"><span>The road</span></span>
+            <span class="hero-line"><span style="--d:.12s">is ours.</span></span>
+            <span class="hero-line alt"><span style="--d:.24s">The brotherhood is forever.</span></span>
+        </h1>
+        <p class="lede fade-in" style="--d:.55s">More than a riding community. A way of life: long roads, safe formations and friends who wait at every turn.</p>
+        <div class="actions fade-in" style="--d:.7s">
             <a class="btn primary" href="#rides">Explore rides <Icon Name="arrow" Size="18" StrokeWidth="2" /></a>
             <AuthorizeView>
                 <NotAuthorized>
@@ -20,18 +31,46 @@
                 </Authorized>
             </AuthorizeView>
         </div>
+        @if (Next is { } next)
+        {
+            <a class="next-departure fade-in" style="--d:.9s" href="rides/@next.Id" aria-label="Next departure: @next.Title, @RideFormat.Dates(next)">
+                <span class="nd-label">Next departure</span>
+                <span class="nd-count">@CountdownNumber(next)<small>@CountdownUnit(next)</small></span>
+                <span class="nd-title">@next.Title</span>
+                <span class="nd-meta">@RideFormat.Dates(next) · @next.DistanceKm km</span>
+            </a>
+        }
     </div>
-    <div class="scroll-cue" aria-hidden="true"><span></span></div>
+    <div class="scroll-cue" aria-hidden="true"><i></i><span>Scroll</span></div>
 </section>
 
+@if (Places.Count > 1)
+{
+    @* The places on the calendar, rolling past like the road. The second copy only completes the loop. *@
+    <div class="route-ticker" role="note" aria-label="Where we ride next: @string.Join(", ", Places)">
+        <div class="ticker-track" aria-hidden="true">
+            @for (var copy = 0; copy < 2; copy++)
+            {
+                <div class="ticker-run">
+                    @foreach (var place in Places)
+                    {
+                        <span>@place</span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
 <div class="container">
-    <section id="rides" class="section" style="padding-top:64px" aria-labelledby="rides-title">
-        <div class="page-head">
+    <section id="rides" class="home-rides" aria-labelledby="rides-title">
+        <header class="section-head" data-reveal>
             <div>
                 <p class="eyebrow">Upcoming</p>
-                <h2 id="rides-title" style="font-size:var(--bbg-fs-h1)">Rides &amp; expeditions</h2>
+                <h2 id="rides-title">Rides &amp; expeditions</h2>
             </div>
-        </div>
+            <a class="text-link" href="rides">The full calendar <Icon Name="arrow" Size="16" /></a>
+        </header>
 
         <ErrorAlert Message="@_error" />
 
@@ -53,60 +92,172 @@
         }
         else if (_rides is not null)
         {
-            <RideCard Ride="_rides[0]" Featured="true" />
+            <div data-reveal="zoom"><RideCard Ride="Lead" Featured="true" /></div>
             @if (_rides.Count > 1)
             {
                 <div class="grid">
-                    @foreach (var ride in _rides.Skip(1))
+                    @foreach (var (ride, i) in _rides.Where(r => r != Lead).Take(6).Select((r, i) => (r, i)))
                     {
-                        <RideCard Ride="ride" />
+                        <div data-reveal style="--d:@((i % 3) * .08)s"><RideCard Ride="ride" /></div>
                     }
                 </div>
             }
         }
     </section>
 
-    <section class="section split" aria-labelledby="philosophy-title">
-        <div>
-            <p class="eyebrow">Our philosophy</p>
-            <h2 id="philosophy-title" style="font-size:clamp(32px,3.6vw,56px);line-height:1">Ride together.<br /><span style="color:var(--bbg-silver)">Rise together.</span></h2>
-        </div>
-        <div>
-            <p class="description" style="margin-top:0">BBG MOTORRAD is a home for riders who measure life in kilometres and friendships. We ride as one formation, look after the rider behind us, and come back with stories, not statistics.</p>
-            <div class="pillars">
-                <div class="card pillar">
-                    <Icon Name="shield" Size="28" StrokeWidth="1.6" />
-                    <h3>Road safety first</h3>
-                    <p>Full gear, pre-ride briefings, sweep riders and a no-rider-left-behind rule on every ride.</p>
-                </div>
-                <div class="card pillar">
-                    <Icon Name="heart" Size="28" StrokeWidth="1.6" />
-                    <h3>Mental wellness</h3>
-                    <p>The open road as therapy: rider circles and check-ins, because brotherhood does not end at the kill switch.</p>
-                </div>
+    @if (_rides is { Count: > 0 })
+    {
+        <section class="stat-band" aria-label="On the calendar">
+            <div class="stat" data-reveal><strong>@_rides.Count</strong><span>@(_rides.Count == 1 ? "Ride" : "Rides") ahead</span></div>
+            <div class="stat" data-reveal style="--d:.08s"><strong>@_rides.Sum(r => r.DistanceKm).ToString("N0")</strong><span>Kilometres planned</span></div>
+            <div class="stat" data-reveal style="--d:.16s"><strong>@Places.Count</strong><span>Places on the route</span></div>
+            <div class="stat" data-reveal style="--d:.24s"><strong>@_rides.Sum(r => r.SeatsAvailable)</strong><span>Seats open</span></div>
+        </section>
+    }
+</div>
+
+<section class="manifesto" aria-labelledby="philosophy-title">
+    <Photo Slot="about" Class="manifesto-media photo-fill" Seed="2" Road="false" Lines="false" Sizes="100vw" />
+    <div class="wrap">
+        <p class="eyebrow" data-reveal>Our philosophy</p>
+        <h2 id="philosophy-title" data-reveal>Ride together.<br /><span>Rise together.</span></h2>
+        <p class="manifesto-copy" data-reveal style="--d:.1s">BBG MOTORRAD is a home for riders who measure life in kilometres and friendships. We ride as one formation, look after the rider behind us, and come back with stories, not statistics.</p>
+        <div class="values manifesto-values">
+            <div class="pillar" data-reveal>
+                <Icon Name="users" Size="28" />
+                <h3>Brotherhood</h3>
+                <p>Nobody rides alone and nobody is left behind. The sweep rider waits, every time.</p>
+            </div>
+            <div class="pillar" data-reveal style="--d:.08s">
+                <Icon Name="shield" Size="28" />
+                <h3>Road safety first</h3>
+                <p>Full gear, pre-ride briefings and sweep riders. Live tracking and SOS on every ride.</p>
+            </div>
+            <div class="pillar" data-reveal style="--d:.16s">
+                <Icon Name="heart" Size="28" />
+                <h3>Mind &amp; wellness</h3>
+                <p>The open road as therapy: rider circles and check-ins, because brotherhood does not end at the kill switch.</p>
             </div>
         </div>
-    </section>
+    </div>
+</section>
 
-    <AuthorizeView>
-        <NotAuthorized>
-            <section class="section cta-band" aria-labelledby="join-title">
-                <LogoPatch Size="120" Decorative="true" />
-                <h2 id="join-title">Become part of the brotherhood</h2>
-                <p>Open to licensed riders who ride with respect for the road, the group and the mountains.</p>
-                <a class="btn primary" href="join">Join BBG MOTORRAD</a>
-            </section>
-        </NotAuthorized>
-    </AuthorizeView>
+<div class="container home-community">
+    @if (_photos is { Count: > 0 })
+    {
+        <section aria-labelledby="road-title">
+            <header class="section-head" data-reveal>
+                <div>
+                    <p class="eyebrow">From the road</p>
+                    <h2 id="road-title">Seen from the saddle</h2>
+                </div>
+                <a class="text-link" href="gallery">Open the gallery <Icon Name="arrow" Size="16" /></a>
+            </header>
+            <ul class="gallery-grid home-reel" role="list">
+                @for (var i = 0; i < _photos.Count; i++)
+                {
+                    var p = _photos[i];
+                    <li class="tile @(i == 0 ? "big" : "")" data-reveal="zoom" style="--d:@(i * .06)s">
+                        <a class="tile-button" href="gallery" aria-label="@p.Caption, in the gallery">
+                            <img src="@Images.Thumb(p.Id)" alt="" loading="lazy" decoding="async" width="@p.Width" height="@p.Height" />
+                            <span class="tile-caption">
+                                <strong>@p.Caption</strong>
+                                @if (p.Place is not null) { <span><Icon Name="pin" Size="14" /> @p.Place</span> }
+                            </span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (_stories is { Count: > 0 })
+    {
+        <section aria-labelledby="stories-title">
+            <header class="section-head" data-reveal>
+                <div>
+                    <p class="eyebrow">Stories</p>
+                    <h2 id="stories-title">From the saddle</h2>
+                </div>
+                <a class="text-link" href="community">All stories <Icon Name="arrow" Size="16" /></a>
+            </header>
+            <div class="story-grid rail">
+                @foreach (var (story, i) in _stories.Select((s, i) => (s, i)))
+                {
+                    <div data-reveal style="--d:@(i * .08)s"><StoryCard Story="story" /></div>
+                }
+            </div>
+        </section>
+    }
+
+    @if (_riders is { Count: > 0 })
+    {
+        <section aria-labelledby="riders-title">
+            <header class="section-head" data-reveal>
+                <div>
+                    <p class="eyebrow">The riders</p>
+                    <h2 id="riders-title">Faces behind the visors</h2>
+                </div>
+                <a class="text-link" href="riders">Meet every rider <Icon Name="arrow" Size="16" /></a>
+            </header>
+            <div class="rider-grid rail">
+                @foreach (var (rider, i) in _riders.Select((r, i) => (r, i)))
+                {
+                    <div data-reveal style="--d:@(i * .06)s"><RiderTile Rider="rider" /></div>
+                }
+            </div>
+        </section>
+    }
 </div>
+
 
 @code {
     private List<RideSummary>? _rides;
+    private List<GalleryPhoto>? _photos;
+    private List<StorySummary>? _stories;
+    private List<RiderCard>? _riders;
     private string? _error;
+
+    /// <summary>The big card: the ride the captains featured, otherwise the next one.</summary>
+    private RideSummary Lead => _rides!.FirstOrDefault(r => r.Featured) ?? _rides![0];
+
+    /// <summary>The ride leaving soonest (the featured card may be a later expedition).</summary>
+    private RideSummary? Next => _rides?.Where(r => r.StartsAt > DateTimeOffset.UtcNow).MinBy(r => r.StartsAt);
+
+    /// <summary>Every distinct place on the calendar, in the order the rides visit them.</summary>
+    private List<string> Places => _rides is null ? [] : _rides.OrderBy(r => r.StartsAt)
+        .SelectMany(r => r.Route).Select(p => RideFormat.ShortPlace(p).ToUpperInvariant())
+        .Where(p => p.Length > 0).Distinct().ToList();
 
     protected override async Task OnInitializedAsync()
     {
+        // The rides matter most; the rest of the page fills in as it arrives and stays hidden on failure.
+        var photos = Community.ListPhotosAsync(take: 5);
+        var stories = Community.ListStoriesAsync(take: 3);
+        var riders = Members.ListRidersAsync(pageSize: 4);
+
         var result = await Rides.ListUpcomingAsync();
         (_rides, _error) = (result.Value, result.Error);
+        StateHasChanged();
+
+        _photos = (await photos).Value;
+        _stories = (await stories).Value;
+        _riders = (await riders).Value?.Items;
     }
+
+    private static int DaysTo(RideSummary r) => Math.Max(0, (r.StartsAt.LocalDateTime.Date - DateTime.Now.Date).Days);
+
+    private static string CountdownNumber(RideSummary r) => DaysTo(r) switch
+    {
+        0 => "Today",
+        1 => "1",
+        var d => d.ToString(),
+    };
+
+    private static string CountdownUnit(RideSummary r) => DaysTo(r) switch
+    {
+        0 => "",
+        1 => "day to go",
+        _ => "days to go",
+    };
 }

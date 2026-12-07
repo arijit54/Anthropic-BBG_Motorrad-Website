@@ -20,6 +20,7 @@ The website (Blazor WebAssembly) and the app (MAUI Blazor Hybrid) render the sam
 | Styles | `wwwroot/css/app.css`, built only from the tokens |
 | Logo badge | `wwwroot/brand/bbg-motorrad-patch.png` (generated from the original; artwork unaltered) · `Components/LogoPatch.razor` |
 | Hero art | `Components/MountainScene.razor` |
+| Home page | `Pages/Home.razor`: opening shot (slow push-in, next-departure countdown), rolling route ticker, rides, calendar numbers, philosophy scene, latest photos, stories and riders (swipe rows on phones). Every figure is live data; an empty scene is not shown |
 | Ride cards, availability | `Components/RideCard.razor`, `Components/RideAvailability.razor` |
 | Registration states | `Components/RegistrationStatusPanel.razor`, `Components/StatusBadge.razor` |
 | Icons | `Components/Icon.razor` (inline stroke SVG) |

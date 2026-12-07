@@ -1062,3 +1062,92 @@ a.badge.y:hover { background: color-mix(in srgb, var(--bbg-yellow) 10%, transpar
   .hero-poster img { display: block; width: 100%; height: auto; max-height: calc(78vh - var(--bbg-nav-height) - 96px); object-fit: contain; background: var(--bbg-charcoal); }
   .ride-poster-inline { display: none; }
 }
+
+/* ================= Home: the cinematic page ================= */
+/* Opening shot: a slow push-in on the picture, the headline rising line by line, the next departure in the corner. */
+.kenburns > img, .kenburns > svg, .kenburns picture img { animation: kenburns 28s var(--bbg-ease) both; transform-origin: 60% 55%; }
+@keyframes kenburns { from { transform: scale(1.12); } to { transform: scale(1); } }
+.home-hero h1 { max-width: 12ch; }
+.home-hero h1 .alt { font-size: .42em; line-height: 1.05; margin-top: .35em; letter-spacing: .02em; }
+.home-hero .lede { max-width: 42ch; }
+.next-departure { display: grid; grid-template-columns: auto 1fr; column-gap: 16px; align-items: center; margin-top: 36px; max-width: 420px;
+    padding: 14px 18px; border: 1px solid rgb(255 255 255 / .16); border-left: 3px solid var(--bbg-yellow); background: rgb(10 10 10 / .55);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--bbg-text); text-decoration: none; transition: border-color .3s, transform .4s var(--bbg-ease); }
+.next-departure:hover { border-color: rgb(255 212 0 / .6); transform: translateY(-2px); }
+.nd-label { grid-column: 1 / -1; font: 500 10px var(--bbg-font-condensed); letter-spacing: .3em; text-transform: uppercase; color: var(--bbg-yellow); margin-bottom: 6px; }
+.nd-count { grid-row: span 2; font: 400 52px/.9 var(--bbg-font-display); color: var(--bbg-white); display: flex; flex-direction: column; }
+.nd-count small { font: 500 9px var(--bbg-font-condensed); letter-spacing: .24em; text-transform: uppercase; color: var(--bbg-light-grey); margin-top: 4px; }
+.nd-title { min-width: 0; font: 400 22px/1 var(--bbg-font-display); letter-spacing: .03em; text-transform: uppercase; overflow-wrap: anywhere; }
+.nd-meta { min-width: 0; font: 500 11px var(--bbg-font-condensed); letter-spacing: .14em; color: var(--bbg-light-grey); }
+
+/* The roads ahead, rolling past. */
+.route-ticker { overflow: hidden; border-block: 1px solid var(--bbg-border); background: var(--bbg-bg-raised); padding: 18px 0;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.ticker-track { display: flex; width: max-content; animation: ticker var(--ticker, 38s) linear infinite; }
+.route-ticker:hover .ticker-track { animation-play-state: paused; }
+.ticker-run { display: flex; flex-shrink: 0; }
+.ticker-run span { display: inline-flex; align-items: center; gap: clamp(20px, 3vw, 44px); padding-right: clamp(20px, 3vw, 44px); white-space: nowrap;
+    font: 400 clamp(28px, 3.4vw, 52px)/1 var(--bbg-font-display); letter-spacing: .06em; color: var(--bbg-text); }
+.ticker-run span:nth-child(even) { color: transparent; -webkit-text-stroke: 1px var(--bbg-steel); }
+.ticker-run span::after { content: ""; width: 10px; height: 10px; background: var(--bbg-yellow); transform: rotate(45deg); }
+@keyframes ticker { to { transform: translateX(-50%); } }
+
+.home-rides { padding-top: clamp(24px, 4vw, 56px); }
+.home-rides .grid { margin-top: 24px; }
+
+/* The calendar in four numbers. */
+.stat-band { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: clamp(56px, 8vw, 112px); border-top: 1px solid var(--bbg-border); }
+.stat { padding: 28px 4px 0; display: flex; flex-direction: column; gap: 8px; }
+.stat strong { font: 400 clamp(56px, 7vw, 112px)/.85 var(--bbg-font-display); color: var(--bbg-white); letter-spacing: .01em; }
+.stat:first-child strong { color: var(--bbg-yellow); }
+.stat span { font: 500 11px var(--bbg-font-condensed); letter-spacing: .26em; text-transform: uppercase; color: var(--bbg-text-muted); }
+
+/* Why we ride: a full-bleed scene. */
+.manifesto { position: relative; isolation: isolate; overflow: hidden; padding: var(--bbg-section) 0; }
+.manifesto-media { z-index: -2; }
+.manifesto::after { content: ""; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(180deg, var(--bbg-black) 0%, rgb(10 10 10 / .55) 30%, rgb(10 10 10 / .7) 70%, var(--bbg-black) 100%), linear-gradient(90deg, rgb(10 10 10 / .85), transparent 75%); }
+.manifesto h2 { font-size: var(--bbg-fs-display); line-height: .88; margin: 0; max-width: 15ch; }
+.manifesto h2 span { color: transparent; -webkit-text-stroke: 1.5px var(--bbg-yellow); }
+.manifesto-copy { max-width: 52ch; margin: clamp(24px, 3vw, 36px) 0 clamp(40px, 6vw, 72px); font-size: var(--bbg-fs-body-l); color: #D9D9D9; }
+.manifesto-values { margin-bottom: 0; background: rgb(10 10 10 / .6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.manifesto-values h3 { font-size: 26px; margin: 16px 0 8px; }
+
+/* Photos, stories, riders. */
+.home-community > section + section { margin-top: clamp(72px, 10vw, 144px); }
+.home-reel .tile-button { cursor: pointer; }
+.home-reel { grid-auto-rows: clamp(120px, 34vw, 200px); }
+.home-reel .tile:nth-child(n+4) { display: none; }
+
+/* On phones, stories and riders are a swipeable row instead of a long stack. */
+@media (max-width: 719px) {
+    .rail { display: grid; grid-auto-flow: column; grid-auto-columns: 82%; grid-template-columns: none; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory; scroll-padding-inline: var(--bbg-gutter); margin-inline: calc(-1 * var(--bbg-gutter)); padding: 0 var(--bbg-gutter) 8px; scrollbar-width: none; }
+    .rail::-webkit-scrollbar { display: none; }
+    .rail > * { scroll-snap-align: start; min-width: 0; }
+    .rider-grid.rail { grid-auto-columns: 64%; }
+}
+
+@media (min-width: 600px) {
+    .home-reel .tile:nth-child(n+4) { display: block; }
+    .home-reel .tile:nth-child(n+6) { display: none; }
+}
+@media (min-width: 900px) {
+    .stat-band { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .stat + .stat { border-left: 1px solid var(--bbg-border); padding-left: 28px; }
+    /* On wide screens the next departure sits in the corner of the frame, apart from the headline. */
+    .home-hero .next-departure { position: absolute; right: var(--bbg-gutter); bottom: clamp(72px, 9vw, 128px); margin: 0; width: 360px; }
+}
+@media (min-width: 1100px) {
+    .home-reel { grid-auto-rows: 220px; }
+    .home-reel .tile:nth-child(n+6) { display: block; }
+}
+@media (max-width: 599px) {
+    .stat:nth-child(n+3) { border-top: 1px solid var(--bbg-border); margin-top: 24px; }
+    .stat:nth-child(even) { border-left: 1px solid var(--bbg-border); padding-left: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .kenburns > img, .kenburns > svg, .kenburns picture img { animation: none; }
+    .ticker-track { animation: none; }
+    .route-ticker { overflow-x: auto; }
+}
