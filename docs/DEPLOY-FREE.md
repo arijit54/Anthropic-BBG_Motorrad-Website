@@ -82,7 +82,7 @@ nano .env
 
 | Setting | Value |
 |---|---|
-| `JWT_SIGNING_KEY`, `POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD`, the three `*_CLIENT_SECRET` | each a different `openssl rand -hex 32` |
+| `JWT_SIGNING_KEY`, `POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD`, the four `*_CLIENT_SECRET` | each a different `openssl rand -hex 32` |
 | `ADMIN_EMAIL` | the e-mail you will sign up with; that account becomes the admin |
 | `DOMAIN` | your DuckDNS name, e.g. `bbg-motorrad.duckdns.org` (no `https://`) |
 | `ACME_EMAIL` | your e-mail, for certificate warnings |

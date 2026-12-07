@@ -30,6 +30,7 @@ src/
     Notifications/  in-app inbox and e-mail
     Tracking/       live ride tracking (REST + SignalR) and SOS
     Community/      gallery photos and brotherhood stories
+    Gear/           gear exchange: riders list gear for rent or sale, captains approve, riders show interest
       each = <Svc>.Domain / .Application / .Infrastructure / .Api
   Gateway/BBG.Gateway        YARP API gateway (the only public entry point)
   Web/
@@ -81,16 +82,18 @@ Either way the site is served over HTTPS, which browsers need for location shari
 ### From your IDE (debugging)
 
 Start only the infrastructure in Docker, then run the services with their `Development` launch profiles
-(ports 5101–5106, gateway 5100, website 5200):
+(ports 5101–5108, gateway 5100, website 5200):
 
 ```bash
-docker compose up -d identity-db members-db rides-db registrations-db notifications-db tracking-db rabbitmq
+docker compose up -d identity-db members-db rides-db registrations-db notifications-db tracking-db community-db gear-db rabbitmq
 dotnet run --project src/Services/Identity/BBG.Identity.Api
 dotnet run --project src/Services/Members/BBG.Members.Api
 dotnet run --project src/Services/Rides/BBG.Rides.Api
 dotnet run --project src/Services/Registrations/BBG.Registrations.Api
 dotnet run --project src/Services/Notifications/BBG.Notifications.Api
 dotnet run --project src/Services/Tracking/BBG.Tracking.Api
+dotnet run --project src/Services/Community/BBG.Community.Api
+dotnet run --project src/Services/Gear/BBG.Gear.Api
 dotnet run --project src/Gateway/BBG.Gateway
 dotnet run --project src/Web/BBG.Web
 ```

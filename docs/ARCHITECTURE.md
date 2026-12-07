@@ -25,6 +25,7 @@ flowchart LR
     GW -->|/api/notifications| NOTI[Notifications]
     GW -->|/api/tracking · SignalR hub| TRK[Tracking]
     GW -->|/api/community| COM[Community]
+    GW -->|/api/gear| GEAR[Gear]
 
     REG -. REST /internal .-> RIDE
     REG -. REST /internal .-> MEM
@@ -34,6 +35,8 @@ flowchart LR
     TRK -. REST /internal .-> RIDE
     TRK -. REST /internal .-> REG
     TRK -. REST /internal token .-> ID
+    GEAR -. REST /internal .-> MEM
+    GEAR -. REST /internal token .-> ID
 
     ID --- IDDB[(identity db)]
     MEM --- MEMDB[(members db)]
@@ -42,12 +45,14 @@ flowchart LR
     NOTI --- NOTIDB[(notifications db)]
     TRK --- TRKDB[(tracking db)]
     COM --- COMDB[(community db)]
+    GEAR --- GEARDB[(gear db)]
 
     RIDE <==>|events| MQ{{RabbitMQ<br/>topic exchange bbg.events}}
     REG <==>|events| MQ
     MQ ==>|events| NOTI
     TRK ==>|SOS events| MQ
     ID ==>|account e-mail events| MQ
+    GEAR ==>|gear notification events| MQ
 ```
 
 | Service | Owns (single source of truth) | Public REST (via gateway) | Internal REST (service token) | Broker |
@@ -56,9 +61,10 @@ flowchart LR
 | **Members** | Rider profiles, garage (motorcycles and their photos), public rider showcase | `/api/members/me`, `/me/motorcycles` (+ `/{id}/photo`), `PUT /me/showcase`; public `GET /api/members/riders`, `/riders/{handle}`, `/photos/{id}/{variant}` | `GET /internal/members/{id}/contact`, `/internal/members/contacts` | – |
 | **Rides** | Rides, **seat capacity**, seat reservations, ride posters | `GET /api/rides`, `GET /api/rides/{id}`, `POST /api/rides` (admin), `POST /api/rides/{id}/cancel` (admin), `PUT`/`DELETE /api/rides/{id}/poster` (admin), public `GET /api/rides/posters/{id}/{variant}` | `GET /internal/rides/{id}` | consumes `RideRegistrationSubmitted`, `RideRegistrationCancelled`; publishes `RideRegistrationConfirmed/Rejected`, `RideScheduled`, `RideCancelled` |
 | **Registrations** | A member's request to join a ride and its status | `POST /api/registrations`, `GET /me`, `GET /{id}`, `POST /{id}/cancel` | `GET /internal/registrations/rides/{id}/confirmed-members` | publishes `RideRegistrationSubmitted`, `RideRegistrationCancelled`; consumes `Confirmed`, `Rejected`, `RideCancelled` |
-| **Notifications** | In-app inbox; e-mail; push (SOS) to the app and website | `GET /api/notifications/me`, `POST /{id}/read`, `PUT /push/devices` | – | consumes `Confirmed`, `Rejected`, `RideScheduled`, `RideCancelled`, `SosRaised`, `SosResolved`, and Identity's account e-mail events |
+| **Notifications** | In-app inbox; e-mail; push (SOS) to the app and website | `GET /api/notifications/me`, `POST /{id}/read`, `PUT /push/devices` | – | consumes `Confirmed`, `Rejected`, `RideScheduled`, `RideCancelled`, `SosRaised`, `SosResolved`, Identity's account e-mail events and the Gear events (no push for gear: the push channel is kept for SOS) |
 | **Tracking** | Live sessions, each rider's latest position, SOS alerts | `GET /api/tracking/rides/{id}`, `POST …/session/start` and `…/end` (leader), `POST …/positions`, `POST …/sos`, `POST /api/tracking/sos/{id}/acknowledge` and `/resolve`; SignalR hub `/api/tracking/hub` | – | publishes `SosRaised`, `SosResolved` (outbox) |
 | **Community** | Gallery photos (shared by riders, published by captains) and brotherhood stories | `GET /api/community/photos`, `POST` (rider), `/mine`, `/pending` and `POST /{id}/publish` (admin), `DELETE /{id}`, public `GET /photos/{id}/{variant}`; `GET /api/community/stories`, `/{id}`, `POST`/`PUT`/`DELETE` (admin) | – | – |
+| **Gear** | The gear exchange: riders' listings of riding gear for rent and/or sale, their photos, captain review (pending → approved/rejected → closed), and which riders are interested | Public: `GET /api/gear/listings` (approved only; `category`, `offer`, `search`), `GET /{id}`, `GET /api/gear/photos/{id}/{variant}`. Signed in: `POST`, `PUT /{id}` (back to review), `POST /{id}/close`, `POST`/`DELETE /{id}/photos`, `GET /mine`, `/interested`, `PUT`/`DELETE /{id}/interest`, `GET /{id}/interests` (owner and captains: name, message, phone). Admin: `GET /pending`, `POST /{id}/approve`, `/reject` | calls Members `GET /internal/members/{id}/contact` for the interested rider's name and phone | publishes `GearListingApproved`, `GearListingRejected`, `GearInterestShown` (outbox), consumed by Notifications only (inbox and e-mail to the owner) |
 | **Gateway** | Nothing (no business logic) | Routes `/api/**` only | – | – |
 
 ## 2. Communication rules
@@ -256,7 +262,7 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
 
 | Pattern | Implementation |
 |---|---|
-| Decompose by business capability | Identity, Members, Rides, Registrations, Notifications, Tracking, Community |
+| Decompose by business capability | Identity, Members, Rides, Registrations, Notifications, Tracking, Community, Gear |
 | API Gateway | `src/Gateway` (YARP): routing, CORS, per-client rate limits; `/internal/**` not exposed |
 | Database per service | 6 PostgreSQL servers; separate schemas and migration histories |
 | Saga (choreography) + compensating transactions | Ride registration, see §4 |

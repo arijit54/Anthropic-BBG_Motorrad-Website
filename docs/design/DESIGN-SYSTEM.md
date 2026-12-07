@@ -29,12 +29,13 @@ The website (Blazor WebAssembly) and the app (MAUI Blazor Hybrid) render the sam
 | SOS alerts (push) | `Components/SosAlertsCard.razor` (profile, and a prompt on the live page) · `wwwroot/push-sw.js` (website notifications) · app: `sos` channel, `ic_stat_sos` status icon |
 | About page | `Pages/AboutPage.razor` (/about): story, values, how a ride works, ride code, contact (WhatsApp and e-mail from the `CLUB_*` settings, see `ClubInfo.cs`) |
 | Account pages | `Pages/VerifyEmail.razor`, `ForgotPassword.razor`, `ResetPassword.razor` (glass auth card, round result icon) · `Components/AccountSecurityCard.razor` (profile) · `Components/PasswordFields.razor` (show/hide, rules tick as they are met) · `Components/VerifyEmailBanner.razor` (solid floating pill at the bottom, above the app's tab bar) |
+| Gear exchange | `Pages/GearPage.razor` (/gear: offer and category chips, search, card grid), `GearListingPage.razor` (/gear/{id}: photos, price panel, interest, owner's interested riders with call and WhatsApp buttons, captain tools), `GearEditor.razor` (/gear/new and edit: form and up to 4 photos), `MyGear.razor`, `GearReview.razor` (captains) · `Components/GearCard.razor` · the "Gear exchange" block in `app.css` |
 | The app | Same pages with `html.app`: bottom tab bar, no footer, shorter page headers, opening shot ending above the tab bar (the "The app" block at the end of `app.css`) |
 | App icon, splash, system bars | `src/Mobile/BBG.Mobile/Resources` (logo badge on #0A0A0A) · `wwwroot/index.html` boot screen (badge, wordmark, tagline) · `Platforms/Android/Resources/values/colors.xml` and `MainActivity.PaintSystemBars` (black status and navigation bars, light icons) |
 
 App tabs are Home, Rides, Live map (the raised centre tab), Community and Profile (Sign in when signed out).
 Live map opens the /live page, which lists the rider's rides that are on now; each ride's own map is at
-rides/{id}/live. My rides, the inbox, the gallery, riders and About are in the header (bell, menu).
+rides/{id}/live. My rides, the inbox, the gallery, riders, the gear exchange and About are in the header (bell, menu).
 Fonts load from Google Fonts with system fallbacks; self-host them for fully offline app use.
 
 ## Principles

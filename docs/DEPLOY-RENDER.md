@@ -8,7 +8,7 @@ Three free services do the work:
 
 | Service | What it runs | Free plan |
 |---|---|---|
-| [Render](https://render.com) | the website, the gateway and the six services | free web services and a free static site |
+| [Render](https://render.com) | the website, the gateway and the eight services | free web services and a free static site |
 | [Neon](https://neon.tech) | the PostgreSQL database | 1 GB per project, no expiry, no card |
 | [CloudAMQP](https://www.cloudamqp.com) | the message broker (registrations and notifications) | free shared plan |
 
@@ -23,13 +23,13 @@ over REST, and the broker still carries only registrations and notifications.
 - **SOS works, with a caveat.** While the site is being used, an SOS reaches everyone immediately. If the site
   has been idle, the SOS is stored safely and goes out once the services are awake again, which can take a
   couple of minutes. Fine for trying the app with friends; not something to rely on in an emergency yet.
-- **750 free hours a month.** Render counts hours per running service, so with all 8 web services (the gateway
-  and 7 services; the website itself is free) awake the hours go about 8 times as fast: roughly 90 hours of
-  actual use a month (around 3 hours a day). If they run
+- **750 free hours a month.** Render counts hours per running service, so with all 9 web services (the gateway
+  and 8 services; the website itself is free) awake the hours go about 9 times as fast: roughly 80 hours of
+  actual use a month (around 2.5 hours a day). If they run
   out, Render pauses the services until the next month.
 - **One shared database.** All services use one Neon database, each in its own schema with its own tables and
   migrations. (On a real server each service gets its own database server; see `docs/DEPLOY-FREE.md`.)
-- **Photos live in the database.** Gallery photos, bike photos and ride posters are stored in Neon, about
+- **Photos live in the database.** Gallery photos, bike photos, gear photos and ride posters are stored in Neon, about
   0.5 MB each (a phone-size and a large copy, prepared in the browser before upload). Neon's free plan holds
   0.5 GB, so roughly 800 photos alongside the rest of the data. Watch **Storage** in the Neon console; when it
   gets close, remove old photos in the gallery or move to a paid plan.
@@ -72,8 +72,8 @@ over REST, and the broker still carries only registrations and notifications.
 
 1. In the dashboard, **New → Blueprint**.
 2. Pick the repository **Anthropic-BBG_Motorrad-Website** and the branch **`main`**.
-3. Render reads `render.yaml` and lists 8 items: `bbgmotorrad` (the website), `bbgmotorrad-gateway` and the
-   six `bbgmotorrad-…` services, plus the group `bbgmotorrad-shared`. Press **Apply**.
+3. Render reads `render.yaml` and lists `bbgmotorrad` (the website), `bbgmotorrad-gateway`,
+   the eight `bbgmotorrad-…` services and the group `bbgmotorrad-shared`. Press **Apply**.
 4. Render builds everything. The first build takes roughly 20–40 minutes; each service shows **Live** when done.
    Render generates the remaining secrets itself (the sign-in key and the services' own passwords).
 
