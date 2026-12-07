@@ -66,9 +66,17 @@
     <ProjectReference Include="..\..\Web\BBG.Web.UI\BBG.Web.UI.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- The pages are found by reflection (the Router reads their [Route] attributes): keep the page library whole
-         when a release build is trimmed. -->
+    <!-- Blazor builds components by reflection: the Router finds pages by their [Route] attributes, and every component's
+         constructor and [Inject]/[Parameter] property setters are looked up at run time. The trimmer cannot see that,
+         and it removed HeadOutlet's constructor, then its JSRuntime setter, so the app stopped at "Authorizing…".
+         Keep the page library and the Blazor component libraries whole when a release build is trimmed. -->
     <TrimmerRootAssembly Include="BBG.Web.UI" />
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components" />
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components.Web" />
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components.Forms" />
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components.Authorization" />
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components.WebView" />
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components.WebView.Maui" />
   </ItemGroup>
 
 </Project>
