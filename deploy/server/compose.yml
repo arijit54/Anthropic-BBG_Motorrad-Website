@@ -32,6 +32,7 @@ services:
   notifications-db: { ports: !reset [] }
   tracking-db: { ports: !reset [] }
   community-db: { ports: !reset [] }
+  gear-db: { ports: !reset [] }
   rabbitmq: { ports: !reset [] }
 
   identity-api:
@@ -43,6 +44,7 @@ services:
   registrations-api: { environment: *dotnet }
   tracking-api: { environment: *dotnet }
   community-api: { environment: *dotnet }
+  gear-api: { environment: *dotnet }
 
   notifications-api:
     environment:

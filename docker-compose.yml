@@ -85,6 +85,15 @@ services:
     ports: ["5439:5432"]
     volumes: ["community-data:/var/lib/postgresql/data"]
 
+  gear-db:
+    <<: *db
+    environment:
+      POSTGRES_DB: gear
+      POSTGRES_USER: bbg
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports: ["5440:5432"]
+    volumes: ["gear-data:/var/lib/postgresql/data"]
+
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     restart: unless-stopped
@@ -113,6 +122,7 @@ services:
       ServiceClients__Clients__registrations-service: ${REGISTRATIONS_CLIENT_SECRET:?}
       ServiceClients__Clients__notifications-service: ${NOTIFICATIONS_CLIENT_SECRET:?}
       ServiceClients__Clients__tracking-service: ${TRACKING_CLIENT_SECRET:?}
+      ServiceClients__Clients__gear-service: ${GEAR_CLIENT_SECRET:?}
       Bootstrap__AdminEmails__0: ${ADMIN_EMAIL:-}
       AccountLinks__WebsiteUrl: ${WEBSITE_URL:-http://localhost:5200}
     depends_on:
@@ -242,6 +252,26 @@ services:
     depends_on:
       community-db: { condition: service_healthy }
 
+  gear-api:
+    build:
+      context: .
+      dockerfile: deploy/service.Dockerfile
+      args:
+        PROJECT: src/Services/Gear/BBG.Gear.Api/BBG.Gear.Api.csproj
+        ASSEMBLY: BBG.Gear.Api.dll
+    image: bbg/gear-api
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      ConnectionStrings__GearDb: Host=gear-db;Database=gear;Username=bbg;Password=${POSTGRES_PASSWORD}
+      Services__Members: http://members-api:8080/
+      ServiceAuth__TokenEndpoint: http://identity-api:8080/internal/identity/token
+      ServiceAuth__ClientId: gear-service
+      ServiceAuth__ClientSecret: ${GEAR_CLIENT_SECRET:?}
+    depends_on:
+      gear-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
   gateway:
     build:
       context: .
@@ -260,8 +290,9 @@ services:
       ReverseProxy__Clusters__notifications__Destinations__d1__Address: http://notifications-api:8080/
       ReverseProxy__Clusters__tracking__Destinations__d1__Address: http://tracking-api:8080/
       ReverseProxy__Clusters__community__Destinations__d1__Address: http://community-api:8080/
+      ReverseProxy__Clusters__gear__Destinations__d1__Address: http://gear-api:8080/
     ports: ["5100:8080"]
-    depends_on: [identity-api, members-api, rides-api, registrations-api, notifications-api, tracking-api, community-api]
+    depends_on: [identity-api, members-api, rides-api, registrations-api, notifications-api, tracking-api, community-api, gear-api]
 
   web:
     build:
@@ -280,4 +311,5 @@ volumes:
   notifications-data:
   tracking-data:
   community-data:
+  gear-data:
   rabbitmq-data:

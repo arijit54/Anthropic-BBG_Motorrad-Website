@@ -8,7 +8,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 dest="${1:-$HOME/bbg-backups}"
 stamp="$(date +%Y-%m-%d_%H%M)"
 mkdir -p "$dest"
-for db in identity members rides registrations notifications tracking community; do
+for db in identity members rides registrations notifications tracking community gear; do
   "$root/deploy/server/compose.sh" exec -T "$db-db" pg_dump -U bbg -Fc "$db" > "$dest/$db-$stamp.dump.tmp"
   mv "$dest/$db-$stamp.dump.tmp" "$dest/$db-$stamp.dump"
 done

@@ -67,6 +67,10 @@ public sealed class GalleryImages(Uri gateway)
     public string BikeThumb(Guid photoId) => new Uri(gateway, $"api/members/photos/{photoId}/thumb").ToString();
     public string BikeLarge(Guid photoId) => new Uri(gateway, $"api/members/photos/{photoId}/large").ToString();
 
+    /// <summary>A photo of listed gear (Gear service).</summary>
+    public string GearThumb(Guid photoId) => new Uri(gateway, $"api/gear/photos/{photoId}/thumb").ToString();
+    public string GearLarge(Guid photoId) => new Uri(gateway, $"api/gear/photos/{photoId}/large").ToString();
+
     /// <summary>A ride's poster (Rides service).</summary>
     public string PosterThumb(Guid posterId) => new Uri(gateway, $"api/rides/posters/{posterId}/thumb").ToString();
     public string PosterLarge(Guid posterId) => new Uri(gateway, $"api/rides/posters/{posterId}/large").ToString();

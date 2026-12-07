@@ -81,6 +81,8 @@ services:
         value: "https://bbgmotorrad-tracking.onrender.com/"
       - key: ReverseProxy__Clusters__community__Destinations__d1__Address
         value: "https://bbgmotorrad-community.onrender.com/"
+      - key: ReverseProxy__Clusters__gear__Destinations__d1__Address
+        value: "https://bbgmotorrad-gear.onrender.com/"
   - type: web
     name: bbgmotorrad-identity
     runtime: docker
@@ -118,6 +120,11 @@ services:
         fromService:
           type: web
           name: bbgmotorrad-tracking
+          envVarKey: ServiceAuth__ClientSecret
+      - key: ServiceClients__Clients__gear_service
+        fromService:
+          type: web
+          name: bbgmotorrad-gear
           envVarKey: ServiceAuth__ClientSecret
       - key: AccountLinks__WebsiteUrl     # links in "confirm your e-mail" and "reset your password" e-mails
         value: "https://bbgmotorrad.onrender.com"
@@ -303,6 +310,37 @@ services:
         value: src/Services/Community/BBG.Community.Api/BBG.Community.Api.csproj
       - key: ASSEMBLY
         value: BBG.Community.Api.dll
+  - type: web
+    name: bbgmotorrad-gear               # riders' gear to rent or sell, approved by captains
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/service.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/live
+    buildFilter:
+      paths:
+        - src/Services/Gear/**
+        - src/BuildingBlocks/**
+        - src/Contracts/**
+        - deploy/service.Dockerfile
+        - Directory.Build.props
+        - Directory.Packages.props
+    envVars:
+      - fromGroup: bbgmotorrad-shared
+      - fromGroup: bbgmotorrad-secrets
+      - key: PROJECT                    # build arguments for deploy/service.Dockerfile
+        value: src/Services/Gear/BBG.Gear.Api/BBG.Gear.Api.csproj
+      - key: ASSEMBLY
+        value: BBG.Gear.Api.dll
+      - key: Services__Members
+        value: "https://bbgmotorrad-members.onrender.com/"
+      - key: ServiceAuth__TokenEndpoint
+        value: "https://bbgmotorrad-identity.onrender.com/internal/identity/token"
+      - key: ServiceAuth__ClientId
+        value: "gear-service"
+      - key: ServiceAuth__ClientSecret
+        generateValue: true
   - type: web
     name: bbgmotorrad
     runtime: static

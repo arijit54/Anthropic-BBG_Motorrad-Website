@@ -38,6 +38,7 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<INotificationsApi, NotificationsApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<ITrackingApi, TrackingApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<ICommunityApi, CommunityApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<IGearApi, GearApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddSingleton(new GalleryImages(gatewayBaseAddress));
 
         // Live map: SignalR hub on the gateway, the host's GPS, and map tiles (hosts may Configure<LiveMapOptions>).
