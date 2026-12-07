@@ -24,6 +24,7 @@ flowchart LR
     GW -->|/api/registrations| REG[Registrations]
     GW -->|/api/notifications| NOTI[Notifications]
     GW -->|/api/tracking · SignalR hub| TRK[Tracking]
+    GW -->|/api/community| COM[Community]
 
     REG -. REST /internal .-> RIDE
     REG -. REST /internal .-> MEM
@@ -40,6 +41,7 @@ flowchart LR
     REG --- REGDB[(registrations db)]
     NOTI --- NOTIDB[(notifications db)]
     TRK --- TRKDB[(tracking db)]
+    COM --- COMDB[(community db)]
 
     RIDE <==>|events| MQ{{RabbitMQ<br/>topic exchange bbg.events}}
     REG <==>|events| MQ
@@ -50,11 +52,12 @@ flowchart LR
 | Service | Owns (single source of truth) | Public REST (via gateway) | Internal REST (service token) | Broker |
 |---|---|---|---|---|
 | **Identity** | Accounts, password hashes, roles; issues JWTs | `POST /api/identity/register`, `/login` | `POST /internal/identity/token` (client credentials) | – |
-| **Members** | Rider profiles, garage (motorcycles) | `/api/members/me`, `/me/motorcycles` | `GET /internal/members/{id}/contact`, `/internal/members/contacts` | – |
-| **Rides** | Rides, **seat capacity**, seat reservations | `GET /api/rides`, `GET /api/rides/{id}`, `POST /api/rides` (admin), `POST /api/rides/{id}/cancel` (admin) | `GET /internal/rides/{id}` | consumes `RideRegistrationSubmitted`, `RideRegistrationCancelled`; publishes `RideRegistrationConfirmed/Rejected`, `RideScheduled`, `RideCancelled` |
+| **Members** | Rider profiles, garage (motorcycles and their photos), public rider showcase | `/api/members/me`, `/me/motorcycles` (+ `/{id}/photo`), `PUT /me/showcase`; public `GET /api/members/riders`, `/riders/{handle}`, `/photos/{id}/{variant}` | `GET /internal/members/{id}/contact`, `/internal/members/contacts` | – |
+| **Rides** | Rides, **seat capacity**, seat reservations, ride posters | `GET /api/rides`, `GET /api/rides/{id}`, `POST /api/rides` (admin), `POST /api/rides/{id}/cancel` (admin), `PUT`/`DELETE /api/rides/{id}/poster` (admin), public `GET /api/rides/posters/{id}/{variant}` | `GET /internal/rides/{id}` | consumes `RideRegistrationSubmitted`, `RideRegistrationCancelled`; publishes `RideRegistrationConfirmed/Rejected`, `RideScheduled`, `RideCancelled` |
 | **Registrations** | A member's request to join a ride and its status | `POST /api/registrations`, `GET /me`, `GET /{id}`, `POST /{id}/cancel` | `GET /internal/registrations/rides/{id}/confirmed-members` | publishes `RideRegistrationSubmitted`, `RideRegistrationCancelled`; consumes `Confirmed`, `Rejected`, `RideCancelled` |
 | **Notifications** | In-app inbox; e-mail; push (SOS) to the app and website | `GET /api/notifications/me`, `POST /{id}/read`, `PUT /push/devices` | – | consumes `Confirmed`, `Rejected`, `RideScheduled`, `RideCancelled`, `SosRaised`, `SosResolved` |
 | **Tracking** | Live sessions, each rider's latest position, SOS alerts | `GET /api/tracking/rides/{id}`, `POST …/session/start` and `…/end` (leader), `POST …/positions`, `POST …/sos`, `POST /api/tracking/sos/{id}/acknowledge` and `/resolve`; SignalR hub `/api/tracking/hub` | – | publishes `SosRaised`, `SosResolved` (outbox) |
+| **Community** | Gallery photos (shared by riders, published by captains) and brotherhood stories | `GET /api/community/photos`, `POST` (rider), `/mine`, `/pending` and `POST /{id}/publish` (admin), `DELETE /{id}`, public `GET /photos/{id}/{variant}`; `GET /api/community/stories`, `/{id}`, `POST`/`PUT`/`DELETE` (admin) | – | – |
 | **Gateway** | Nothing (no business logic) | Routes `/api/**` only | – | – |
 
 ## 2. Communication rules
@@ -251,7 +254,7 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
 
 | Pattern | Implementation |
 |---|---|
-| Decompose by business capability | Identity, Members, Rides, Registrations, Notifications, Tracking |
+| Decompose by business capability | Identity, Members, Rides, Registrations, Notifications, Tracking, Community |
 | API Gateway | `src/Gateway` (YARP): routing, CORS, per-client rate limits; `/internal/**` not exposed |
 | Database per service | 6 PostgreSQL servers; separate schemas and migration histories |
 | Saga (choreography) + compensating transactions | Ride registration, see §4 |

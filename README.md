@@ -24,11 +24,12 @@ src/
   Contracts/BBG.Contracts   integration-event schemas (the published language between services)
   Services/
     Identity/       accounts, login, JWT and machine tokens
-    Members/        rider profiles and garage
-    Rides/          rides and seat capacity
+    Members/        rider profiles, garage and the public rider showcase
+    Rides/          rides, seat capacity and ride posters
     Registrations/  ride registrations (saga participant)
     Notifications/  in-app inbox and e-mail
     Tracking/       live ride tracking (REST + SignalR) and SOS
+    Community/      gallery photos and brotherhood stories
       each = <Svc>.Domain / .Application / .Infrastructure / .Api
   Gateway/BBG.Gateway        YARP API gateway (the only public entry point)
   Web/
@@ -38,9 +39,10 @@ src/
     BBG.Mobile      .NET MAUI Blazor Hybrid app (Android; iOS when built on a Mac)
 tests/
   BBG.<Service>.UnitTests    domain and use-case tests
-  BBG.Web.UI.UnitTests       live-map state and position sharing
+  BBG.Web.UI.UnitTests       live-map state, position sharing, rider handles, contact links, waking services
   BBG.ArchitectureTests      enforces service boundaries and layering
-deploy/                      Dockerfiles and nginx config
+deploy/                      Dockerfiles, nginx config, Render website build
+tools/photos/prepare.sh      turns a club photo into the site's photo-slot files (see "Club photos")
 docker-compose.yml           everything, with one PostgreSQL per service
 ```
 
@@ -147,6 +149,19 @@ Riders holding seats are told when a captain changes a ride's time, route or nam
 dotnet test BBGMotorrad.sln
 ```
 
+### Club photos
+
+The site's large picture areas ("photo slots": `hero`, `about`, `live`, `community`, `membership`, `gallery`,
+`expeditions`) show designed mountain artwork until the club's own photos are added:
+
+```bash
+tools/photos/prepare.sh ~/Pictures/sikkim-dawn.jpg hero   # writes wwwroot/photos/hero-{640,1280,1920}.{webp,jpg}
+```
+
+then add one line for the slot in `src/Web/BBG.Web.UI/SitePhotos.cs` with a description for screen readers.
+Photos are resized, compressed and stripped of GPS and other metadata. Riders' own photos go through the
+gallery instead (Community → Gallery → Share a photo).
+
 ### Database migrations
 
 ```bash
@@ -160,7 +175,7 @@ dotnet ef migrations add <Name> \
 ## Roadmap
 
 - 📱 Publish the app: signing keys, store listings; iOS push (APNs via Firebase)
-- 🖼️ Ride gallery and ride reports (a new service, with its own storage)
+- 🖼️ Photos in object storage (S3/R2) instead of the database, once the gallery outgrows Neon's free 0.5 GB
 - 🔔 SMS (emergency contact) and WhatsApp notification channels (new `INotificationChannel` implementations)
 - 🔭 OpenTelemetry tracing and central logging
 - 🔐 Asymmetric JWT signing (JWKS); secrets in a vault

@@ -23,11 +23,16 @@ over REST, and the broker still carries only registrations and notifications.
 - **SOS works, with a caveat.** While the site is being used, an SOS reaches everyone immediately. If the site
   has been idle, the SOS is stored safely and goes out once the services are awake again, which can take a
   couple of minutes. Fine for trying the app with friends; not something to rely on in an emergency yet.
-- **750 free hours a month.** Render counts hours per running service, so with all 7 services awake the
-  hours go about 7 times as fast: roughly 100 hours of actual use a month (around 3 hours a day). If they run
+- **750 free hours a month.** Render counts hours per running service, so with all 8 web services (the gateway
+  and 7 services; the website itself is free) awake the hours go about 8 times as fast: roughly 90 hours of
+  actual use a month (around 3 hours a day). If they run
   out, Render pauses the services until the next month.
 - **One shared database.** All services use one Neon database, each in its own schema with its own tables and
   migrations. (On a real server each service gets its own database server; see `docs/DEPLOY-FREE.md`.)
+- **Photos live in the database.** Gallery photos, bike photos and ride posters are stored in Neon, about
+  0.5 MB each (a phone-size and a large copy, prepared in the browser before upload). Neon's free plan holds
+  0.5 GB, so roughly 800 photos alongside the rest of the data. Watch **Storage** in the Neon console; when it
+  gets close, remove old photos in the gallery or move to a paid plan.
 - **Service addresses are public.** Render's free services can't receive private traffic, so the services
   call each other over HTTPS. Their `/internal` endpoints still require a service token, so outsiders can't
   use them.

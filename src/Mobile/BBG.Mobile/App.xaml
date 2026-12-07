@@ -3,6 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="BBG.Mobile.App">
     <Application.Resources>
-        <Color x:Key="Background">#0B0D0F</Color>
+        <Color x:Key="Background">#0A0A0A</Color>
     </Application.Resources>
 </Application>

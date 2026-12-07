@@ -1221,3 +1221,17 @@ a.badge.y:hover { background: color-mix(in srgb, var(--bbg-yellow) 10%, transpar
 .live-later { margin-top: clamp(40px, 6vw, 72px) !important; }
 .live-privacy { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
 @media (max-width: 599px) { .live-card .btn { width: 100%; } }
+
+/* ================= The app (html.app) ================= */
+/* The tab bar takes the bottom of the screen: the opening shot ends above it, and page headers stay short so
+   the content starts on the first screen. */
+.app .hero { min-height: calc(100svh - 70px - env(safe-area-inset-bottom)); }
+.app .hero .hero-content { padding-bottom: 40px; }
+.app .hero.compact { min-height: 0; }
+.app .hero.compact .hero-content { padding-top: calc(var(--bbg-nav-height) + 36px); padding-bottom: 32px; }
+.app .hero.compact h1 { font-size: clamp(44px, 12vw, 72px); }
+.app .home-hero .scroll-cue { display: none; }
+
+/* Boot screen: the wordmark under the badge, as on the splash. */
+.boot strong { font: 400 30px/1 var(--bbg-font-display, Impact, sans-serif); letter-spacing: .14em; color: var(--bbg-white); margin-top: -8px; }
+.boot strong em { font-style: normal; color: var(--bbg-yellow); }

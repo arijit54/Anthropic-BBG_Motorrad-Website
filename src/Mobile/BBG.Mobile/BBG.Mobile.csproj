@@ -42,8 +42,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.png" ForegroundScale="0.62" Color="#0B0D0F" />
-    <MauiSplashScreen Include="Resources\Splash\splash.png" Color="#0B0D0F" BaseSize="168,168" />
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.png" ForegroundScale="0.62" Color="#0A0A0A" />
+    <MauiSplashScreen Include="Resources\Splash\splash.png" Color="#0A0A0A" BaseSize="168,168" />
   </ItemGroup>
 
   <ItemGroup>

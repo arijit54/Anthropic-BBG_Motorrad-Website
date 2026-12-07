@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brand colours for Android's own chrome (status bar, splash, system widgets): black with the signature yellow. -->
+<resources>
+    <color name="colorPrimary">#0A0A0A</color>
+    <color name="colorPrimaryDark">#0A0A0A</color>
+    <color name="colorAccent">#FFD400</color>
+</resources>

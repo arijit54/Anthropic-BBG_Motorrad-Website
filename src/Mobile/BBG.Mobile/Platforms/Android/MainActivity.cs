@@ -2,6 +2,7 @@ using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
+using AndroidX.Core.View;
 using BBG.Mobile.Platforms.Android.Push;
 using BBG.Mobile.Services;
 
@@ -17,7 +18,27 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        PaintSystemBars();
         if (savedInstanceState is null) PushLinks.Publish(Intent?.GetStringExtra(BbgMessagingService.LinkExtra));
+    }
+
+    /// <summary>Black status and navigation bars with light icons, so the app's black pages run edge to edge.</summary>
+    private void PaintSystemBars()
+    {
+        if (Window is not { } window) return;
+        if (!OperatingSystem.IsAndroidVersionAtLeast(35))
+        {
+            // From Android 15 apps draw behind transparent system bars, and these colours no longer apply.
+            var black = Android.Graphics.Color.ParseColor("#0A0A0A");
+            window.SetStatusBarColor(black);
+            window.SetNavigationBarColor(black);
+        }
+
+        if (WindowCompat.GetInsetsController(window, window.DecorView) is { } bars)
+        {
+            bars.AppearanceLightStatusBars = false;
+            bars.AppearanceLightNavigationBars = false;
+        }
     }
 
     protected override void OnNewIntent(Intent? intent)
