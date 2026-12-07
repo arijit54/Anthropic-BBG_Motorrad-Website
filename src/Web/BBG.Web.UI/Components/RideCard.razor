@@ -43,11 +43,11 @@
         <p class="ride-kicker"><span>@RideFormat.Category(Ride.Category)</span><span>@RideFormat.Duration(Ride)</span></p>
         <h3>@Ride.Title</h3>
         <p class="ride-when">@RideFormat.Dates(Ride)</p>
+        @* Each place is its own piece, so a long route wraps between places instead of widening the card. *@
         <p class="ride-route">
             @for (var i = 0; i < Ride.Route.Count; i++)
             {
-                @if (i > 0) { <span class="arrow">→</span> }
-                @RideFormat.ShortPlace(Ride.Route[i])
+                <span class="place">@if (i > 0) { <span class="arrow" aria-hidden="true">→</span> }@RideFormat.ShortPlace(Ride.Route[i])</span>
             }
         </p>
         @if (Featured)
