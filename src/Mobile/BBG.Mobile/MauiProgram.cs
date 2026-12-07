@@ -15,6 +15,12 @@ public static class MauiProgram
         builder.Services.AddMauiBlazorWebView();
         builder.Services.AddBbgUi<SecureStorageTokenStore, MauiLocationSource, MauiPushRegistrar>(GatewayAddress());
 
+        if (ErrorReport.Enabled)
+        {
+            ErrorReport.Hook();
+            builder.Logging.AddProvider(new ErrorReport.Provider());
+        }
+
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
         builder.Logging.AddDebug();

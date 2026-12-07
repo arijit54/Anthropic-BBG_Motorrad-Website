@@ -16,7 +16,16 @@
     <div id="app"><div class="boot"><img src="_content/BBG.Web.UI/brand/bbg-motorrad-patch.png" alt="" width="140" height="140" /><strong>BBG <em>MOTORRAD</em></strong><span>Ride beyond the ordinary</span></div></div>
     <div id="blazor-error-ui">
         Something went wrong. <a href="" class="reload">Reload</a>
+        <small id="js-error" style="display:block;margin-top:6px;opacity:.85;word-break:break-word"></small>
     </div>
+    <script>
+        // Script errors in the app's web view (none should happen): their message goes into the error bar.
+        (function () {
+            function note(text) { var el = document.getElementById("js-error"); if (el && !el.textContent) el.textContent = String(text).slice(0, 300); }
+            window.addEventListener("error", function (e) { note(e.message || e.error); });
+            window.addEventListener("unhandledrejection", function (e) { note(e.reason && (e.reason.message || e.reason)); });
+        })();
+    </script>
     <script src="_framework/blazor.webview.js" autostart="false"></script>
 </body>
 </html>
