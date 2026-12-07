@@ -133,7 +133,7 @@ static site, then **Environment**, add any of these, and choose **Manual Deploy 
 | Variable | Example | Shown as |
 |---|---|---|
 | `CLUB_WHATSAPP` | `+91 98300 12345` (international form) or a group invite link `https://chat.whatsapp.com/...` | "Chat with us on WhatsApp" button on the About page, plus a footer link. A number also gets the topic buttons, which open the chat with a message already typed |
-| `CLUB_EMAIL` | `hello@bbgmotorrad.com` | E-mail link |
+| `CLUB_EMAIL` | `hello@bbgmotorrad.com` | "Email us" button in the About page contact section (opens a new e-mail with a subject filled in), plus the footer. Without a WhatsApp number it becomes the main contact button |
 | `CLUB_PHONE` | `+91 98300 12345` | Phone link |
 | `CLUB_INSTAGRAM`, `CLUB_FACEBOOK`, `CLUB_YOUTUBE` | full page links | Footer icons |
 

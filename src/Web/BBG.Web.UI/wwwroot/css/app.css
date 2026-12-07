@@ -1194,3 +1194,7 @@ a.badge.y:hover { background: color-mix(in srgb, var(--bbg-yellow) 10%, transpar
     .contact-card { padding-top: 40px; }
 }
 @media (min-width: 1100px) { .ride-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.contact-main { width: 100%; max-width: 440px; }
+.contact-email { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; margin-top: 10px; padding-top: 22px; border-top: 1px solid var(--bbg-border); }
+.contact-address { color: var(--bbg-light-grey); font-size: 15px; overflow-wrap: anywhere; }
+.contact-address:hover { color: var(--bbg-yellow); }

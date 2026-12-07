@@ -95,13 +95,18 @@
     <section id="contact" class="contact-band" aria-labelledby="contact-title">
         <div class="contact-intro" data-reveal>
             <p class="eyebrow">Contact</p>
-            <h2 id="contact-title">Talk to us<br /><span>on WhatsApp</span></h2>
+            <h2 id="contact-title">Talk to us<br /><span>@ContactHeadline</span></h2>
             <p>Questions about a ride, joining the club or anything else: message the ride captains and someone will get back to you.</p>
             <p class="muted small"><Icon Name="pin" Size="14" /> @Club.City</p>
         </div>
 
         <div class="contact-card" data-reveal style="--d:.08s">
-            @if (Club.WhatsAppLink() is { } chat)
+            @if (Club.WhatsAppLink() is null && HasEmail)
+            {
+                <a class="btn primary contact-main" href="@Mail("Hello BBG MOTORRAD")"><Icon Name="mail" Size="20" StrokeWidth="2" /> Email us</a>
+                <p class="muted small">Write to <a href="@Mail(null)">@Club.Email</a>. A ride captain will reply.</p>
+            }
+            else if (Club.WhatsAppLink() is { } chat)
             {
                 <a class="btn whatsapp" href="@chat" target="_blank" rel="noopener">
                     <Icon Name="whatsapp" Size="22" StrokeWidth="2" /> Chat with us on WhatsApp
@@ -117,6 +122,14 @@
                     </div>
                 }
                 <p class="muted small">Opens WhatsApp on your phone, or WhatsApp Web on a computer.</p>
+                @if (HasEmail)
+                {
+                    <div class="contact-email">
+                        <span class="label">Prefer e-mail?</span>
+                        <a class="btn secondary contact-main" href="@Mail("Hello BBG MOTORRAD")"><Icon Name="mail" Size="20" StrokeWidth="2" /> Email us</a>
+                        <a class="contact-address" href="@Mail(null)">@Club.Email</a>
+                    </div>
+                }
             }
             else
             {
@@ -124,10 +137,9 @@
                 <a class="btn primary" href="join">Join BBG MOTORRAD <Icon Name="arrow" Size="18" StrokeWidth="2" /></a>
             }
 
-            @if (!string.IsNullOrWhiteSpace(Club.Email) || !string.IsNullOrWhiteSpace(Club.Phone))
+            @if (!string.IsNullOrWhiteSpace(Club.Phone))
             {
                 <ul class="contact-other">
-                    @if (!string.IsNullOrWhiteSpace(Club.Email)) { <li><Icon Name="mail" Size="18" /> <a href="mailto:@Club.Email">@Club.Email</a></li> }
                     @if (!string.IsNullOrWhiteSpace(Club.Phone)) { <li><Icon Name="phone" Size="18" /> <a href="tel:@Club.Phone.Replace(" ", "")">@Club.Phone</a></li> }
                 </ul>
             }
@@ -140,6 +152,19 @@
 
     /// <summary>A phone number opens a chat that can carry a typed message; a group invite link cannot.</summary>
     private bool OpensChat => Club.WhatsAppLink()?.StartsWith("https://wa.me/", StringComparison.Ordinal) == true;
+
+    private bool HasEmail => !string.IsNullOrWhiteSpace(Club.Email);
+
+    private string ContactHeadline => (Club.WhatsAppLink() is not null, HasEmail) switch
+    {
+        (true, true) => "on WhatsApp or e-mail",
+        (false, true) => "by e-mail",
+        _ => "on WhatsApp",
+    };
+
+    /// <summary>A mailto link to the club, with a subject already filled in when given.</summary>
+    private string Mail(string? subject) =>
+        subject is null ? $"mailto:{Club.Email!.Trim()}" : $"mailto:{Club.Email!.Trim()}?subject={Uri.EscapeDataString(subject)}";
 
     private static readonly (string Label, string Message)[] Topics =
     [
