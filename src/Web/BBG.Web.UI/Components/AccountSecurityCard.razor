@@ -1,6 +1,7 @@
 @implements IDisposable
 @inject IIdentityApi Identity
 @inject AccountStatus Account
+@inject Microsoft.Extensions.Options.IOptions<AccountEmailsOption> Emails
 
 @* Profile: the sign-in e-mail and whether it is confirmed, and changing the password. *@
 <section class="card security-card" id="security" aria-labelledby="security-title">
@@ -19,7 +20,11 @@
                 <span class="label">E-mail</span>
                 <strong class="ink">@account.Email</strong>
             </div>
-            @if (account.EmailVerified)
+            @if (!Emails.Value.Enabled)
+            {
+                @* No e-mails go out yet, so there is nothing to confirm. *@
+            }
+            else if (account.EmailVerified)
             {
                 <span class="badge ok"><Icon Name="check" Size="14" StrokeWidth="2.4" /> Confirmed</span>
             }
@@ -28,7 +33,7 @@
                 <span class="badge warn">Not confirmed</span>
             }
         </div>
-        @if (!account.EmailVerified)
+        @if (Emails.Value.Enabled && !account.EmailVerified)
         {
             <div class="security-note" role="status">
                 @if (_sent)
@@ -58,7 +63,7 @@
 
         @if (_changed)
         {
-            <div class="alert success" role="status">Password changed. We've e-mailed you a notice, just in case it wasn't you.</div>
+            <div class="alert success" role="status">Password changed.@(Emails.Value.Enabled ? " We've e-mailed you a notice, just in case it wasn't you." : "")</div>
         }
 
         @if (_changing)
@@ -71,7 +76,10 @@
                     <button class="btn primary" type="submit" disabled="@_busy">Change password</button>
                     <button class="btn" type="button" @onclick="Cancel">Cancel</button>
                 </div>
+                @if (Emails.Value.Enabled)
+                {
                 <p class="muted small" style="margin:16px 0 0">Forgot your current one? <a href="forgot-password?email=@Uri.EscapeDataString(account.Email)">Reset it by e-mail</a>.</p>
+                }
             </EditForm>
         }
     }

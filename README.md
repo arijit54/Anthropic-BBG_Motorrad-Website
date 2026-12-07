@@ -63,7 +63,8 @@ The account whose e-mail matches `ADMIN_EMAIL` becomes a ride captain (admin) wh
 and can plan and cancel rides.
 
 Sign-up e-mails a link to confirm the address; "Forgot password?" e-mails a reset link (Profile → Account &
-security changes the password). With `EMAIL_PROVIDER=Log`, the default, these e-mails are written to the log
+security changes the password). The website and app only show these once switched on (`ACCOUNT_EMAILS=true` for
+the website build, `-p:AccountEmails=true` for the app); see *Sending e-mail* in docs/DEPLOY-RENDER.md. With `EMAIL_PROVIDER=Log`, the default, these e-mails are written to the log
 instead of sent: `docker compose logs notifications-api` shows them with their links. Links open `WEBSITE_URL`.
 
 ### Put it online for free

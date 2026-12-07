@@ -35,6 +35,8 @@
        (all four are in the google-services.json Firebase gives you). Without them the app builds and runs; alerts are off. -->
   <ItemGroup>
     <AssemblyMetadata Include="GatewayUrl" Value="$(GatewayUrl)" />
+    <!-- -p:AccountEmails=true once Notifications sends e-mail: shows the e-mail confirmation reminder and "Forgot password?". -->
+    <AssemblyMetadata Include="AccountEmails" Value="$(AccountEmails)" />
     <AssemblyMetadata Include="FirebaseProjectId" Value="$(FirebaseProjectId)" />
     <AssemblyMetadata Include="FirebaseAppId" Value="$(FirebaseAppId)" />
     <AssemblyMetadata Include="FirebaseApiKey" Value="$(FirebaseApiKey)" />

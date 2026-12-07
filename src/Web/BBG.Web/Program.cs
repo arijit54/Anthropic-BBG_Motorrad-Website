@@ -10,5 +10,6 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 var gateway = builder.Configuration["GatewayUrl"] ?? builder.HostEnvironment.BaseAddress;
 builder.Services.AddBbgUiForBrowser(new Uri(gateway));
 builder.Services.Configure<ClubInfo>(builder.Configuration.GetSection("Club"));
+builder.Services.Configure<AccountEmailsOption>(builder.Configuration.GetSection("AccountEmails"));
 
 await builder.Build().RunAsync();

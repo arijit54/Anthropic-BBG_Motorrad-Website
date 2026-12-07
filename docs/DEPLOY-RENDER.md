@@ -153,9 +153,9 @@ web tool you trust). Add `Push__WebPush__PublicKey`, `Push__WebPush__PrivateKey`
 
 ## Sending e-mail (sign-up confirmation, password reset)
 
-New members get an e-mail to confirm their address, and "Forgot password?" on the sign-in page e-mails a reset
-link. Until you set up sending, the `bbgmotorrad-notifications` service only writes these e-mails to its log
-(**Logs** tab): members can still use everything, they just can't reset a forgotten password on their own.
+The site can e-mail new members a link to confirm their address, and offer "Forgot password?" on the sign-in
+page. Both are **switched off** until e-mail is set up, so members are never promised an e-mail that doesn't
+come. Changing the password from the profile works either way.
 
 To send real e-mail, take a free SMTP plan (Brevo's free plan sends up to 300 mails a day; verify the sender
 address it asks for), then in Render open **bbgmotorrad-notifications → Environment** and set:
@@ -169,7 +169,11 @@ address it asks for), then in Render open **bbgmotorrad-notifications → Enviro
 | `Email__SmtpPassword` | the SMTP key (a secret: only here) |
 | `Email__FromAddress` | the sender address you verified, e.g. `rides@bbgmotorrad.com` |
 
-Save; the service restarts. Links in the e-mails open `https://bbgmotorrad.onrender.com` (set by
+Save; the service restarts. Then switch the e-mail pages on: open **bbgmotorrad → Environment**, add
+`ACCOUNT_EMAILS` = `true`, save, and press **Manual Deploy → Deploy latest commit**. For the Android app, build it
+with `-p:AccountEmails=true`.
+
+Links in the e-mails open `https://bbgmotorrad.onrender.com` (set by
 `AccountLinks__WebsiteUrl` on `bbgmotorrad-identity` in `render.yaml`; change it there once your own domain works).
 
 ## Troubleshooting
@@ -182,6 +186,7 @@ Save; the service restarts. Links in the e-mails open `https://bbgmotorrad.onren
 | Log says "password authentication failed" or "hidden password" | The password was copied as `********`; reveal it in Neon and copy again |
 | Registrations stay "Pending" | `RabbitMq__Uri` missing or wrong; check the `bbgmotorrad-rides` logs |
 | Everything stopped near the end of the month | The 750 free hours ran out; they reset on the 1st |
+| No "Forgot password?" link, no confirmation reminder | `ACCOUNT_EMAILS` isn't `true` on `bbgmotorrad` (see *Sending e-mail*) |
 | No confirmation or reset e-mail arrives | E-mail isn't set up yet (see *Sending e-mail*): the mail is in the `bbgmotorrad-notifications` log. Otherwise check spam, and that `Email__FromAddress` is verified with the provider |
 | Blueprint says the group `bbgmotorrad-secrets` doesn't exist | Create it first (step 3), with that exact name |
 

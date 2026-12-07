@@ -19,6 +19,7 @@ public static class MauiProgram
 
         builder.Services.AddMauiBlazorWebView();
         builder.Services.AddBbgUi<SecureStorageTokenStore, MauiLocationSource, MauiPushRegistrar>(GatewayAddress());
+        builder.Services.Configure<AccountEmailsOption>(o => o.Enabled = BuildSetting("AccountEmails") == "true");
 
         if (ErrorReport.Enabled)
         {

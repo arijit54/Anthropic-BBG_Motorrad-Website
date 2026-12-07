@@ -2,6 +2,7 @@
 @inject IIdentityApi Identity
 @inject JwtAuthenticationStateProvider Auth
 @inject NavigationManager Nav
+@inject Microsoft.Extensions.Options.IOptions<AccountEmailsOption> Emails
 
 <PageTitle>Sign in · BBG MOTORRAD</PageTitle>
 
@@ -12,7 +13,7 @@
     <ErrorAlert Message="@_error" />
     <EditForm Model="_form" OnSubmit="Submit" FormName="login">
         <label>E-mail <InputText type="email" @bind-Value="_form.Email" autocomplete="username" /></label>
-        <label><span class="label-row">Password <a class="small" href="@ForgotHref">Forgot password?</a></span>
+        <label><span class="label-row">Password @if (Emails.Value.Enabled) { <a class="small" href="@ForgotHref">Forgot password?</a> }</span>
             <InputText type="password" @bind-Value="_form.Password" autocomplete="current-password" /></label>
         <button class="btn primary block" type="submit" disabled="@_busy">Sign in</button>
     </EditForm>

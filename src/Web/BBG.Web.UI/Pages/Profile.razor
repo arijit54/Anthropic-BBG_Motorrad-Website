@@ -4,6 +4,7 @@
 @inject IMembersApi Members
 @inject GalleryImages Images
 @inject IJSRuntime JS
+@inject Microsoft.Extensions.Options.IOptions<AccountEmailsOption> Emails
 
 <PageTitle>My profile · BBG MOTORRAD</PageTitle>
 
@@ -30,7 +31,7 @@
 
     @if (Reason == "welcome" && _profile is null)
     {
-        <div class="alert success" role="status">Welcome aboard! We've e-mailed you a link to confirm your address. Meanwhile, complete your rider profile to start registering for rides.</div>
+        <div class="alert success" role="status">Welcome aboard! @(Emails.Value.Enabled ? "We've e-mailed you a link to confirm your address. Meanwhile, complete" : "Complete") your rider profile to start registering for rides.</div>
     }
     else if (Reason == "required" && _profile is null)
     {

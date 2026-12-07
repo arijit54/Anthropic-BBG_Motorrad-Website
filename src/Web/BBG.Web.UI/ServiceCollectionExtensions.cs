@@ -52,6 +52,7 @@ public static class ServiceCollectionExtensions
 
         // Footer and About page contact details (hosts may Configure<ClubInfo>).
         services.AddOptions<ClubInfo>();
+        services.AddOptions<AccountEmailsOption>(); // off unless the host turns it on
         return services;
     }
 

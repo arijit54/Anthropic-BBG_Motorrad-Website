@@ -2,6 +2,7 @@
 @inject AccountStatus Account
 @inject IIdentityApi Identity
 @inject NavigationManager Nav
+@inject Microsoft.Extensions.Options.IOptions<AccountEmailsOption> Emails
 
 @* A slim reminder for signed-in members who have not confirmed their e-mail yet. Hidden on the pages that
    already deal with it, and for the rest of the visit once closed. *@
@@ -29,7 +30,7 @@
     private bool _busy, _sent, _tooSoon;
 
     private bool Visible =>
-        !_hidden && Account.Current is { EmailVerified: false } && !OnOwnPage;
+        Emails.Value.Enabled && !_hidden && Account.Current is { EmailVerified: false } && !OnOwnPage;
 
     private bool OnOwnPage
     {
@@ -44,7 +45,7 @@
     {
         Account.Changed += Redraw;
         Nav.LocationChanged += OnLocationChanged;
-        await Account.GetAsync();
+        if (Emails.Value.Enabled) await Account.GetAsync();
     }
 
     private void Redraw() => InvokeAsync(StateHasChanged);
