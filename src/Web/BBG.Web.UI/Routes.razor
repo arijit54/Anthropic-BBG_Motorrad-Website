@@ -1,4 +1,6 @@
 <CascadingAuthenticationState>
+<ErrorBoundary @ref="_boundary">
+    <ChildContent>
     <Router AppAssembly="@typeof(Routes).Assembly" AdditionalAssemblies="AdditionalAssemblies">
         <Found Context="routeData">
             <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
@@ -27,8 +29,34 @@
             </LayoutView>
         </NotFound>
     </Router>
+    </ChildContent>
+    <ErrorContent Context="problem">
+        @* Instead of a dead page: what happened, in a line a rider can screenshot, and a way back. *@
+        <div class="container">
+            <div class="card raised narrow auth-card crash-card" role="alert">
+                <LogoPatch Size="72" Decorative="true" />
+                <h1 style="font-size:28px">Something went wrong</h1>
+                <p class="muted">Try again. If it keeps happening, send the club a screenshot of this screen.</p>
+                <p class="crash-detail">@Summary(problem)</p>
+                <button type="button" class="btn primary block" @onclick="Recover">Try again</button>
+            </div>
+        </div>
+    </ErrorContent>
+</ErrorBoundary>
 </CascadingAuthenticationState>
 
 @code {
+    private ErrorBoundary? _boundary;
+
+    private void Recover() => _boundary?.Recover();
+
+    /// <summary>The error's type and the first line of its message: enough to find the cause, short enough to read.</summary>
+    private static string Summary(Exception e)
+    {
+        var line = e.Message.Split('\n', 2)[0].Trim();
+        if (line.Length > 160) line = line[..160] + "…";
+        return $"{e.GetType().Name}: {line}";
+    }
+
     [Parameter] public IEnumerable<System.Reflection.Assembly> AdditionalAssemblies { get; set; } = [];
 }

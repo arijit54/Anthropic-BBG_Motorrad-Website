@@ -1235,3 +1235,9 @@ a.badge.y:hover { background: color-mix(in srgb, var(--bbg-yellow) 10%, transpar
 /* Boot screen: the wordmark under the badge, as on the splash. */
 .boot strong { font: 400 30px/1 var(--bbg-font-display, Impact, sans-serif); letter-spacing: .14em; color: var(--bbg-white); margin-top: -8px; }
 .boot strong em { font-style: normal; color: var(--bbg-yellow); }
+
+/* Errors: the detail line a rider can screenshot; the last-resort bar clears the phone's own navigation bar. */
+.crash-detail { font: 500 12px/1.5 ui-monospace, monospace; color: var(--bbg-text-muted); background: var(--bbg-bg-base); border: 1px solid var(--bbg-border);
+    padding: 10px 12px; overflow-wrap: anywhere; text-align: left; }
+#blazor-error-ui { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+.app #blazor-error-ui { bottom: calc(70px + env(safe-area-inset-bottom)); padding-bottom: 14px; }

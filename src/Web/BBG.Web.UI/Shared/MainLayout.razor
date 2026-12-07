@@ -200,12 +200,20 @@
     {
         if (!firstRender) return;
 
-        // A tapped SOS notification opens the live map, even if the app was already open.
-        await Push.ListenForOpensAsync(link => InvokeAsync(() => Nav.NavigateTo(link)));
-
-        if (AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true)
+        // Start-up extras: none of them may take the page down with them.
+        try
         {
-            await Push.SyncAsync();
+            // A tapped SOS notification opens the live map, even if the app was already open.
+            await Push.ListenForOpensAsync(link => InvokeAsync(() => Nav.NavigateTo(link)));
+
+            if (AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true)
+            {
+                await Push.SyncAsync();
+            }
+        }
+        catch (Exception)
+        {
+            // Alerts sync again on the next start.
         }
     }
 

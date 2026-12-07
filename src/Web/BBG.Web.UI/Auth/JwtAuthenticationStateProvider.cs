@@ -15,7 +15,25 @@ public sealed class JwtAuthenticationStateProvider(ITokenStore tokens) : Authent
 
     public override async Task<AuthenticationState> GetAuthenticationStateAsync()
     {
-        var token = await tokens.GetAsync();
+        // Whatever goes wrong reading or parsing the token (a broken keystore, a mangled token), the visitor is
+        // simply signed out: the pages must never wait forever on "Authorizing…".
+        try
+        {
+            return await ReadStateAsync();
+        }
+        catch (Exception)
+        {
+            try { await tokens.ClearAsync(); } catch (Exception) { /* nothing more to do */ }
+            return Anonymous;
+        }
+    }
+
+    private async Task<AuthenticationState> ReadStateAsync()
+    {
+        // A token store that never answers (a stuck device keystore) counts as signed out after a few seconds.
+        var read = tokens.GetAsync().AsTask();
+        if (await Task.WhenAny(read, Task.Delay(TimeSpan.FromSeconds(8))) != read) return Anonymous;
+        var token = await read;
         if (string.IsNullOrEmpty(token)) return Anonymous;
 
         var claims = ParseClaims(token);
