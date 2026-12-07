@@ -112,7 +112,7 @@
                     @if (!string.IsNullOrWhiteSpace(Club.Value.Instagram)) { <a href="@Club.Value.Instagram" target="_blank" rel="noopener" aria-label="Instagram"><Icon Name="instagram" Size="20" /></a> }
                     @if (!string.IsNullOrWhiteSpace(Club.Value.Facebook)) { <a href="@Club.Value.Facebook" target="_blank" rel="noopener" aria-label="Facebook"><Icon Name="facebook" Size="20" /></a> }
                     @if (!string.IsNullOrWhiteSpace(Club.Value.YouTube)) { <a href="@Club.Value.YouTube" target="_blank" rel="noopener" aria-label="YouTube"><Icon Name="youtube" Size="20" /></a> }
-                    @if (!string.IsNullOrWhiteSpace(Club.Value.WhatsApp)) { <a href="@Club.Value.WhatsApp" target="_blank" rel="noopener" aria-label="WhatsApp"><Icon Name="whatsapp" Size="20" /></a> }
+                    @if (Club.Value.WhatsAppLink() is { } whatsApp) { <a href="@whatsApp" target="_blank" rel="noopener" aria-label="WhatsApp"><Icon Name="whatsapp" Size="20" /></a> }
                 </div>
             }
         </div>
@@ -139,6 +139,7 @@
             <ul>
                 <li><span class="muted">@Club.Value.City</span></li>
                 @if (!string.IsNullOrWhiteSpace(Club.Value.Email)) { <li><a href="mailto:@Club.Value.Email">@Club.Value.Email</a></li> }
+                @if (Club.Value.WhatsAppLink() is { } chat) { <li><a href="@chat" target="_blank" rel="noopener">WhatsApp us</a></li> }
                 @if (!string.IsNullOrWhiteSpace(Club.Value.Phone)) { <li><a href="tel:@Club.Value.Phone.Replace(" ", "")">@Club.Value.Phone</a></li> }
             </ul>
         </div>

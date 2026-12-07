@@ -124,6 +124,21 @@ distance is a straight-line estimate and the planner says so; save again later f
 Every push to the branch makes Render rebuild only the parts that changed (the `buildFilter` sections in
 `render.yaml`), and each service applies its own database changes when it starts.
 
+## Contact details and WhatsApp
+
+The About page's contact section and the footer show the club's WhatsApp, e-mail, phone and social pages.
+Each is optional; anything left empty is simply not shown. In the Render Dashboard open the **bbgmotorrad**
+static site, then **Environment**, add any of these, and choose **Manual Deploy → Deploy latest commit**:
+
+| Variable | Example | Shown as |
+|---|---|---|
+| `CLUB_WHATSAPP` | `+91 98300 12345` (international form) or a group invite link `https://chat.whatsapp.com/...` | "Chat with us on WhatsApp" button on the About page, plus a footer link. A number also gets the topic buttons, which open the chat with a message already typed |
+| `CLUB_EMAIL` | `hello@bbgmotorrad.com` | E-mail link |
+| `CLUB_PHONE` | `+91 98300 12345` | Phone link |
+| `CLUB_INSTAGRAM`, `CLUB_FACEBOOK`, `CLUB_YOUTUBE` | full page links | Footer icons |
+
+These are public on the website, so use the club's number, not a personal one, unless that is intended.
+
 ## Optional: SOS alerts on phones (Web Push)
 
 Push alerts need a VAPID key pair (see *SOS push alerts* in the README; generating one needs a computer or a

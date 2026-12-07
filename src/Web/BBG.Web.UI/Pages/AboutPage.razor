@@ -1,0 +1,150 @@
+@page "/about"
+@using Microsoft.Extensions.Options
+@inject IOptions<ClubInfo> ClubOptions
+
+<PageTitle>About · BBG MOTORRAD</PageTitle>
+
+<section class="hero compact" aria-labelledby="about-title">
+    <Photo Slot="about" Class="hero-media photo-fill" Seed="2" Road="true" Priority="true" />
+    <div class="hero-content">
+        <p class="eyebrow">About BBG MOTORRAD</p>
+        <h1 id="about-title"><span class="hero-line"><span>Born in Kolkata.</span></span><span class="hero-line"><span style="--d:.1s"><em>Raised on mountain roads.</em></span></span></h1>
+        <p class="lede fade-in">A riding community for people who measure life in kilometres and friendships.</p>
+    </div>
+</section>
+
+<div class="container about">
+    <section class="about-story" aria-labelledby="story-title">
+        <div data-reveal>
+            <p class="eyebrow">Our story</p>
+            <h2 id="story-title">More than a club.<br /><span>A way of life.</span></h2>
+        </div>
+        <div class="about-copy" data-reveal style="--d:.08s">
+            <p>BBG MOTORRAD started the way the best rides do: a few friends, a full tank and a road out of the city. From Kolkata we ride to the sea, through the Dooars and up into the Himalaya, and every ride ends with more friends than it started with.</p>
+            <p>We are not a race and we are not a show. We ride as one formation, we wait for the rider behind us, and we look after each other on the road and off it. Whatever you ride and however long you have been riding, if you respect the road, the group and the mountains, there is a place for you here.</p>
+        </div>
+    </section>
+
+    <section class="values" aria-label="What we stand for">
+        <div class="pillar" data-reveal>
+            <Icon Name="users" Size="28" />
+            <h2 class="h3">Brotherhood</h2>
+            <p>Nobody rides alone and nobody is left behind. The sweep rider waits, every time.</p>
+        </div>
+        <div class="pillar" data-reveal style="--d:.08s">
+            <Icon Name="shield" Size="28" />
+            <h2 class="h3">Road safety first</h2>
+            <p>Full gear, a briefing before every start, a lead and a sweep rider. Live tracking and SOS on every ride.</p>
+        </div>
+        <div class="pillar" data-reveal style="--d:.16s">
+            <Icon Name="heart" Size="28" />
+            <h2 class="h3">Mind &amp; wellness</h2>
+            <p>The road clears the head. We talk about the hard days too, and we check in on each other.</p>
+        </div>
+    </section>
+
+    <section aria-labelledby="how-title">
+        <header class="section-head" data-reveal>
+            <div>
+                <p class="eyebrow">How a ride works</p>
+                <h2 id="how-title">From sign-up to home again</h2>
+            </div>
+        </header>
+        <ol class="ride-steps">
+            <li data-reveal>
+                <span class="step-no">01</span>
+                <Icon Name="calendar" Size="26" />
+                <h3>Pick a ride</h3>
+                <p>Day rides, weekend runs and Himalayan expeditions, each with its route, distance and difficulty.</p>
+            </li>
+            <li data-reveal style="--d:.08s">
+                <span class="step-no">02</span>
+                <Icon Name="ticket" Size="26" />
+                <h3>Register</h3>
+                <p>Take a seat in a couple of taps. When a ride is full, join the waitlist and you move up as seats open.</p>
+            </li>
+            <li data-reveal style="--d:.16s">
+                <span class="step-no">03</span>
+                <Icon Name="live" Size="26" />
+                <h3>Ride together</h3>
+                <p>Briefing, then one formation behind the ride leader. The live map shows the group, and SOS reaches everyone at once.</p>
+            </li>
+            <li data-reveal style="--d:.24s">
+                <span class="step-no">04</span>
+                <Icon Name="camera" Size="26" />
+                <h3>Share the road</h3>
+                <p>Photos to the gallery, stories to the community, and the next route already being planned.</p>
+            </li>
+        </ol>
+    </section>
+
+    <section class="ride-code" aria-labelledby="code-title">
+        <div data-reveal>
+            <p class="eyebrow">The ride code</p>
+            <h2 id="code-title">Simple rules.<br /><span>No exceptions.</span></h2>
+        </div>
+        <ul data-reveal style="--d:.08s">
+            <li><Icon Name="shield" Size="20" StrokeWidth="2" /> A valid licence, papers in order and a road-worthy bike.</li>
+            <li><Icon Name="shield" Size="20" StrokeWidth="2" /> Full riding gear on every ride: helmet, jacket, gloves, boots.</li>
+            <li><Icon Name="shield" Size="20" StrokeWidth="2" /> No alcohol before or during a ride.</li>
+            <li><Icon Name="shield" Size="20" StrokeWidth="2" /> Never overtake the ride leader; never drop behind the sweep.</li>
+            <li><Icon Name="shield" Size="20" StrokeWidth="2" /> Respect the people, the villages and the mountains we ride through.</li>
+        </ul>
+    </section>
+
+    <section id="contact" class="contact-band" aria-labelledby="contact-title">
+        <div class="contact-intro" data-reveal>
+            <p class="eyebrow">Contact</p>
+            <h2 id="contact-title">Talk to us<br /><span>on WhatsApp</span></h2>
+            <p>Questions about a ride, joining the club or anything else: message the ride captains and someone will get back to you.</p>
+            <p class="muted small"><Icon Name="pin" Size="14" /> @Club.City</p>
+        </div>
+
+        <div class="contact-card" data-reveal style="--d:.08s">
+            @if (Club.WhatsAppLink() is { } chat)
+            {
+                <a class="btn whatsapp" href="@chat" target="_blank" rel="noopener">
+                    <Icon Name="whatsapp" Size="22" StrokeWidth="2" /> Chat with us on WhatsApp
+                </a>
+                @if (OpensChat)
+                {
+                    <p class="label">Or start with a topic</p>
+                    <div class="contact-topics">
+                        @foreach (var (label, message) in Topics)
+                        {
+                            <a class="chip" href="@Club.WhatsAppLink(message)" target="_blank" rel="noopener">@label</a>
+                        }
+                    </div>
+                }
+                <p class="muted small">Opens WhatsApp on your phone, or WhatsApp Web on a computer.</p>
+            }
+            else
+            {
+                <p class="muted">Our WhatsApp is on its way. Until then, the quickest way in is to join and register for a ride.</p>
+                <a class="btn primary" href="join">Join BBG MOTORRAD <Icon Name="arrow" Size="18" StrokeWidth="2" /></a>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Club.Email) || !string.IsNullOrWhiteSpace(Club.Phone))
+            {
+                <ul class="contact-other">
+                    @if (!string.IsNullOrWhiteSpace(Club.Email)) { <li><Icon Name="mail" Size="18" /> <a href="mailto:@Club.Email">@Club.Email</a></li> }
+                    @if (!string.IsNullOrWhiteSpace(Club.Phone)) { <li><Icon Name="phone" Size="18" /> <a href="tel:@Club.Phone.Replace(" ", "")">@Club.Phone</a></li> }
+                </ul>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    private ClubInfo Club => ClubOptions.Value;
+
+    /// <summary>A phone number opens a chat that can carry a typed message; a group invite link cannot.</summary>
+    private bool OpensChat => Club.WhatsAppLink()?.StartsWith("https://wa.me/", StringComparison.Ordinal) == true;
+
+    private static readonly (string Label, string Message)[] Topics =
+    [
+        ("Joining the club", "Hi BBG MOTORRAD! I'd like to join the club. "),
+        ("An upcoming ride", "Hi BBG MOTORRAD! I have a question about an upcoming ride: "),
+        ("Something else", "Hi BBG MOTORRAD! "),
+    ];
+}
