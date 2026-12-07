@@ -21,14 +21,22 @@ public static class ServiceCollectionExtensions
         services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<JwtAuthenticationStateProvider>());
         services.AddTransient<BearerTokenHandler>();
 
-        void Gateway(HttpClient c) => c.BaseAddress = gatewayBaseAddress;
-        services.AddHttpClient<IIdentityApi, IdentityApi>(Gateway);
-        services.AddHttpClient<IRidesApi, RidesApi>(Gateway).AddHttpMessageHandler<BearerTokenHandler>();
-        services.AddHttpClient<IRegistrationsApi, RegistrationsApi>(Gateway).AddHttpMessageHandler<BearerTokenHandler>();
-        services.AddHttpClient<IMembersApi, MembersApi>(Gateway).AddHttpMessageHandler<BearerTokenHandler>();
-        services.AddHttpClient<INotificationsApi, NotificationsApi>(Gateway).AddHttpMessageHandler<BearerTokenHandler>();
-        services.AddHttpClient<ITrackingApi, TrackingApi>(Gateway).AddHttpMessageHandler<BearerTokenHandler>();
-        services.AddHttpClient<ICommunityApi, CommunityApi>(Gateway).AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddTransient(_ => new WakeUpRetryHandler());
+
+        // Reads wait for a sleeping service to wake (WakeUpRetryHandler), so a client may take a couple of minutes.
+        void Gateway(HttpClient c)
+        {
+            c.BaseAddress = gatewayBaseAddress;
+            c.Timeout = TimeSpan.FromMinutes(3);
+        }
+
+        services.AddHttpClient<IIdentityApi, IdentityApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>();
+        services.AddHttpClient<IRidesApi, RidesApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<IRegistrationsApi, RegistrationsApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<IMembersApi, MembersApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<INotificationsApi, NotificationsApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<ITrackingApi, TrackingApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<ICommunityApi, CommunityApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddSingleton(new GalleryImages(gatewayBaseAddress));
 
         // Live map: SignalR hub on the gateway, the host's GPS, and map tiles (hosts may Configure<LiveMapOptions>).

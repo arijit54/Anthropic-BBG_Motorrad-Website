@@ -76,6 +76,10 @@
 
         @if (_rides is null && _error is null)
         {
+            @if (_slow)
+            {
+                <p class="waking" role="status"><span class="dot"></span> Waking up the club's servers. After a quiet spell this takes a minute or two.</p>
+            }
             <div class="skeleton" style="height:380px;margin-bottom:24px" aria-label="Loading rides"></div>
             <div class="grid">
                 <div class="skeleton" style="height:360px"></div>
@@ -217,6 +221,7 @@
     private List<StorySummary>? _stories;
     private List<RiderCard>? _riders;
     private string? _error;
+    private bool _slow;
 
     /// <summary>The big card: the ride the captains featured, otherwise the next one.</summary>
     private RideSummary Lead => _rides!.FirstOrDefault(r => r.Featured) ?? _rides![0];
@@ -236,6 +241,7 @@
         var stories = Community.ListStoriesAsync(take: 3);
         var riders = Members.ListRidersAsync(pageSize: 4);
 
+        _ = NoteSlowStartAsync();
         var result = await Rides.ListUpcomingAsync();
         (_rides, _error) = (result.Value, result.Error);
         StateHasChanged();
@@ -243,6 +249,15 @@
         _photos = (await photos).Value;
         _stories = (await stories).Value;
         _riders = (await riders).Value?.Items;
+    }
+
+    /// <summary>If the rides take more than a few seconds, the servers are waking from sleep: say so.</summary>
+    private async Task NoteSlowStartAsync()
+    {
+        await Task.Delay(4000);
+        if (_rides is not null || _error is not null) return;
+        _slow = true;
+        StateHasChanged();
     }
 
     private static int DaysTo(RideSummary r) => Math.Max(0, (r.StartsAt.LocalDateTime.Date - DateTime.Now.Date).Days);

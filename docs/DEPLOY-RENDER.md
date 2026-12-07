@@ -136,7 +136,7 @@ web tool you trust). Add `Push__WebPush__PublicKey`, `Push__WebPush__PrivateKey`
 | Symptom | Likely cause |
 |---|---|
 | Page loads but sign-in spins for a long time | Services are waking; wait 1–2 minutes and try again |
-| "temporarily unavailable" message | A service was still waking; try again in a minute |
+| "Waking up the club's servers" note, or "still waking up" message | Services were asleep or redeploying (every push to `main` redeploys them). Pages wait up to about 2½ minutes on their own; if the message stays, reload in a minute |
 | A service fails to deploy with a database error | `DATABASE_URL` missing or mistyped in `bbgmotorrad-secrets` |
 | Log says "password authentication failed" or "hidden password" | The password was copied as `********`; reveal it in Neon and copy again |
 | Registrations stay "Pending" | `RabbitMq__Uri` missing or wrong; check the `bbgmotorrad-rides` logs |

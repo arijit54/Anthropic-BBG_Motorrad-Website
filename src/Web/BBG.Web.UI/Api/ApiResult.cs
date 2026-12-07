@@ -38,6 +38,8 @@ internal static class ApiResponseReader
     {
         if (response.StatusCode == HttpStatusCode.Unauthorized) return "Please sign in to continue.";
         if (response.StatusCode == HttpStatusCode.TooManyRequests) return "Too many requests. Please wait a moment.";
+        if (WakeUpRetryHandler.IsWakingUp(response.StatusCode))
+            return "The club's servers are still waking up. Please try again in a minute.";
         try
         {
             var problem = await response.Content.ReadFromJsonAsync<Problem>(ct);

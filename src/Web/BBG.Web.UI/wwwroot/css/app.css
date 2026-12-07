@@ -1151,3 +1151,6 @@ a.badge.y:hover { background: color-mix(in srgb, var(--bbg-yellow) 10%, transpar
     .ticker-track { animation: none; }
     .route-ticker { overflow-x: auto; }
 }
+.waking { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; color: var(--bbg-light-grey); font-size: 14px; }
+.waking .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bbg-yellow); animation: waking 1.2s ease-in-out infinite; }
+@keyframes waking { 50% { opacity: .25; } }
