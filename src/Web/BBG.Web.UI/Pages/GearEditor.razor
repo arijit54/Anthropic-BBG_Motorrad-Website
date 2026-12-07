@@ -10,7 +10,7 @@
 <PageTitle>@(ListingId is null ? "List your gear" : "Edit listing") · BBG MOTORRAD</PageTitle>
 
 <div class="container narrow-page">
-    <a href="@(ListingId is null ? "gear" : $"gear/{ListingId}")" class="text-link"><Icon Name="back" Size="18" /> @(ListingId is null ? "Gear exchange" : "Back to the listing")</a>
+    <div><a href="@(ListingId is null ? "gear" : $"gear/{ListingId}")" class="text-link"><Icon Name="back" Size="18" /> @(ListingId is null ? "Gear exchange" : "Back to the listing")</a></div>
     <p class="eyebrow" style="margin-top:12px">Gear exchange</p>
     <h1>@(ListingId is null ? "List your gear" : "Edit listing")</h1>
     <p class="lede" style="margin-top:8px">@(ListingId is null

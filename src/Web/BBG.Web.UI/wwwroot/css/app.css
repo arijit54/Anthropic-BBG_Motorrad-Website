@@ -1323,11 +1323,11 @@ a.badge.y:hover { background: color-mix(in srgb, var(--bbg-yellow) 10%, transpar
 .gear-interest { display: inline-flex; align-items: center; gap: 5px; color: var(--bbg-yellow); }
 
 .gear-tools { justify-content: space-between; margin: 0 0 14px; }
-.gear-tools .filters { margin: 0; }
+.gear-tools .filters { margin: 0; padding-left: 0; padding-right: 0; }
 .gear-search { position: relative; flex: 1 1 260px; max-width: 420px; margin: 0; display: block; }
 .gear-search svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--bbg-steel); pointer-events: none; }
 .gear-search input { padding-left: 46px; margin: 0; border-radius: 999px; }
-.gear-cats { margin: 0 0 8px; }
+.gear-cats { margin-bottom: 8px; }
 .gear-review-link { display: flex; align-items: center; gap: 10px; color: var(--bbg-text); margin-bottom: 20px; }
 .gear-review-link:hover { color: var(--bbg-yellow); }
 

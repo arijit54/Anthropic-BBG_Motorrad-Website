@@ -144,6 +144,7 @@
     private Guid? _shown;
     private string? _error;
     private string? _notice;
+    private string? _captainNotice; // kept apart, so it shows only in the captain tools
     private string _message = string.Empty;
     private string _reason = string.Empty;
     private bool _busy;
@@ -161,15 +162,15 @@
         _interests = _item is { CanManage: true } ? (await Gear.ListInterestsAsync(ListingId)).Value : null;
     }
 
-    private async Task Run(Func<Task<ApiResult>> action, string? notice = null)
+    private async Task Run(Func<Task<ApiResult>> action, string? notice = null, bool captain = false)
     {
         _busy = true;
-        _notice = null;
+        (_notice, _captainNotice) = (null, null);
         var result = await action();
         _error = result.Error;
         if (result.IsSuccess)
         {
-            _notice = notice;
+            if (captain) _captainNotice = notice; else _notice = notice;
             await LoadAsync();
         }
         _busy = false;
@@ -180,11 +181,11 @@
 
     private Task Withdraw() => Run(() => Gear.WithdrawInterestAsync(ListingId), "You're no longer on the owner's list.");
 
-    private Task Approve() => Run(() => Gear.ApproveAsync(ListingId), "Approved. It's live, and the owner has been told.");
+    private Task Approve() => Run(() => Gear.ApproveAsync(ListingId), "Approved. It's live, and the owner has been told.", captain: true);
 
     private async Task Reject()
     {
-        await Run(() => Gear.RejectAsync(ListingId, _reason.Trim()), "Sent back to the owner with your note.");
+        await Run(() => Gear.RejectAsync(ListingId, _reason.Trim()), "Sent back to the owner with your note.", captain: true);
         if (_error is null) _reason = string.Empty;
     }
 
@@ -193,6 +194,8 @@
         await Run(() => Gear.CloseAsync(ListingId), "Closed. It no longer shows in the exchange.");
         _confirmClose = false;
     }
+
+    private Task TakeDown() => Run(() => Gear.CloseAsync(ListingId), "Taken down. It no longer shows in the exchange.", captain: true);
 
     private RenderFragment InterestPanel => __builder =>
     {
@@ -240,14 +243,15 @@
             }
             else
             {
-                <button class="btn block" style="margin-top:10px" @onclick="() => _confirmClose = true">Close listing (rented out, sold or no longer available)</button>
+                <button class="btn block" style="margin-top:10px" @onclick="() => _confirmClose = true">Close listing</button>
+                <p class="small muted" style="margin:8px 0 0">Sold it, or no longer lending it? Close the listing so riders stop asking.</p>
             }
         }
     };
 
     private RenderFragment CaptainPanel => __builder =>
     {
-        <details class="card admin-tools" open="@(_item!.Status == "PendingReview")">
+        <details class="card admin-tools" open="@(_item!.Status == "PendingReview" || _captainNotice is not null)">
             <summary>Captain tools</summary>
             @if (_item.Status == "PendingReview")
             {
@@ -259,9 +263,9 @@
             }
             @if (_item.Status is "Approved" or "PendingReview")
             {
-                <button class="btn block" style="margin-top:10px" disabled="@_busy" @onclick="Close">Take down</button>
+                <button class="btn block" style="margin-top:10px" disabled="@_busy" @onclick="TakeDown">Take down</button>
             }
-            @if (_notice is not null) { <div class="alert success" role="status" style="margin-top:12px">@_notice</div> }
+            @if (_captainNotice is not null) { <div class="alert success" role="status" style="margin-top:12px">@_captainNotice</div> }
         </details>
     };
 }
