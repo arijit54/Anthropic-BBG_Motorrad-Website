@@ -57,7 +57,7 @@ h1 em, h2 em { background: linear-gradient(100deg, #FFE45C, var(--bbg-yellow) 45
 .patch { display: inline-block; border-radius: 50%; flex: none; box-shadow: 0 0 0 3px var(--bbg-black), 0 0 0 4px color-mix(in srgb, var(--bbg-yellow) 70%, transparent); }
 
 /* ================= Navigation ================= */
-.topbar { position: sticky; top: 0; z-index: 40; height: var(--bbg-nav-height); display: flex; align-items: center; gap: 24px;
+.topbar { position: sticky; top: 0; z-index: 40; height: calc(var(--bbg-nav-height) + env(safe-area-inset-top)); display: flex; align-items: center; gap: 24px;
           padding: env(safe-area-inset-top) calc(var(--bbg-gutter) + 6px) 0; transition: height .35s var(--bbg-ease); }
 /* The bar's glass is drawn by ::before, so it floats inside the bar with a gap all round. Over a hero it starts
    clear and settles into glass on scroll; on other pages it is glass from the start. */
@@ -65,7 +65,7 @@ h1 em, h2 em { background: linear-gradient(100deg, #FFE45C, var(--bbg-yellow) 45
     background: var(--bbg-glass-strong); border: 1px solid var(--bbg-glass-edge); box-shadow: var(--bbg-glass-highlight), var(--bbg-shadow);
     backdrop-filter: var(--bbg-blur); -webkit-backdrop-filter: var(--bbg-blur); transition: opacity .35s var(--bbg-ease); }
 .over-hero .topbar::before { opacity: 0; }
-.scrolled .topbar { --bbg-nav-height: 70px; height: var(--bbg-nav-height); }
+.scrolled .topbar { --bbg-nav-height: 70px; }
 .scrolled .topbar::before { opacity: 1; }
 .brand { display: flex; align-items: center; gap: 12px; color: var(--bbg-white); flex: none; }
 .brand:hover { color: var(--bbg-white); }
@@ -1235,6 +1235,19 @@ a.badge.y:hover { background: color-mix(in srgb, var(--bbg-yellow) 10%, transpar
 .app .hero.compact .hero-content { padding-top: calc(var(--bbg-nav-height) + 36px); padding-bottom: 32px; }
 .app .hero.compact h1 { font-size: clamp(34px, 9.4vw, 56px); }
 .app .home-hero .scroll-cue { display: none; }
+
+/* App header: a native-style bar, full width and running up under the status bar, blurred glass with a hairline
+   below. Over an opening shot it starts clear (a soft shade keeps the status bar readable) and turns to glass on scroll. */
+.app .topbar { --bbg-nav-height: 60px; gap: 12px; padding-inline: 16px 10px; }
+.app .scrolled .topbar { --bbg-nav-height: 60px; }
+.app .topbar::before { inset: 0; border-radius: 0; border: 0; border-bottom: 1px solid var(--bbg-glass-edge); box-shadow: none; background: rgb(10 10 10 / .9); }
+.app.over-hero:not(.scrolled) .topbar { background: linear-gradient(180deg, rgb(0 0 0 / .55), transparent); }
+.app .brand { gap: 10px; }
+.app .brand .patch, .app .scrolled .brand .patch { width: 34px; height: 34px; }
+.app .brand-name { font-size: 18px; }
+.app .nav-actions { gap: 2px; }
+.app .burger { width: 44px; height: 44px; border: 0; background: none; }
+.app .icon-link { width: 44px; height: 44px; }
 
 /* Boot screen: the wordmark under the badge, as on the splash. */
 .boot strong { font: 700 26px/1 var(--bbg-font-display, sans-serif); letter-spacing: -.02em; color: var(--bbg-white); margin-top: -8px; }
