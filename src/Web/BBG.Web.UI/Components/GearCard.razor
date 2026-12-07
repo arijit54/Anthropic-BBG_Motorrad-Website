@@ -1,0 +1,41 @@
+@inject GalleryImages Images
+
+@* A gear listing in a grid: cover photo (or club artwork), offer, price and who is lending it. ShowStatus adds the
+   review status, for the owner's own list and the captains' queue. *@
+<a class="card card-link gear-card" href="gear/@Item.Id">
+    <div class="gear-art frame">
+        @if (Item.CoverPhotoId is { } cover)
+        {
+            <img src="@Images.GearThumb(cover)" alt="" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <Photo Slot="community" Class="photo-fill" Seed="@Item.Id.GetHashCode()" Sizes="(min-width: 900px) 25vw, 50vw" />
+        }
+        <span class="pills">
+            @if (ShowStatus)
+            {
+                var (label, css) = GearText.Status(Item.Status);
+                <span class="badge @css">@label</span>
+            }
+            <span class="badge y">@GearText.Offer(Item.RentPerDay, Item.SalePrice)</span>
+        </span>
+    </div>
+    <div class="gear-body">
+        <p class="gear-kicker"><span>@GearText.Category(Item.Category)</span><span>@GearText.Condition(Item.Condition)</span>@if (!string.IsNullOrWhiteSpace(Item.Size)) { <span>Size @Item.Size</span> }</p>
+        <h3>@Item.Title</h3>
+        <p class="gear-price">@GearText.Price(Item.RentPerDay, Item.SalePrice)</p>
+        <p class="gear-owner muted small">
+            @Item.OwnerName@if (!string.IsNullOrWhiteSpace(Item.City)) { <text> · @Item.City</text> }
+            @if (ShowStatus && Item.InterestCount > 0)
+            {
+                <span class="gear-interest"><Icon Name="heart" Size="14" StrokeWidth="2" /> @Item.InterestCount interested</span>
+            }
+        </p>
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public GearSummary Item { get; set; } = default!;
+    [Parameter] public bool ShowStatus { get; set; }
+}

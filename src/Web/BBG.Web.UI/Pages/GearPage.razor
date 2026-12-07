@@ -1,0 +1,140 @@
+@page "/gear"
+@implements IDisposable
+@inject IGearApi Gear
+
+<PageTitle>Gear exchange · BBG MOTORRAD</PageTitle>
+
+<section class="hero compact" aria-labelledby="gear-title">
+    <Photo Slot="community" Class="hero-media photo-fill" Seed="11" Priority="true" />
+    <div class="hero-content">
+        <p class="eyebrow">Gear exchange</p>
+        <h1 id="gear-title"><span class="hero-line"><span>Borrow it.</span></span><span class="hero-line"><span style="--d:.1s"><em>Buy it. Pass it on.</em></span></span></h1>
+        <p class="lede fade-in">Riders list the helmets, jackets and luggage they don't use. Rent for a trip or buy outright: every listing is checked by a ride captain first.</p>
+        <div class="actions fade-in" style="margin-top:24px">
+            <AuthorizeView>
+                <Authorized>
+                    <a class="btn primary" href="gear/new"><Icon Name="plus" Size="18" StrokeWidth="2" /> List your gear</a>
+                    <a class="btn" href="gear/mine">My gear</a>
+                </Authorized>
+                <NotAuthorized>
+                    <a class="btn primary" href="login?returnUrl=gear/new"><Icon Name="plus" Size="18" StrokeWidth="2" /> List your gear</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </div>
+</section>
+
+<div class="container">
+    <AuthorizeView Roles="admin">
+        @if (_pending > 0)
+        {
+            <a class="alert info gear-review-link" href="gear/review">
+                <Icon Name="shield" Size="18" /> @_pending listing@(_pending == 1 ? "" : "s") waiting for review <Icon Name="arrow" Size="16" />
+            </a>
+        }
+    </AuthorizeView>
+
+    <div class="gallery-bar gear-tools">
+        <div class="filters" role="group" aria-label="Offer">
+            @foreach (var (key, label) in Offers)
+            {
+                <button type="button" class="filter @(_offer == key ? "on" : "")" aria-pressed="@(_offer == key ? "true" : "false")" @onclick="() => SetOffer(key)">@label</button>
+            }
+        </div>
+        <label class="gear-search">
+            <span class="sr-only">Search gear</span>
+            <Icon Name="search" Size="18" />
+            <input type="search" placeholder="Search helmets, sizes, brands…" maxlength="80" @bind="_search" @bind:event="oninput" @bind:after="SearchChanged" />
+        </label>
+    </div>
+
+    <div class="filters gear-cats" role="group" aria-label="Category">
+        <button type="button" class="filter @(_category is null ? "on" : "")" aria-pressed="@(_category is null ? "true" : "false")" @onclick="() => SetCategory(null)">All gear</button>
+        @foreach (var (key, label) in GearText.Categories)
+        {
+            <button type="button" class="filter @(_category == key ? "on" : "")" aria-pressed="@(_category == key ? "true" : "false")" @onclick="() => SetCategory(key)">@label</button>
+        }
+    </div>
+
+    <ErrorAlert Message="@_error" />
+
+    @if (_items is null && _error is null)
+    {
+        <div class="gear-grid">
+            @for (var i = 0; i < 4; i++) { <div class="skeleton" style="height:340px"></div> }
+        </div>
+    }
+    else if (_items is { Count: 0 })
+    {
+        <div class="card empty">
+            <h3>@(Filtered ? "Nothing matches" : "No gear listed yet")</h3>
+            <p>@(Filtered ? "Try another category or clear the search." : "Got a helmet or a jacket sitting in the cupboard? List it, and help a rider get on the road.")</p>
+            @if (Filtered)
+            {
+                <button class="btn" @onclick="ClearFilters">Show all gear</button>
+            }
+            else
+            {
+                <a class="btn primary" href="gear/new">List your gear</a>
+            }
+        </div>
+    }
+    else if (_items is not null)
+    {
+        <div class="gear-grid">
+            @foreach (var item in _items)
+            {
+                <div data-reveal><GearCard Item="item" /></div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly (string Key, string Label)[] Offers = [("", "Rent or buy"), ("rent", "For rent"), ("sale", "For sale")];
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private List<GearSummary>? _items;
+    private string? _error;
+    private string? _category;
+    private string _offer = "";
+    private string? _search;
+    private int _pending;
+    private CancellationTokenSource? _typing;
+
+    private bool Filtered => _category is not null || _offer != "" || !string.IsNullOrWhiteSpace(_search);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        if (AuthState is not null && (await AuthState).User.IsInRole("admin"))
+        {
+            _pending = (await Gear.ListPendingAsync()).Value?.Count ?? 0;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await Gear.BrowseAsync(_category, _offer, _search);
+        (_items, _error) = (result.Value, result.Error);
+    }
+
+    private Task SetCategory(string? key) { _category = key; return LoadAsync(); }
+
+    private Task SetOffer(string key) { _offer = key; return LoadAsync(); }
+
+    private Task ClearFilters() { (_category, _offer, _search) = (null, "", null); return LoadAsync(); }
+
+    /// <summary>Waits until typing pauses before asking again.</summary>
+    private async Task SearchChanged()
+    {
+        _typing?.Cancel();
+        _typing = new CancellationTokenSource();
+        var token = _typing.Token;
+        try { await Task.Delay(350, token); } catch (TaskCanceledException) { return; }
+        await LoadAsync();
+    }
+
+    public void Dispose() => _typing?.Cancel();
+}

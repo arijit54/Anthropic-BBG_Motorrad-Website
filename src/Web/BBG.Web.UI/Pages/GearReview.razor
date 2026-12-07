@@ -1,0 +1,43 @@
+@page "/gear/review"
+@attribute [Authorize(Roles = "admin")]
+@inject IGearApi Gear
+
+<PageTitle>Review gear · BBG MOTORRAD</PageTitle>
+
+<div class="container">
+    <div class="page-head">
+        <div><p class="eyebrow">Captains</p><h1>Review gear</h1></div>
+        <a class="btn" href="gear">Gear exchange</a>
+    </div>
+    <p class="muted" style="max-width:60ch">Every listing waits here until a captain approves it. Open one to see its photos and description, then approve it or send it back with a note. The owner is notified either way.</p>
+    <ErrorAlert Message="@_error" />
+
+    @if (_pending is null && _error is null)
+    {
+        <div class="gear-grid">@for (var i = 0; i < 3; i++) { <div class="skeleton" style="height:320px"></div> }</div>
+    }
+    else if (_pending is { Count: 0 })
+    {
+        <div class="card empty">
+            <h3>All caught up</h3>
+            <p>No listings are waiting for review.</p>
+        </div>
+    }
+    else if (_pending is not null)
+    {
+        <div class="gear-grid">
+            @foreach (var item in _pending) { <GearCard Item="item" ShowStatus="true" /> }
+        </div>
+    }
+</div>
+
+@code {
+    private List<GearSummary>? _pending;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Gear.ListPendingAsync();
+        (_pending, _error) = (result.Value, result.Error);
+    }
+}

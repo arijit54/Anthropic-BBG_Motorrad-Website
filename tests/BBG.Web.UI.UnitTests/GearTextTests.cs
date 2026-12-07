@@ -31,4 +31,15 @@ public class GearTextTests
         Assert.Null(type.GetProperty("Deposit")!.GetValue(request));
         Assert.Equal(4500, type.GetProperty("SalePrice")!.GetValue(request));
     }
+
+    [Theory]
+    [InlineData("98300 12345", "https://wa.me/919830012345")]
+    [InlineData("+91 98300-12345", "https://wa.me/919830012345")]
+    [InlineData("098300 12345", "https://wa.me/919830012345")]
+    [InlineData("+44 7700 900123", "https://wa.me/447700900123")]
+    public void WhatsApp_links_carry_a_country_code(string phone, string expected) =>
+        Assert.StartsWith(expected + "?text=", GearText.WhatsAppLink(phone, "Jacket"));
+
+    [Fact]
+    public void Tel_links_keep_digits_and_the_leading_plus() => Assert.Equal("+919830012345", GearText.TelNumber("+91 98300-12345"));
 }

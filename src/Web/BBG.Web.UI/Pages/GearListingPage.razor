@@ -1,0 +1,267 @@
+@page "/gear/{ListingId:guid}"
+@inject IGearApi Gear
+@inject GalleryImages Images
+@inject NavigationManager Nav
+
+<PageTitle>@(_item?.Title ?? "Gear") · BBG MOTORRAD</PageTitle>
+
+<div class="container gear-detail">
+    <a href="gear" class="text-link"><Icon Name="back" Size="18" /> All gear</a>
+    <ErrorAlert Message="@_error" />
+
+    @if (_item is null)
+    {
+        @if (_error is null)
+        {
+            <div class="skeleton" style="height:420px;margin-top:24px" aria-label="Loading listing"></div>
+        }
+    }
+    else
+    {
+        <div class="detail-layout" style="margin-top:24px">
+            <div class="gear-main">
+                <figure class="gear-photo frame">
+                    @if (Shown is { } photo)
+                    {
+                        <a href="@Images.GearLarge(photo.Id)" target="_blank" rel="noopener" aria-label="Open the photo full size">
+                            <img src="@Images.GearLarge(photo.Id)" width="@photo.Width" height="@photo.Height" alt="@_item.Title" decoding="async" fetchpriority="high" />
+                        </a>
+                    }
+                    else
+                    {
+                        <Photo Slot="community" Class="photo-fill" Seed="@_item.Id.GetHashCode()" />
+                    }
+                </figure>
+                @if (_item.Photos.Count > 1)
+                {
+                    <div class="gear-thumbs" role="group" aria-label="Photos">
+                        @foreach (var p in _item.Photos)
+                        {
+                            <button type="button" class="@(p.Id == Shown?.Id ? "on" : "")" aria-pressed="@(p.Id == Shown?.Id ? "true" : "false")" @onclick="() => _shown = p.Id">
+                                <img src="@Images.GearThumb(p.Id)" alt="" loading="lazy" />
+                            </button>
+                        }
+                    </div>
+                }
+
+                <div class="gear-info">
+                    <p class="gear-kicker"><span>@GearText.Category(_item.Category)</span><span>@GearText.Condition(_item.Condition)</span>@if (!string.IsNullOrWhiteSpace(_item.Size)) { <span>Size @_item.Size</span> }</p>
+                    <h1>@_item.Title</h1>
+                    <p class="muted">Listed by @_item.OwnerName@if (!string.IsNullOrWhiteSpace(_item.City)) { <text> · @_item.City</text> } · @_item.CreatedAt.LocalDateTime.ToString("d MMM yyyy")</p>
+                    @if (!string.IsNullOrWhiteSpace(_item.Description))
+                    {
+                        <p class="gear-description">@_item.Description</p>
+                    }
+                </div>
+            </div>
+
+            <aside aria-label="Price and contact">
+                <div class="card raised gear-offer">
+                    @if (_item.CanManage)
+                    {
+                        var (label, css) = GearText.Status(_item.Status);
+                        <p><span class="badge @css">@label</span></p>
+                    }
+                    <dl class="gear-prices">
+                        @if (_item.RentPerDay is { } rent)
+                        {
+                            <div><dt>Rent</dt><dd>@GearText.Rupees(rent)<small>/day</small></dd></div>
+                            @if (_item.Deposit is { } deposit)
+                            {
+                                <div><dt>Deposit</dt><dd class="small-dd">@GearText.Rupees(deposit)<small>refundable</small></dd></div>
+                            }
+                        }
+                        @if (_item.SalePrice is { } sale)
+                        {
+                            <div><dt>Buy</dt><dd>@GearText.Rupees(sale)</dd></div>
+                        }
+                    </dl>
+
+                    @if (_item.IsMine)
+                    {
+                        @OwnerPanel
+                    }
+                    else if (_item.Status == "Approved")
+                    {
+                        <AuthorizeView>
+                            <Authorized>@InterestPanel</Authorized>
+                            <NotAuthorized>
+                                <a class="btn primary block" href="login?returnUrl=gear/@ListingId">Sign in to show interest</a>
+                                <p class="small muted" style="margin:12px 0 0">The owner gets your name and phone number, and calls or messages you. New here? <a href="join">Join the brotherhood</a>.</p>
+                            </NotAuthorized>
+                        </AuthorizeView>
+                    }
+                    else if (_item.Status == "Closed")
+                    {
+                        <p class="muted small" style="margin:0">This listing is closed.</p>
+                    }
+                </div>
+
+                @if (_item.CanManage && !_item.IsMine)
+                {
+                    @CaptainPanel
+                }
+
+                @if (_item.CanManage && _interests is not null)
+                {
+                    <section class="card gear-interests" aria-labelledby="interests-title">
+                        <h2 id="interests-title" class="h3">Interested riders <span class="n">@_interests.Count</span></h2>
+                        @if (_interests.Count == 0)
+                        {
+                            <p class="muted small" style="margin:0">@(_item.Status == "Approved" ? "No one yet. You'll get a notification when a rider is interested." : "Riders can show interest once a captain approves the listing.")</p>
+                        }
+                        else
+                        {
+                            <ul>
+                                @foreach (var i in _interests)
+                                {
+                                    <li>
+                                        <div class="row" style="justify-content:space-between;gap:8px">
+                                            <strong>@i.MemberName</strong>
+                                            <span class="muted small">@i.CreatedAt.LocalDateTime.ToString("d MMM, HH:mm")</span>
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(i.Message)) { <p class="gear-message">“@i.Message”</p> }
+                                        <div class="gear-contact">
+                                            <a class="btn small-btn" href="tel:@GearText.TelNumber(i.PhoneNumber)"><Icon Name="phone" Size="16" StrokeWidth="2" /> @i.PhoneNumber</a>
+                                            <a class="btn small-btn" href="@GearText.WhatsAppLink(i.PhoneNumber, _item.Title)" target="_blank" rel="noopener"><Icon Name="whatsapp" Size="16" StrokeWidth="2" /> WhatsApp</a>
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </section>
+                }
+            </aside>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid ListingId { get; set; }
+
+    private GearListing? _item;
+    private List<GearInterest>? _interests;
+    private Guid? _shown;
+    private string? _error;
+    private string? _notice;
+    private string _message = string.Empty;
+    private string _reason = string.Empty;
+    private bool _busy;
+    private bool _confirmClose;
+
+    private GearPhotoInfo? Shown => _item?.Photos.FirstOrDefault(p => p.Id == _shown) ?? _item?.Photos.FirstOrDefault();
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var result = await Gear.GetAsync(ListingId);
+        (_item, _error) = (result.Value, result.Error);
+        _message = _item?.MyInterest?.Message ?? _message;
+        _interests = _item is { CanManage: true } ? (await Gear.ListInterestsAsync(ListingId)).Value : null;
+    }
+
+    private async Task Run(Func<Task<ApiResult>> action, string? notice = null)
+    {
+        _busy = true;
+        _notice = null;
+        var result = await action();
+        _error = result.Error;
+        if (result.IsSuccess)
+        {
+            _notice = notice;
+            await LoadAsync();
+        }
+        _busy = false;
+    }
+
+    private Task ShowInterest() => Run(() => Gear.ShowInterestAsync(ListingId, string.IsNullOrWhiteSpace(_message) ? null : _message.Trim()),
+        _item?.MyInterest is null ? "Done. The owner has your name and number, and will be in touch." : "Your message is updated.");
+
+    private Task Withdraw() => Run(() => Gear.WithdrawInterestAsync(ListingId), "You're no longer on the owner's list.");
+
+    private Task Approve() => Run(() => Gear.ApproveAsync(ListingId), "Approved. It's live, and the owner has been told.");
+
+    private async Task Reject()
+    {
+        await Run(() => Gear.RejectAsync(ListingId, _reason.Trim()), "Sent back to the owner with your note.");
+        if (_error is null) _reason = string.Empty;
+    }
+
+    private async Task Close()
+    {
+        await Run(() => Gear.CloseAsync(ListingId), "Closed. It no longer shows in the exchange.");
+        _confirmClose = false;
+    }
+
+    private RenderFragment InterestPanel => __builder =>
+    {
+        <label class="gear-message-field">
+            <span>Message for the owner <span class="muted">(optional)</span></span>
+            <textarea rows="3" maxlength="300" @bind="_message" @bind:event="oninput" placeholder="Need it for the Spiti ride, 12–18 June. Size M fits?"></textarea>
+        </label>
+        @if (_notice is not null) { <div class="alert success" role="status">@_notice</div> }
+        <button class="btn primary block" disabled="@_busy" @onclick="ShowInterest">
+            <Icon Name="heart" Size="18" StrokeWidth="2" /> @(_item!.MyInterest is null ? "I'm interested" : "Update my message")
+        </button>
+        @if (_item.MyInterest is { } mine)
+        {
+            <p class="small muted" style="margin:12px 0 0">You showed interest on @mine.At.LocalDateTime.ToString("d MMM"). The owner can see your name and phone number.</p>
+            <button class="btn block" style="margin-top:10px" disabled="@_busy" @onclick="Withdraw">Withdraw interest</button>
+        }
+        else
+        {
+            <p class="small muted" style="margin:12px 0 0">The owner sees your name, message and the phone number on your <a href="profile">rider profile</a>, and gets in touch. Your number is shared with no one else.</p>
+        }
+    };
+
+    private RenderFragment OwnerPanel => __builder =>
+    {
+        @if (_item!.Status == "PendingReview")
+        {
+            <p class="small muted" style="margin:0 0 14px">A ride captain looks at every listing before it goes public. You'll get a notification when it's live.</p>
+        }
+        else if (_item.Status == "Rejected")
+        {
+            <div class="alert error" role="status" style="margin-bottom:14px"><strong>A captain asked for changes:</strong> @_item.RejectionReason</div>
+            <p class="small muted" style="margin:0 0 14px">Edit the listing and it goes back for review.</p>
+        }
+        @if (_notice is not null) { <div class="alert success" role="status">@_notice</div> }
+        @if (_item.Status != "Closed")
+        {
+            <a class="btn primary block" href="gear/@ListingId/edit"><Icon Name="edit" Size="18" StrokeWidth="2" /> Edit listing &amp; photos</a>
+            @if (_confirmClose)
+            {
+                <p class="small" style="margin:14px 0 8px">Close it for good? It disappears from the exchange.</p>
+                <div class="row" style="gap:8px">
+                    <button class="btn danger" disabled="@_busy" @onclick="Close">Yes, close it</button>
+                    <button class="btn" @onclick="() => _confirmClose = false">Keep it</button>
+                </div>
+            }
+            else
+            {
+                <button class="btn block" style="margin-top:10px" @onclick="() => _confirmClose = true">Close listing (rented out, sold or no longer available)</button>
+            }
+        }
+    };
+
+    private RenderFragment CaptainPanel => __builder =>
+    {
+        <details class="card admin-tools" open="@(_item!.Status == "PendingReview")">
+            <summary>Captain tools</summary>
+            @if (_item.Status == "PendingReview")
+            {
+                <p class="small muted">Check the photos, price and description are fair and riding-related.</p>
+                <button class="btn primary block" disabled="@_busy" @onclick="Approve"><Icon Name="check" Size="18" StrokeWidth="2" /> Approve</button>
+                <label class="sr-only" for="reject-reason">What should the owner change?</label>
+                <textarea id="reject-reason" rows="2" maxlength="300" placeholder="What should the owner change?" @bind="_reason" @bind:event="oninput"></textarea>
+                <button class="btn danger block" disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" @onclick="Reject">Send back to owner</button>
+            }
+            @if (_item.Status is "Approved" or "PendingReview")
+            {
+                <button class="btn block" style="margin-top:10px" disabled="@_busy" @onclick="Close">Take down</button>
+            }
+            @if (_notice is not null) { <div class="alert success" role="status" style="margin-top:12px">@_notice</div> }
+        </details>
+    };
+}

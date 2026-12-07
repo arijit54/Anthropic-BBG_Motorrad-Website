@@ -1,0 +1,63 @@
+@page "/gear/mine"
+@attribute [Authorize]
+@inject IGearApi Gear
+
+<PageTitle>My gear · BBG MOTORRAD</PageTitle>
+
+<div class="container">
+    <div class="page-head">
+        <div><p class="eyebrow">Gear exchange</p><h1>My gear</h1></div>
+        <a class="btn primary" href="gear/new"><Icon Name="plus" Size="18" StrokeWidth="2" /> List your gear</a>
+    </div>
+    <ErrorAlert Message="@_error" />
+
+    <section aria-labelledby="listed-title">
+        <h2 id="listed-title" class="h3">Listed by me</h2>
+        @if (_mine is null && _error is null)
+        {
+            <div class="gear-grid">@for (var i = 0; i < 3; i++) { <div class="skeleton" style="height:320px"></div> }</div>
+        }
+        else if (_mine is { Count: 0 })
+        {
+            <div class="card empty">
+                <h3>Nothing listed yet</h3>
+                <p>A helmet you've outgrown, a spare rain suit, panniers from your last bike: someone in the club needs them.</p>
+                <a class="btn primary" href="gear/new">List your gear</a>
+            </div>
+        }
+        else if (_mine is not null)
+        {
+            <div class="gear-grid">
+                @foreach (var item in _mine) { <GearCard Item="item" ShowStatus="true" /> }
+            </div>
+        }
+    </section>
+
+    <section aria-labelledby="wanted-title" style="margin-top:56px">
+        <h2 id="wanted-title" class="h3">I'm interested in</h2>
+        @if (_wanted is { Count: 0 })
+        {
+            <p class="muted">Nothing yet. <a href="gear">Browse the exchange</a> and tap “I'm interested” on anything you need.</p>
+        }
+        else if (_wanted is not null)
+        {
+            <div class="gear-grid">
+                @foreach (var item in _wanted) { <GearCard Item="item" /> }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private List<GearSummary>? _mine;
+    private List<GearSummary>? _wanted;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var mine = Gear.ListMineAsync();
+        var wanted = Gear.ListInterestedAsync();
+        var (m, w) = (await mine, await wanted);
+        (_mine, _wanted, _error) = (m.Value, w.Value, m.Error ?? w.Error);
+    }
+}

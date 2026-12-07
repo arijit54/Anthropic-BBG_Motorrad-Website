@@ -23,6 +23,7 @@
         <NavLink href="community">Community</NavLink>
         <NavLink href="riders">Riders</NavLink>
         <NavLink href="gallery">Gallery</NavLink>
+        <NavLink href="gear">Gear</NavLink>
         <NavLink href="about">About</NavLink>
     </nav>
 
@@ -39,8 +40,10 @@
                         <a href="my-rides"><Icon Name="ticket" Size="18" /> My rides</a>
                         <a href="live"><Icon Name="live" Size="18" /> Live map</a>
                         <a href="profile"><Icon Name="profile" Size="18" /> Profile &amp; garage</a>
+                        <a href="gear/mine"><Icon Name="helmet" Size="18" /> My gear</a>
                         <AuthorizeView Roles="admin" Context="admin">
                             <a href="admin/rides/new"><Icon Name="route" Size="18" /> Plan a ride</a>
+                            <a href="gear/review"><Icon Name="shield" Size="18" /> Review gear</a>
                         </AuthorizeView>
                         <button type="button" @onclick="SignOut"><Icon Name="logout" Size="18" /> Sign out</button>
                     </div>
@@ -63,7 +66,8 @@
         <NavLink href="community">Community <small>03</small></NavLink>
         <NavLink href="riders">Riders <small>04</small></NavLink>
         <NavLink href="gallery">Gallery <small>05</small></NavLink>
-        <NavLink href="about">About <small>06</small></NavLink>
+        <NavLink href="gear">Gear exchange <small>06</small></NavLink>
+        <NavLink href="about">About <small>07</small></NavLink>
     </nav>
     <AuthorizeView>
         <Authorized>
@@ -72,8 +76,10 @@
                 <a href="live">Live map</a>
                 <a href="notifications">Inbox</a>
                 <a href="profile">Profile</a>
+                <a href="gear/mine">My gear</a>
                 <AuthorizeView Roles="admin" Context="admin">
                     <a href="admin/rides/new">Plan a ride</a>
+                    <a href="gear/review">Review gear</a>
                 </AuthorizeView>
                 <button type="button" @onclick="SignOut">Sign out</button>
             </div>
@@ -123,6 +129,7 @@
                 <li><a href="rides">Expeditions</a></li>
                 <li><a href="community">Community</a></li>
                 <li><a href="gallery">Gallery</a></li>
+                <li><a href="gear">Gear exchange</a></li>
                 <li><a href="about">About BBG</a></li>
             </ul>
         </div>

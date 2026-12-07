@@ -1,0 +1,232 @@
+@page "/gear/new"
+@page "/gear/{ListingId:guid}/edit"
+@attribute [Authorize]
+@implements IAsyncDisposable
+@inject IGearApi Gear
+@inject GalleryImages Images
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<PageTitle>@(ListingId is null ? "List your gear" : "Edit listing") · BBG MOTORRAD</PageTitle>
+
+<div class="container narrow-page">
+    <a href="@(ListingId is null ? "gear" : $"gear/{ListingId}")" class="text-link"><Icon Name="back" Size="18" /> @(ListingId is null ? "Gear exchange" : "Back to the listing")</a>
+    <p class="eyebrow" style="margin-top:12px">Gear exchange</p>
+    <h1>@(ListingId is null ? "List your gear" : "Edit listing")</h1>
+    <p class="lede" style="margin-top:8px">@(ListingId is null
+        ? "Rent it out for a trip, sell it, or both. A ride captain checks every listing before it goes public."
+        : "Changes go back to a ride captain for a quick look before the listing is public again.")</p>
+
+    <ErrorAlert Message="@_error" />
+
+    @if (_loaded)
+    {
+        <div class="card raised gear-form" style="margin-top:24px">
+            <label>What is it?
+                <input maxlength="80" @bind="_form.Title" placeholder="Rynox Air GT jacket, size L" />
+            </label>
+
+            <div class="form-grid">
+                <label>Kind of gear
+                    <select @bind="_form.Category">
+                        @foreach (var (key, label) in GearText.Categories) { <option value="@key">@label</option> }
+                    </select>
+                </label>
+                <label>Condition
+                    <select @bind="_form.Condition">
+                        @foreach (var (key, label) in GearText.Conditions) { <option value="@key">@label</option> }
+                    </select>
+                </label>
+                <label><span>Size <span class="muted">(optional)</span></span>
+                    <input maxlength="20" @bind="_form.Size" placeholder="L, 42, 58 cm…" />
+                </label>
+                <label><span>Where to collect <span class="muted">(optional)</span></span>
+                    <input maxlength="60" @bind="_form.City" placeholder="Salt Lake, Kolkata" />
+                </label>
+            </div>
+
+            <label><span>Description <span class="muted">(optional)</span></span>
+                <textarea rows="4" maxlength="1000" @bind="_form.Description" placeholder="Bought 2024, used on two rides. CE level 2 armour, rain liner included. Small scuff on the left sleeve."></textarea>
+            </label>
+
+            <fieldset class="gear-prices-form">
+                <legend class="label">Offer it</legend>
+                <label class="check"><input type="checkbox" @bind="_form.ForRent" /> For rent</label>
+                @if (_form.ForRent)
+                {
+                    <div class="form-grid">
+                        <label>Rent per day (₹)
+                            <input type="number" inputmode="numeric" min="1" max="1000000" step="1" @bind="_form.RentPerDay" placeholder="300" />
+                        </label>
+                        <label><span>Refundable deposit (₹) <span class="muted">(optional)</span></span>
+                            <input type="number" inputmode="numeric" min="1" max="1000000" step="1" @bind="_form.Deposit" placeholder="3000" />
+                        </label>
+                    </div>
+                }
+                <label class="check"><input type="checkbox" @bind="_form.ForSale" /> For sale</label>
+                @if (_form.ForSale)
+                {
+                    <label>Price (₹)
+                        <input type="number" inputmode="numeric" min="1" max="1000000" step="1" @bind="_form.SalePrice" placeholder="4500" />
+                    </label>
+                }
+            </fieldset>
+
+            <p class="label" style="margin:22px 0 6px">Photos <span class="muted">(up to @MaxPhotos)</span></p>
+            <p class="muted small" style="margin:0 0 12px">Clear photos of the actual item, front and back. Location data is removed before upload.</p>
+            <div class="gear-photo-picker">
+                @foreach (var p in _existing)
+                {
+                    <figure>
+                        <img src="@Images.GearThumb(p.Id)" alt="" />
+                        <button type="button" class="icon-button" aria-label="Remove this photo" disabled="@_busy" @onclick="() => RemoveExisting(p)"><Icon Name="trash" Size="18" /></button>
+                    </figure>
+                }
+                @foreach (var p in _staged)
+                {
+                    <figure>
+                        <img src="@p.PreviewUrl" alt="" />
+                        <button type="button" class="icon-button" aria-label="Remove this photo" disabled="@_busy" @onclick="() => Unstage(p)"><Icon Name="trash" Size="18" /></button>
+                    </figure>
+                }
+                @if (_existing.Count + _staged.Count < MaxPhotos)
+                {
+                    <label class="drop gear-photo-add">
+                        <Icon Name="camera" Size="28" />
+                        <strong>@(_preparing ? "Preparing…" : "Add a photo")</strong>
+                        <input type="file" accept="image/*" class="sr-only" @ref="_input" @onchange="Prepare" disabled="@(_preparing || _busy)" />
+                    </label>
+                }
+            </div>
+
+            <div class="row" style="margin-top:28px">
+                <button type="button" class="btn primary" disabled="@(_busy || _preparing)" @onclick="Save">@(_busy ? _progress : ListingId is null ? "Send for review" : "Save & send for review")</button>
+                <a class="btn" href="@(ListingId is null ? "gear" : $"gear/{ListingId}")">Cancel</a>
+            </div>
+        </div>
+    }
+    else if (_error is null)
+    {
+        <div class="skeleton" style="height:520px;margin-top:24px" aria-label="Loading"></div>
+    }
+</div>
+
+@code {
+    private const int MaxPhotos = 4;
+
+    [Parameter] public Guid? ListingId { get; set; }
+
+    private GearForm _form = new();
+    private List<GearPhotoInfo> _existing = [];
+    private readonly List<PreparedPhoto> _staged = [];
+    private ElementReference _input;
+    private IJSObjectReference? _module;
+    private string? _error;
+    private string _progress = "Saving…";
+    private bool _loaded;
+    private bool _busy;
+    private bool _preparing;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ListingId is { } id)
+        {
+            var result = await Gear.GetAsync(id);
+            _error = result.Error;
+            if (result.Value is { } listing)
+            {
+                if (!listing.CanManage) { _error = "Only the rider who listed this gear, or a captain, can edit it."; return; }
+                _form = GearForm.From(listing);
+                _existing = listing.Photos;
+                _loaded = true;
+            }
+        }
+        else
+        {
+            _loaded = true;
+        }
+    }
+
+    private async Task Prepare()
+    {
+        _preparing = true;
+        _error = null;
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", PreparedPhotoUpload.Module);
+            var prepared = await _module.InvokeAsync<PreparedPhoto?>("prepare", _input);
+            if (prepared is not null) _staged.Add(prepared);
+        }
+        catch (JSException e)
+        {
+            _error = e.Message.Split('\n')[0];
+        }
+        _preparing = false;
+    }
+
+    private async Task Unstage(PreparedPhoto photo)
+    {
+        _staged.Remove(photo);
+        if (_module is not null) await _module.InvokeVoidAsync("discard", photo.Key);
+    }
+
+    private async Task RemoveExisting(GearPhotoInfo photo)
+    {
+        _busy = true;
+        var result = await Gear.RemovePhotoAsync(ListingId!.Value, photo.Id);
+        _error = result.Error;
+        if (result.IsSuccess) _existing = _existing.Where(p => p.Id != photo.Id).ToList();
+        _busy = false;
+    }
+
+    private async Task Save()
+    {
+        _busy = true;
+        _error = null;
+        _progress = "Saving…";
+
+        Guid id;
+        if (ListingId is { } existing)
+        {
+            var edit = await Gear.EditAsync(existing, _form);
+            if (!edit.IsSuccess) { (_error, _busy) = (edit.Error, false); return; }
+            id = existing;
+        }
+        else
+        {
+            var created = await Gear.CreateAsync(_form);
+            if (!created.IsSuccess) { (_error, _busy) = (created.Error, false); return; }
+            id = created.Value;
+            ListingId = id; // a retry after a failed photo edits instead of listing it twice
+        }
+
+        for (var i = 0; _staged.Count > 0; i++)
+        {
+            _progress = $"Uploading photo {i + 1}…";
+            StateHasChanged();
+            var photo = _staged[0];
+            var upload = await Gear.AddPhotoAsync(id, photo);
+            if (!upload.IsSuccess)
+            {
+                _error = $"The listing is saved, but a photo didn't upload: {upload.Error}";
+                _busy = false;
+                return;
+            }
+            _staged.RemoveAt(0);
+            _existing = [.. _existing, upload.Value!];
+        }
+
+        Nav.NavigateTo($"gear/{id}");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null) return;
+        try
+        {
+            foreach (var p in _staged) await _module.InvokeVoidAsync("discard", p.Key);
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+}
