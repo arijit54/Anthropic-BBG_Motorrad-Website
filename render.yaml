@@ -119,6 +119,8 @@ services:
           type: web
           name: bbgmotorrad-tracking
           envVarKey: ServiceAuth__ClientSecret
+      - key: AccountLinks__WebsiteUrl     # links in "confirm your e-mail" and "reset your password" e-mails
+        value: "https://bbgmotorrad.onrender.com"
   - type: web
     name: bbgmotorrad-members
     runtime: docker
@@ -231,8 +233,20 @@ services:
         value: "notifications-service"
       - key: ServiceAuth__ClientSecret
         generateValue: true
-      - key: Email__Provider
-        value: "Log"
+      # E-mail (sign-up confirmation, password reset, ride notices). Set these in the dashboard, see
+      # docs/DEPLOY-RENDER.md "Sending e-mail". Without them the service only writes e-mails to its log.
+      - key: Email__Provider            # Smtp to send; Log (or empty) to only log
+        sync: false
+      - key: Email__SmtpHost
+        sync: false
+      - key: Email__SmtpPort
+        sync: false
+      - key: Email__SmtpUserName
+        sync: false
+      - key: Email__SmtpPassword
+        sync: false
+      - key: Email__FromAddress
+        sync: false
   - type: web
     name: bbgmotorrad-tracking
     runtime: docker

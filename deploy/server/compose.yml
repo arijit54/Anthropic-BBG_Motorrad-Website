@@ -34,7 +34,10 @@ services:
   community-db: { ports: !reset [] }
   rabbitmq: { ports: !reset [] }
 
-  identity-api: { environment: *dotnet }
+  identity-api:
+    environment:
+      <<: *dotnet
+      AccountLinks__WebsiteUrl: https://${DOMAIN:?set DOMAIN in .env}   # links in account e-mails
   members-api: { environment: *dotnet }
   rides-api: { environment: *dotnet }
   registrations-api: { environment: *dotnet }

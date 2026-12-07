@@ -398,7 +398,7 @@ input.invalid, .invalid input { border-color: var(--bbg-danger); }
 .security-form { margin-top: 4px; padding: 20px; border-radius: 18px; background: rgb(255 255 255 / .03); border: 1px solid var(--bbg-glass-edge); }
 .verify-banner { display: flex; align-items: center; gap: 12px; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom));
     width: max-content; max-width: min(720px, calc(100% - 24px)); padding: 10px 10px 10px 14px; box-shadow: var(--bbg-shadow);
-    border-radius: 999px; background: color-mix(in srgb, var(--bbg-yellow) 9%, rgb(18 18 18 / .85)); border: 1px solid color-mix(in srgb, var(--bbg-yellow) 35%, transparent);
+    border-radius: 999px; background: linear-gradient(rgb(255 212 0 / .08), rgb(255 212 0 / .08)), #101010; border: 1px solid color-mix(in srgb, var(--bbg-yellow) 35%, transparent);
     -webkit-backdrop-filter: blur(var(--bbg-blur)); backdrop-filter: blur(var(--bbg-blur)); color: var(--bbg-light-grey); font-size: 14px;
     z-index: 40; animation: bbg-banner-in .4s ease-out both; }
 .app .verify-banner { bottom: calc(96px + env(safe-area-inset-bottom)); }

@@ -114,8 +114,10 @@ services:
       ServiceClients__Clients__notifications-service: ${NOTIFICATIONS_CLIENT_SECRET:?}
       ServiceClients__Clients__tracking-service: ${TRACKING_CLIENT_SECRET:?}
       Bootstrap__AdminEmails__0: ${ADMIN_EMAIL:-}
+      AccountLinks__WebsiteUrl: ${WEBSITE_URL:-http://localhost:5200}
     depends_on:
       identity-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
 
   members-api:
     build:
@@ -185,7 +187,13 @@ services:
       ServiceAuth__TokenEndpoint: http://identity-api:8080/internal/identity/token
       ServiceAuth__ClientId: notifications-service
       ServiceAuth__ClientSecret: ${NOTIFICATIONS_CLIENT_SECRET:?}
-      Email__Provider: Log
+      # E-mail: Log writes each e-mail (links included) to this container's log; Smtp sends it.
+      Email__Provider: ${EMAIL_PROVIDER:-Log}
+      Email__SmtpHost: ${SMTP_HOST:-}
+      Email__SmtpPort: ${SMTP_PORT:-587}
+      Email__SmtpUserName: ${SMTP_USERNAME:-}
+      Email__SmtpPassword: ${SMTP_PASSWORD:-}
+      Email__FromAddress: ${EMAIL_FROM:-rides@bbg-motorrad.example}
       # SOS push alerts. Empty = that platform is off (the inbox and e-mail still work).
       Push__WebPush__PublicKey: ${WEBPUSH_PUBLIC_KEY:-}
       Push__WebPush__PrivateKey: ${WEBPUSH_PRIVATE_KEY:-}
