@@ -1,5 +1,6 @@
 using BBG.BuildingBlocks.Messaging.RabbitMQ;
 using BBG.BuildingBlocks.Web;
+using BBG.Contracts.Identity;
 using BBG.Contracts.Registrations;
 using BBG.Contracts.Rides;
 using BBG.Contracts.Tracking;
@@ -24,7 +25,10 @@ builder.Services.AddRabbitMqMessaging(builder.Configuration)
     .Subscribe<RideCancelled, RideCancelledNotifier>()
     .Subscribe<RideUpdated, RideUpdatedNotifier>()
     .Subscribe<SosRaised, SosRaisedNotifier>()
-    .Subscribe<SosResolved, SosResolvedNotifier>();
+    .Subscribe<SosResolved, SosResolvedNotifier>()
+    .Subscribe<EmailVerificationRequested, EmailVerificationSender>()
+    .Subscribe<PasswordResetRequested, PasswordResetSender>()
+    .Subscribe<PasswordChanged, PasswordChangedSender>();
 
 var app = builder.Build();
 

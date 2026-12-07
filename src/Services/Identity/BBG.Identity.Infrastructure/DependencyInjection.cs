@@ -1,4 +1,5 @@
 using BBG.BuildingBlocks.Common.Cqrs;
+using BBG.BuildingBlocks.Messaging.Outbox.EntityFrameworkCore;
 using BBG.Identity.Application.Abstractions;
 using BBG.Identity.Infrastructure.Persistence;
 using BBG.Identity.Infrastructure.Security;
@@ -17,6 +18,12 @@ public static class DependencyInjection
             npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "identity")));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<IdentityDbContext>());
         services.AddScoped<IUserAccountRepository, UserAccountRepository>();
+        services.AddScoped<IAccountTokenRepository, AccountTokenRepository>();
+        services.AddEfCoreOutbox<IdentityDbContext>(configuration);
+
+        services.Configure<AccountLinksOptions>(configuration.GetSection(AccountLinksOptions.SectionName));
+        services.AddSingleton<IOneTimeCodeGenerator, OneTimeCodeGenerator>();
+        services.AddSingleton<IAccountLinks, WebsiteAccountLinks>();
 
         services.Configure<JwtIssuerOptions>(configuration.GetSection(JwtIssuerOptions.SectionName));
         services.Configure<ServiceClientsOptions>(configuration.GetSection(ServiceClientsOptions.SectionName));

@@ -4,6 +4,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../BBG.Identity.Domain/BBG.Identity.Domain.csproj" />
+    <ProjectReference Include="../../../Contracts/BBG.Contracts/BBG.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="BBG.Identity.UnitTests" />

@@ -1,6 +1,8 @@
 using BBG.BuildingBlocks.Common.Cqrs;
 using BBG.BuildingBlocks.Web.Endpoints;
+using System.Security.Claims;
 using BBG.BuildingBlocks.Web.Errors;
+using BBG.BuildingBlocks.Web.Security;
 using BBG.Identity.Application.Abstractions;
 using BBG.Identity.Application.UseCases;
 
@@ -18,6 +20,27 @@ internal sealed class AuthEndpoints : IEndpointModule
         group.MapPost("/login", async (LoginCommand command, ICommandHandler<LoginCommand, AuthResult> handler, CancellationToken ct) =>
             (await handler.HandleAsync(command, ct)).ToHttpResult(r => Results.Ok(r)));
 
+        // E-mail verification and passwords. The links in the e-mails open website pages, which call these.
+        group.MapPost("/verify-email", async (VerifyEmailCommand command, ICommandHandler<VerifyEmailCommand> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(command, ct)).ToHttpResult(() => Results.NoContent()));
+
+        group.MapPost("/password/forgot", async (RequestPasswordResetCommand command, ICommandHandler<RequestPasswordResetCommand> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(command, ct)).ToHttpResult(() => Results.Accepted()));
+
+        group.MapPost("/password/reset", async (ResetPasswordCommand command, ICommandHandler<ResetPasswordCommand, AuthResult> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(command, ct)).ToHttpResult(r => Results.Ok(r)));
+
+        var account = app.MapGroup("/api/identity").WithTags("Identity").RequireAuthorization();
+
+        account.MapGet("/me", async (ClaimsPrincipal user, IQueryHandler<GetMyAccountQuery, AccountDto> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(new GetMyAccountQuery(user.GetUserId()), ct)).ToHttpResult(r => Results.Ok(r)));
+
+        account.MapPost("/verify-email/resend", async (ClaimsPrincipal user, ICommandHandler<ResendVerificationCommand> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(new ResendVerificationCommand(user.GetUserId()), ct)).ToHttpResult(() => Results.Accepted()));
+
+        account.MapPost("/password/change", async (ChangePasswordRequest body, ClaimsPrincipal user, ICommandHandler<ChangePasswordCommand> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(new ChangePasswordCommand(user.GetUserId(), body.CurrentPassword, body.NewPassword), ct)).ToHttpResult(() => Results.NoContent()));
+
         // Service-to-service only: never exposed by the API gateway.
         app.MapPost("/internal/identity/token", async (IssueServiceTokenCommand command, ICommandHandler<IssueServiceTokenCommand, AccessToken> handler, CancellationToken ct) =>
                 (await handler.HandleAsync(command, ct)).ToHttpResult(t => Results.Ok(new { accessToken = t.Token, expiresAt = t.ExpiresAt })))
@@ -25,3 +48,5 @@ internal sealed class AuthEndpoints : IEndpointModule
             .AllowAnonymous();
     }
 }
+
+internal sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);

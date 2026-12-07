@@ -15,6 +15,7 @@ internal sealed class RegisterUserHandler(
     IPasswordHasher hasher,
     IRoleAssignmentPolicy rolePolicy,
     ITokenIssuer tokens,
+    AccountEmails emails,
     IUnitOfWork unitOfWork,
     TimeProvider clock) : ICommandHandler<RegisterUserCommand, AuthResult>
 {
@@ -25,10 +26,13 @@ internal sealed class RegisterUserHandler(
         if (!passwordPolicy.IsSatisfiedBy(command.Password)) return IdentityErrors.WeakPassword;
         if (await accounts.ExistsAsync(email.Value, cancellationToken)) return IdentityErrors.EmailTaken;
 
-        var account = UserAccount.Create(email.Value, command.DisplayName, hasher.Hash(command.Password), rolePolicy.RoleFor(email.Value), clock.GetUtcNow());
+        var now = clock.GetUtcNow();
+        var account = UserAccount.Create(email.Value, command.DisplayName, hasher.Hash(command.Password), rolePolicy.RoleFor(email.Value), now);
         if (account.IsFailure) return account.Error;
 
         accounts.Add(account.Value);
+        // The new member can sign in straight away; the e-mail asks them to confirm the address is theirs.
+        await emails.SendAsync(account.Value, AccountTokenPurpose.VerifyEmail, now, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return account.Value.ToAuthResult(tokens.IssueForUser(account.Value));

@@ -7,26 +7,6 @@ namespace BBG.Identity.UnitTests;
 
 public class IdentityTests
 {
-    private sealed class InMemoryAccounts : IUserAccountRepository
-    {
-        public List<UserAccount> Items { get; } = [];
-        public Task<UserAccount?> FindByEmailAsync(EmailAddress email, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(a => a.Email == email));
-        public Task<bool> ExistsAsync(EmailAddress email, CancellationToken ct) => Task.FromResult(Items.Any(a => a.Email == email));
-        public void Add(UserAccount account) => Items.Add(account);
-    }
-
-    private sealed class PlainHasher : IPasswordHasher
-    {
-        public string Hash(string password) => "hashed:" + password;
-        public bool Verify(string hash, string password) => hash == "hashed:" + password;
-    }
-
-    private sealed class FakeTokens : ITokenIssuer
-    {
-        public AccessToken IssueForUser(UserAccount account) => new($"user-token:{account.Id}", DateTimeOffset.MaxValue);
-        public AccessToken IssueForService(string clientId) => new($"service-token:{clientId}", DateTimeOffset.MaxValue);
-    }
-
     private sealed class AdminFor(string email) : IRoleAssignmentPolicy
     {
         public UserRole RoleFor(EmailAddress e) => e.Value == email ? UserRole.Admin : UserRole.Member;
@@ -35,7 +15,7 @@ public class IdentityTests
     private readonly InMemoryAccounts _accounts = new();
 
     private RegisterUserHandler Register() =>
-        new(_accounts, new DefaultPasswordPolicy(), new PlainHasher(), new AdminFor("captain@bbg.example"), new FakeTokens(), new CountingUnitOfWork(), FixedClock.At(2026, 1, 1));
+        new(_accounts, new DefaultPasswordPolicy(), new PlainHasher(), new AdminFor("captain@bbg.example"), new FakeTokens(), Fakes.Emails(new RecordingOutbox()), new CountingUnitOfWork(), FixedClock.At(2026, 1, 1));
 
     [Theory]
     [InlineData("not-an-email")]

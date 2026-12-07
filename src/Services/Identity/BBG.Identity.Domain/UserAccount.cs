@@ -16,6 +16,12 @@ public sealed class UserAccount
     public UserRole Role { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>When the member proved they own the e-mail address (opened the link we sent). Null until then.</summary>
+    public DateTimeOffset? EmailVerifiedAt { get; private set; }
+    public DateTimeOffset? PasswordChangedAt { get; private set; }
+
+    public bool IsEmailVerified => EmailVerifiedAt is not null;
+
     public static Result<UserAccount> Create(EmailAddress email, string displayName, string passwordHash, UserRole role, DateTimeOffset now)
     {
         displayName = displayName?.Trim() ?? string.Empty;
@@ -33,7 +39,14 @@ public sealed class UserAccount
         };
     }
 
-    public void ChangePasswordHash(string newHash) => PasswordHash = newHash;
+    public void ChangePasswordHash(string newHash, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(newHash)) throw new ArgumentException("Password hash is required.", nameof(newHash));
+        PasswordHash = newHash;
+        PasswordChangedAt = now;
+    }
+
+    public void MarkEmailVerified(DateTimeOffset now) => EmailVerifiedAt ??= now;
 }
 
 public enum UserRole

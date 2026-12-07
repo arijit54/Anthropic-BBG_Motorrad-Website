@@ -9,5 +9,10 @@ public static class IdentityErrors
     public static readonly Error WeakPassword = Error.Validation("identity.weak_password", "Password must be at least 10 characters and contain a letter and a digit.");
     public static readonly Error EmailTaken = Error.Conflict("identity.email_taken", "An account with this e-mail already exists.");
     public static readonly Error InvalidCredentials = Error.Validation("identity.invalid_credentials", "E-mail or password is incorrect.");
+    public static readonly Error InvalidOrExpiredLink = Error.Validation("identity.invalid_link", "This link has expired or was already used. Ask for a new one.");
+    public static readonly Error WrongCurrentPassword = Error.Validation("identity.wrong_current_password", "Your current password is incorrect.");
+    public static readonly Error SamePassword = Error.Validation("identity.same_password", "Choose a password different from your current one.");
+    public static readonly Error TooSoon = Error.Conflict("identity.too_soon", "We just sent you an e-mail. Wait a minute before asking for another.");
+    public static readonly Error AccountNotFound = Error.NotFound("identity.account_not_found", "Account not found.");
     public static readonly Error InvalidClient = Error.Forbidden("identity.invalid_client", "Unknown service client or wrong secret.");
 }
