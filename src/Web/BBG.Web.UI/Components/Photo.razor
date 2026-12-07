@@ -10,7 +10,7 @@
 }
 else
 {
-    <div class="@Class"><MountainScene Class="" Road="@Road" Seed="@Seed" Lines="@Lines" /></div>
+    <div class="@Class"><MountainScene Class="" Road="@Road" Seed="@Seed" /></div>
 }
 
 @code {
@@ -23,7 +23,6 @@ else
     // Artwork options when there is no photo.
     [Parameter] public bool Road { get; set; }
     [Parameter] public int Seed { get; set; }
-    [Parameter] public bool Lines { get; set; }
 
     private SitePhotos.SitePhoto? _photo;
 

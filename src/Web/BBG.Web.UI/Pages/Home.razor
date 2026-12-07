@@ -11,7 +11,7 @@
    to show yet simply is not rendered. *@
 
 <section class="hero home-hero" aria-labelledby="home-title">
-    <Photo Slot="hero" Class="hero-media photo-fill kenburns" Road="true" Lines="true" Priority="true" />
+    <Photo Slot="hero" Class="hero-media photo-fill kenburns" Road="true" Priority="true" />
     <div class="hero-content">
         <div class="hero-tags fade-in" style="--d:.05s"><span>Kolkata</span><span>The Himalaya</span><span>Ride safe · Ride together</span></div>
         <h1 id="home-title">
@@ -121,7 +121,7 @@
 </div>
 
 <section class="manifesto" aria-labelledby="philosophy-title">
-    <Photo Slot="about" Class="manifesto-media photo-fill" Seed="2" Road="false" Lines="false" Sizes="100vw" />
+    <Photo Slot="about" Class="manifesto-media photo-fill" Seed="2" Road="false" Sizes="100vw" />
     <div class="wrap">
         <p class="eyebrow" data-reveal>Our philosophy</p>
         <h2 id="philosophy-title" data-reveal>Ride together.<br /><span>Rise together.</span></h2>
@@ -231,7 +231,7 @@
 
     /// <summary>Every distinct place on the calendar, in the order the rides visit them.</summary>
     private List<string> Places => _rides is null ? [] : _rides.OrderBy(r => r.StartsAt)
-        .SelectMany(r => r.Route).Select(p => RideFormat.ShortPlace(p).ToUpperInvariant())
+        .SelectMany(r => r.Route).Select(RideFormat.ShortPlace)
         .Where(p => p.Length > 0).Distinct().ToList();
 
     protected override async Task OnInitializedAsync()

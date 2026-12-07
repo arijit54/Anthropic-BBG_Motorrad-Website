@@ -33,9 +33,6 @@
             <stop offset=".45" stop-color="#0A0A0A" stop-opacity="0" />
             <stop offset="1" stop-color="#0A0A0A" />
         </linearGradient>
-        <pattern id="@Id("lines")" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-55)">
-            <rect width="2" height="22" fill="#FFD400" opacity=".05" />
-        </pattern>
     </defs>
 
     <rect width="1600" height="1000" fill="url(#@Id("sky"))" />
@@ -71,10 +68,6 @@
         <circle cx="928" cy="652" r="2" fill="#FFF3B0" opacity=".5" />
     }
 
-    @if (Lines)
-    {
-        <rect width="1600" height="1000" fill="url(#@Id("lines"))" />
-    }
     <rect width="1600" height="1000" fill="url(#@Id("shade"))" />
 </svg>
 
@@ -85,8 +78,6 @@
     /// <summary>Varies the light and the ridges, so cards side by side differ.</summary>
     [Parameter] public int Seed { get; set; }
 
-    /// <summary>Adds the faint diagonal yellow line texture.</summary>
-    [Parameter] public bool Lines { get; set; }
 
     // Gradient ids must be unique on the page; several scenes can be visible at once.
     private readonly string _uid = Guid.NewGuid().ToString("N")[..8];

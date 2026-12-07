@@ -24,7 +24,7 @@ The website (Blazor WebAssembly) and the app (MAUI Blazor Hybrid) render the sam
 | Ride cards, availability | `Components/RideCard.razor`, `Components/RideAvailability.razor` |
 | Registration states | `Components/RegistrationStatusPanel.razor`, `Components/StatusBadge.razor` |
 | Icons | `Components/Icon.razor` (inline stroke SVG) |
-| Navigation | `Shared/MainLayout.razor`: top bar on wide screens; below 760 px, and so always in the app, a compact header and a bottom tab bar |
+| Navigation | `Shared/MainLayout.razor`: a floating glass bar with pill links on wide screens; below 1100 px a compact header and a full-screen menu; in the app a floating glass tab bar |
 | Live map and SOS | `Pages/LiveHub.razor` (/live: your rides on now, live or not, the next ones, SOS alerts opt-in, how it works) · `Pages/LiveRide.razor`, `Components/LiveMap.razor` (dark map: light tiles inverted in CSS), `Components/SosButton.razor` (press and hold, progress ring) |
 | SOS alerts (push) | `Components/SosAlertsCard.razor` (profile, and a prompt on the live page) · `wwwroot/push-sw.js` (website notifications) · app: `sos` channel, `ic_stat_sos` status icon |
 | About page | `Pages/AboutPage.razor` (/about): story, values, how a ride works, ride code, contact (WhatsApp and e-mail from the `CLUB_*` settings, see `ClubInfo.cs`) |
@@ -38,12 +38,19 @@ Fonts load from Google Fonts with system fallbacks; self-host them for fully off
 
 ## Principles
 
-- **Black first.** Surfaces step `#0A0A0A → #141414 → #1C1C1C` (about 75% of the screen); elevation comes from
-  surface steps and 1 px borders, not shadows. Glass blur is reserved for panels floating over imagery and maps.
-- **Yellow is a signal** (`#FFD400`, about 10%): primary actions, active states, route lines, key words. Never a
-  background wash. Status uses green / amber / red, with amber kept apart from the brand yellow; SOS is always danger red.
-  The one other colour is WhatsApp green, only on the "Chat with us on WhatsApp" button.
-- **Type.** Bebas Neue (uppercase) for display and headings, Oswald for labels, nav, buttons and numbers, Inter for body.
+- **Premium glass (v3).** Black stays the canvas (`#0A0A0A`), lit by a soft yellow glow at the top of every page.
+  Content sits on glass: translucent panels with a hairline light edge, a faint top highlight, a soft shadow and
+  background blur (`--bbg-glass*`, `--bbg-blur`, `--bbg-shadow` in `tokens.css`). The navigation is a floating glass
+  bar (clear over a hero until you scroll); the app's tab bar is a floating glass pill.
+- **Rounded.** Cards 24 px, inputs 14 px, sheets 28 px; buttons, chips, badges, filters and segmented controls are
+  pills. No square corners, diagonal cuts or line textures.
+- **Yellow is a signal** (`#FFD400`, about 10%): primary actions (a lit yellow pill with a soft glow), active states,
+  route lines, key words (a warm yellow gradient in headlines). Never a background wash. Status uses green / amber / red,
+  with amber kept apart from the brand yellow; SOS is always danger red. The one other colour is WhatsApp green, only on
+  the "Chat with us on WhatsApp" button.
+- **Type.** Inter Tight, bold and tightly tracked, in sentence case for display, headings and big numbers (hero lines
+  lit white to silver); Inter for body, labels, nav and buttons. Small all-caps is kept only for section eyebrows,
+  which sit in a glass pill with a glowing dot. Dates and places are written normally ("Sat 19 Dec 2026", "Kolkata").
 - **Motion.** Slow and filmic: headline lines rise, sections fade up as they scroll in, the opening shot pushes in.
   Everything stops for visitors who ask for reduced motion.
 - **Imagery.** Cinematic Himalayan and Bengal road photography. The canvas uses layered
