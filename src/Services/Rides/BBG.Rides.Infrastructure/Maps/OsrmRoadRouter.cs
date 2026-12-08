@@ -15,6 +15,7 @@ namespace BBG.Rides.Infrastructure.Maps;
 internal sealed class OsrmRoadRouter(HttpClient http, IMemoryCache cache, ILogger<OsrmRoadRouter> logger)
 {
     public const string HttpClientName = "osrm";
+    internal const int MaxGeometryLength = RideRoute.MaxGeometryLength - 10_000;
 
     public async Task<RoadRoute?> RouteAsync(string baseUrl, IReadOnlyList<RouteStop> stops, CancellationToken cancellationToken)
     {
@@ -22,7 +23,7 @@ internal sealed class OsrmRoadRouter(HttpClient http, IMemoryCache cache, ILogge
 
         // OSRM takes longitude first.
         var path = string.Join(';', stops.Select(s => string.Create(CultureInfo.InvariantCulture, $"{s.Longitude:0.#####},{s.Latitude:0.#####}")));
-        var url = $"{baseUrl.TrimEnd('/')}/route/v1/driving/{path}?overview=simplified&geometries=polyline&steps=false";
+        var url = $"{baseUrl.TrimEnd('/')}/route/v1/driving/{path}?overview=full&geometries=polyline&steps=false";
         if (cache.TryGetValue(url, out RoadRoute? cached)) return cached;
 
         try
@@ -35,10 +36,12 @@ internal sealed class OsrmRoadRouter(HttpClient http, IMemoryCache cache, ILogge
                 return null;
             }
 
+            // The full road line, thinned only where the road runs straight (OSRM's "simplified" line is cut down for
+            // the whole route at once, so a long ride looked like straight lines when zoomed into the hills).
             var result = new RoadRoute(
                 route.Distance / 1000.0,
                 (int)Math.Round(route.Duration / 60.0),
-                route.Geometry,
+                route.Geometry is null ? null : Polyline.Fit(Polyline.Decode(route.Geometry, 5), MaxGeometryLength),
                 route.Legs.Select(l => l.Distance / 1000.0).ToList());
             cache.Set(url, result, TimeSpan.FromHours(12));
             return result;

@@ -35,6 +35,85 @@ internal static class Polyline
         return text.ToString();
     }
 
+    /// <summary>
+    /// The road line, encoded at precision 5 and no longer than <paramref name="maxLength"/>: points are dropped where
+    /// the road runs straight (Douglas-Peucker), first keeping every bend wider than 5 m, then coarser until it fits.
+    /// Hairpins on mountain roads survive; long straight highways shrink to a handful of points.
+    /// </summary>
+    public static string Fit(IReadOnlyList<(double Lat, double Lon)> points, int maxLength)
+    {
+        var encoded = Encode(points);
+        if (encoded.Length <= maxLength) return encoded;
+        var importance = Importance(points);
+        for (var tolerance = 5.0; tolerance < 100_000; tolerance *= 1.5)
+        {
+            encoded = Encode(points.Where((_, i) => importance[i] > tolerance));
+            if (encoded.Length <= maxLength) break;
+        }
+        return encoded;
+    }
+
+    /// <summary>Douglas-Peucker with a tolerance in metres.</summary>
+    public static List<(double Lat, double Lon)> Simplify(IReadOnlyList<(double Lat, double Lon)> points, double toleranceMetres)
+    {
+        var importance = Importance(points);
+        return points.Where((_, i) => importance[i] > toleranceMetres).ToList();
+    }
+
+    /// <summary>
+    /// One Douglas-Peucker pass to the end: each point's importance is the largest tolerance that still keeps it (its
+    /// offset when chosen, never more than its parent's), so any tolerance is then a single cut. The ends always stay.
+    /// Iterative, so a long route can't overflow the stack.
+    /// </summary>
+    private static double[] Importance(IReadOnlyList<(double Lat, double Lon)> points)
+    {
+        // In blocks, so the work stays proportional to the route's length even on evenly wiggling roads (where every
+        // split peels off one point); the block ends are kept, a few hundred extra points on the longest ride.
+        const int block = 2000;
+        var importance = new double[points.Count];
+        for (var start = 0; start < points.Count - 1; start += block)
+            Importance(points, start, Math.Min(start + block, points.Count - 1), importance);
+        if (points.Count > 0) importance[0] = importance[^1] = double.PositiveInfinity;
+        return importance;
+    }
+
+    private static void Importance(IReadOnlyList<(double Lat, double Lon)> points, int first, int last, double[] importance)
+    {
+        importance[first] = importance[last] = double.PositiveInfinity;
+        var spans = new Stack<(int From, int To, double Parent)>();
+        spans.Push((first, last, double.PositiveInfinity));
+        while (spans.Count > 0)
+        {
+            var (from, to, parent) = spans.Pop();
+            double furthest = -1;
+            var index = -1;
+            for (var i = from + 1; i < to; i++)
+            {
+                var d = OffsetMetres(points[i], points[from], points[to]);
+                if (d > furthest) (furthest, index) = (d, i);
+            }
+            if (index < 0) continue;
+            var value = Math.Min(furthest, parent);
+            importance[index] = value;
+            spans.Push((from, index, value));
+            spans.Push((index, to, value));
+        }
+    }
+
+    // Distance from p to the segment a–b, on a local flat projection (fine at the scale of one road segment).
+    private static double OffsetMetres((double Lat, double Lon) p, (double Lat, double Lon) a, (double Lat, double Lon) b)
+    {
+        const double metresPerDegree = 111_320;
+        var cos = Math.Cos(a.Lat * Math.PI / 180);
+        double X((double Lat, double Lon) q) => (q.Lon - a.Lon) * metresPerDegree * cos;
+        double Y((double Lat, double Lon) q) => (q.Lat - a.Lat) * metresPerDegree;
+        double px = X(p), py = Y(p), bx = X(b), by = Y(b);
+        var lengthSquared = bx * bx + by * by;
+        var t = lengthSquared == 0 ? 0 : Math.Clamp((px * bx + py * by) / lengthSquared, 0, 1);
+        double dx = px - t * bx, dy = py - t * by;
+        return Math.Sqrt(dx * dx + dy * dy);
+    }
+
     private static int Next(string encoded, ref int index)
     {
         int result = 0, shift = 0, b;

@@ -9,12 +9,11 @@ namespace BBG.Rides.Infrastructure.Maps;
 
 /// <summary>
 /// Road routes from a Valhalla server (FOSSGIS runs a free one). Its legs come as precision-6 polylines; they are
-/// joined, thinned to a point every ~20 m and re-encoded at precision 5, the format the website draws.
+/// joined, thinned where the road runs straight and re-encoded at precision 5, the format the website draws.
 /// </summary>
 internal sealed class ValhallaRoadRouter(HttpClient http, IMemoryCache cache, ILogger<ValhallaRoadRouter> logger)
 {
     public const string HttpClientName = "valhalla";
-    private const double MinStepKm = 0.02;
 
     public async Task<RoadRoute?> RouteAsync(string baseUrl, IReadOnlyList<RouteStop> stops, CancellationToken cancellationToken)
     {
@@ -56,12 +55,12 @@ internal sealed class ValhallaRoadRouter(HttpClient http, IMemoryCache cache, IL
 
     internal static string Join(IEnumerable<string> legShapes)
     {
-        var kept = new List<(double Lat, double Lon)>();
+        var points = new List<(double Lat, double Lon)>();
         foreach (var point in legShapes.SelectMany(shape => Polyline.Decode(shape, 6)))
         {
-            if (kept.Count == 0 || GeoMath.HaversineKm(kept[^1].Lat, kept[^1].Lon, point.Lat, point.Lon) >= MinStepKm) kept.Add(point);
+            if (points.Count == 0 || points[^1] != point) points.Add(point); // legs share their joining point
         }
-        return Polyline.Encode(kept);
+        return Polyline.Fit(points, OsrmRoadRouter.MaxGeometryLength);
     }
 
     private sealed record ValhallaResponse([property: JsonPropertyName("trip")] ValhallaTrip? Trip);

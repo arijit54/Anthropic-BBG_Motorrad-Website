@@ -70,6 +70,44 @@ public class RoadRouterTests
     }
 
     [Fact]
+    public void Thinning_keeps_a_hairpin_and_drops_points_along_a_straight_road()
+    {
+        // A straight road with points every ~11 m, then a hairpin 40 m wide.
+        var road = Enumerable.Range(0, 100).Select(i => (27.3, 88.30 + i * 0.0001)).ToList();
+        road.Add((27.3004, 88.3099));
+        road.Add((27.3004, 88.3090));
+
+        var thin = Polyline.Simplify(road, 5);
+
+        Assert.Equal([(27.3, 88.30), (27.3, 88.3099), (27.3004, 88.3099), (27.3004, 88.3090)],
+            thin.Select(p => (Math.Round(p.Lat, 6), Math.Round(p.Lon, 6))));
+    }
+
+    [Fact]
+    public void A_very_long_winding_route_is_thinned_to_fit_the_stored_line()
+    {
+        // ~1,700 km of road with a bend every few metres: far too long as is.
+        var points = Enumerable.Range(0, 400_000)
+            .Select(i => (22.5 + i * 0.0000125, 88.3 + Math.Sin(i / 20.0) * 0.002)).ToList();
+        Assert.True(Polyline.Encode(points).Length > RideRoute.MaxGeometryLength);
+
+        var fitted = Polyline.Fit(points, OsrmRoadRouter.MaxGeometryLength);
+
+        Assert.InRange(fitted.Length, 1, OsrmRoadRouter.MaxGeometryLength);
+        var back = Polyline.Decode(fitted, 5);
+        Assert.Equal(points[0], back[0]);
+        Assert.Equal((Math.Round(points[^1].Item1, 5), Math.Round(points[^1].Item2, 5)), (Math.Round(back[^1].Lat, 5), Math.Round(back[^1].Lon, 5)));
+    }
+
+    [Fact]
+    public async Task The_full_road_line_is_asked_for()
+    {
+        var (router, servers, _) = Build(new() { [Osrm] = () => Json(OsrmOk) });
+        await router.RouteAsync(Stops, CancellationToken.None);
+        Assert.Contains("overview=full", servers.Asked[0]);
+    }
+
+    [Fact]
     public async Task The_first_router_that_answers_gives_the_road_route()
     {
         var (router, servers, _) = Build(new() { [Osrm] = () => new HttpResponseMessage(HttpStatusCode.TooManyRequests), [Fossgis] = () => Json(OsrmOk) });
