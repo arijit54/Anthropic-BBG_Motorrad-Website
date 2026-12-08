@@ -1,0 +1,91 @@
+@page "/delete-account"
+@using Microsoft.Extensions.Options
+@page "/account/delete"
+@inject IIdentityApi Identity
+@inject JwtAuthenticationStateProvider Auth
+@inject PushAlerts Push
+@inject IOptions<ClubInfo> Club
+
+@* Account deletion, in the app and on the website. Google Play and the App Store ask for both, and for a web
+   address anyone can open, so this page explains itself to visitors who are signed out too. *@
+<PageTitle>Delete your account · BBG MOTORRAD</PageTitle>
+
+<div class="container"><div class="card raised narrow auth-card delete-account">
+    <LogoPatch Size="72" Decorative="true" />
+    @if (_deleted)
+    {
+        <span class="result-icon ok" aria-hidden="true"><Icon Name="check" Size="28" StrokeWidth="2" /></span>
+        <p class="eyebrow">Ride safe</p>
+        <h1>Your account is deleted</h1>
+        <p class="muted" role="status">Everything the club held about you has been erased, and you're signed out. You're always welcome back: <a href="join">join again</a> any time.</p>
+        <a class="btn primary block" href="">Back to the home page</a>
+    }
+    else
+    {
+        <p class="eyebrow">Account</p>
+        <h1>Delete your account</h1>
+        <p class="muted" style="margin-top:-8px">This deletes your BBG MOTORRAD account for good, on the website and in the app. It can't be undone.</p>
+
+        <h2 class="h3" style="margin:22px 0 8px">What is erased</h2>
+        <ul class="delete-list">
+            <li>Your sign-in (e-mail and password) and your rider profile: name, phone number, city, bio and garage, with the motorcycle photos.</li>
+            <li>Your seats and waitlist places on upcoming rides (they go to the next rider in line).</li>
+            <li>Gear you listed, with its photos, and the interest you showed in other riders' gear.</li>
+            <li>Photos you uploaded to the gallery and stories you wrote.</li>
+            <li>Your inbox, your SOS alert settings, your positions on live rides and any SOS you raised.</li>
+        </ul>
+        <p class="muted small">Erasure is immediate. The club's database backups roll over and are gone within 7 days. Messages other riders received from the club (for example "Asha is interested in your helmet") stay in their inboxes.</p>
+
+        <AuthorizeView>
+            <Authorized>
+                <ErrorAlert Message="@_error" />
+                <EditForm Model="_form" OnSubmit="Delete" FormName="delete-account" class="security-form" Context="form">
+                    <label>Your password <InputText type="password" @bind-Value="_form.Password" autocomplete="current-password" /></label>
+                    <label class="check"><InputCheckbox @bind-Value="_form.Understood" /> I understand my account and everything above is erased for good.</label>
+                    <button class="btn danger block" type="submit" disabled="@(_busy || !_form.Understood || string.IsNullOrEmpty(_form.Password))">
+                        @(_busy ? "Erasing… this can take a minute" : "Delete my account")
+                    </button>
+                </EditForm>
+                <p class="muted small" style="margin:16px 0 0">Changed your mind? <a href="profile">Back to your profile</a>.</p>
+            </Authorized>
+            <NotAuthorized>
+                <a class="btn primary block" href="login?returnUrl=delete-account" style="margin-top:8px">Sign in to delete your account</a>
+                @if (!string.IsNullOrWhiteSpace(Club.Value.Email))
+                {
+                    <p class="muted small" style="margin:16px 0 0">Can't sign in? E-mail <a href="mailto:@Club.Value.Email?subject=Delete%20my%20BBG%20MOTORRAD%20account">@Club.Value.Email</a> from the address you joined with, and the club deletes it within 7 days.</p>
+                }
+                else
+                {
+                    <p class="muted small" style="margin:16px 0 0">Can't sign in? Ask one of the ride captains, and the club deletes it within 7 days.</p>
+                }
+            </NotAuthorized>
+        </AuthorizeView>
+    }
+</div></div>
+
+@code {
+    private sealed class DeleteForm
+    {
+        public string Password { get; set; } = string.Empty;
+        public bool Understood { get; set; }
+    }
+
+    private readonly DeleteForm _form = new();
+    private string? _error;
+    private bool _busy, _deleted;
+
+    private async Task Delete()
+    {
+        if (!_form.Understood || string.IsNullOrEmpty(_form.Password)) return;
+        _busy = true;
+        _error = null;
+        var result = await Identity.DeleteAccountAsync(_form.Password);
+        _busy = false;
+        if (!result.IsSuccess) { _error = result.Error; return; }
+
+        _form.Password = string.Empty;
+        try { await Push.ForgetDeviceAsync(); } catch (Exception) { /* the server already forgot this device */ }
+        await Auth.SignOutAsync();
+        _deleted = true;
+    }
+}

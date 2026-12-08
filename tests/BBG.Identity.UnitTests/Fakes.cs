@@ -14,6 +14,7 @@ internal sealed class InMemoryAccounts : IUserAccountRepository
     public Task<UserAccount?> GetAsync(Guid userId, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(a => a.Id == userId));
     public Task<bool> ExistsAsync(EmailAddress email, CancellationToken ct) => Task.FromResult(Items.Any(a => a.Email == email));
     public void Add(UserAccount account) => Items.Add(account);
+    public void Remove(UserAccount account) => Items.Remove(account);
 }
 
 internal sealed class InMemoryAccountTokens : IAccountTokenRepository
@@ -24,6 +25,7 @@ internal sealed class InMemoryAccountTokens : IAccountTokenRepository
     public Task<IReadOnlyList<AccountToken>> ListUnusedAsync(Guid userId, AccountTokenPurpose purpose, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<AccountToken>>(Items.Where(t => t.UserId == userId && t.Purpose == purpose && t.UsedAt is null).ToList());
     public void Add(AccountToken token) => Items.Add(token);
+    public Task RemoveAllAsync(Guid userId, CancellationToken ct) { Items.RemoveAll(t => t.UserId == userId); return Task.CompletedTask; }
 }
 
 internal sealed class PlainHasher : IPasswordHasher

@@ -6,6 +6,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../BBG.Identity.Application/BBG.Identity.Application.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/BBG.BuildingBlocks.Http/BBG.BuildingBlocks.Http.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/BBG.BuildingBlocks.Messaging.Outbox.EntityFrameworkCore/BBG.BuildingBlocks.Messaging.Outbox.EntityFrameworkCore.csproj" />
   </ItemGroup>
   <ItemGroup>

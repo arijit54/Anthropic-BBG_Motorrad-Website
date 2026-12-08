@@ -21,6 +21,9 @@ public interface IIdentityApi
     /// <summary>Sets a new password from a reset link, and signs the member in.</summary>
     Task<ApiResult<AuthResponse>> ResetPasswordAsync(string token, string newPassword, CancellationToken ct = default);
     Task<ApiResult> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken ct = default);
+
+    /// <summary>Deletes the account and everything the club holds about the member. Asks for the password again.</summary>
+    Task<ApiResult> DeleteAccountAsync(string password, CancellationToken ct = default);
 }
 
 public interface IRidesApi
@@ -108,6 +111,9 @@ internal sealed class IdentityApi(HttpClient http) : IIdentityApi
 
     public async Task<ApiResult> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync(await http.PostAsJsonAsync("api/identity/password/change", new { currentPassword, newPassword }, ct), ct);
+
+    public async Task<ApiResult> DeleteAccountAsync(string password, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync(await http.PostAsJsonAsync("api/identity/me/delete", new { password }, ct), ct);
 }
 
 internal sealed class RidesApi(HttpClient http, IJSRuntime js) : IRidesApi

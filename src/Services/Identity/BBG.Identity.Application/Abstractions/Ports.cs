@@ -1,3 +1,4 @@
+using BBG.BuildingBlocks.Common.Results;
 using BBG.Identity.Domain;
 
 namespace BBG.Identity.Application.Abstractions;
@@ -8,6 +9,7 @@ public interface IUserAccountRepository
     Task<UserAccount?> GetAsync(Guid userId, CancellationToken cancellationToken);
     Task<bool> ExistsAsync(EmailAddress email, CancellationToken cancellationToken);
     void Add(UserAccount account);
+    void Remove(UserAccount account);
 }
 
 public interface IPasswordHasher
@@ -47,6 +49,7 @@ public interface IAccountTokenRepository
     /// <summary>The account's tokens of this kind that are not used yet (they may have expired).</summary>
     Task<IReadOnlyList<AccountToken>> ListUnusedAsync(Guid userId, AccountTokenPurpose purpose, CancellationToken cancellationToken);
     void Add(AccountToken token);
+    Task RemoveAllAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 /// <summary>A one-time code for a link: the code goes in the e-mail, only its hash is stored.</summary>
@@ -63,4 +66,13 @@ public interface IAccountLinks
 {
     string VerifyEmail(string code);
     string ResetPassword(string code);
+}
+
+/// <summary>
+/// Asks every other service to erase what it holds about a member (account deletion). Fails if any
+/// service could not be reached; every service's erasure is safe to repeat.
+/// </summary>
+public interface IMemberDataErasure
+{
+    Task<Result> EraseEverywhereAsync(Guid memberId, CancellationToken cancellationToken);
 }

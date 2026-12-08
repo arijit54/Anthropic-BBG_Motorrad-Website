@@ -128,6 +128,19 @@ services:
           envVarKey: ServiceAuth__ClientSecret
       - key: AccountLinks__WebsiteUrl     # links in "confirm your e-mail" and "reset your password" e-mails
         value: "https://bbgmotorrad.onrender.com"
+      # Account deletion: Identity asks each of these to erase the rider (docs/ARCHITECTURE.md).
+      - key: Services__Members
+        value: "https://bbgmotorrad-members.onrender.com/"
+      - key: Services__Registrations
+        value: "https://bbgmotorrad-registrations.onrender.com/"
+      - key: Services__Notifications
+        value: "https://bbgmotorrad-notifications.onrender.com/"
+      - key: Services__Tracking
+        value: "https://bbgmotorrad-tracking.onrender.com/"
+      - key: Services__Community
+        value: "https://bbgmotorrad-community.onrender.com/"
+      - key: Services__Gear
+        value: "https://bbgmotorrad-gear.onrender.com/"
   - type: web
     name: bbgmotorrad-members
     runtime: docker

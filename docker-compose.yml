@@ -125,6 +125,13 @@ services:
       ServiceClients__Clients__gear-service: ${GEAR_CLIENT_SECRET:?}
       Bootstrap__AdminEmails__0: ${ADMIN_EMAIL:-}
       AccountLinks__WebsiteUrl: ${WEBSITE_URL:-http://localhost:5200}
+      # Account deletion: Identity asks each service to erase the rider.
+      Services__Members: http://members-api:8080/
+      Services__Registrations: http://registrations-api:8080/
+      Services__Notifications: http://notifications-api:8080/
+      Services__Tracking: http://tracking-api:8080/
+      Services__Community: http://community-api:8080/
+      Services__Gear: http://gear-api:8080/
     depends_on:
       identity-db: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }

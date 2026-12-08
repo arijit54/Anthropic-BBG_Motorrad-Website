@@ -1,11 +1,14 @@
 using BBG.BuildingBlocks.Common.Cqrs;
 using BBG.BuildingBlocks.Messaging.Outbox.EntityFrameworkCore;
 using BBG.Identity.Application.Abstractions;
+using BBG.BuildingBlocks.Http;
+using BBG.Identity.Infrastructure.Erasure;
 using BBG.Identity.Infrastructure.Persistence;
 using BBG.Identity.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace BBG.Identity.Infrastructure;
 
@@ -33,6 +36,12 @@ public static class DependencyInjection
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
         services.AddSingleton<IServiceClientValidator, ConfiguredServiceClientValidator>();
         services.AddSingleton<IRoleAssignmentPolicy, ConfiguredRoleAssignmentPolicy>();
+
+        // Account deletion: Identity asks every service to erase the member, with a service token it signs itself.
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<IServiceTokenProvider, SelfIssuedServiceTokens>();
+        foreach (var (service, _) in ServiceDataErasure.Targets) services.AddInternalServiceClient(configuration, service);
+        services.AddScoped<IMemberDataErasure, ServiceDataErasure>();
         return services;
     }
 }

@@ -16,4 +16,6 @@ internal sealed class UserAccountRepository(IdentityDbContext db) : IUserAccount
         db.UserAccounts.AnyAsync(x => x.Email == email, cancellationToken);
 
     public void Add(UserAccount account) => db.UserAccounts.Add(account);
+
+    public void Remove(UserAccount account) => db.UserAccounts.Remove(account);
 }

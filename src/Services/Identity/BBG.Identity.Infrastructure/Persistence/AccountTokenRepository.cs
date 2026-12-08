@@ -13,4 +13,7 @@ internal sealed class AccountTokenRepository(IdentityDbContext db) : IAccountTok
         await db.AccountTokens.Where(t => t.UserId == userId && t.Purpose == purpose && t.UsedAt == null).ToListAsync(cancellationToken);
 
     public void Add(AccountToken token) => db.AccountTokens.Add(token);
+
+    public async Task RemoveAllAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.AccountTokens.RemoveRange(await db.AccountTokens.Where(t => t.UserId == userId).ToListAsync(cancellationToken));
 }

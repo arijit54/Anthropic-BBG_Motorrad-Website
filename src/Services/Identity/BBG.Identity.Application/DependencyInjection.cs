@@ -10,6 +10,7 @@ public static class DependencyInjection
     public static IServiceCollection AddIdentityApplication(this IServiceCollection services)
     {
         services.AddSingleton<IPasswordPolicy, DefaultPasswordPolicy>();
+        services.AddScoped<ICommandHandler<DeleteAccountCommand>, DeleteAccountHandler>();
         services.AddScoped<ICommandHandler<RegisterUserCommand, AuthResult>, RegisterUserHandler>();
         services.AddScoped<ICommandHandler<LoginCommand, AuthResult>, LoginHandler>();
         services.AddScoped<ICommandHandler<IssueServiceTokenCommand, AccessToken>, IssueServiceTokenHandler>();

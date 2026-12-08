@@ -14,5 +14,8 @@ public static class IdentityErrors
     public static readonly Error SamePassword = Error.Validation("identity.same_password", "Choose a password different from your current one.");
     public static readonly Error TooSoon = Error.Conflict("identity.too_soon", "We just sent you an e-mail. Wait a minute before asking for another.");
     public static readonly Error AccountNotFound = Error.NotFound("identity.account_not_found", "Account not found.");
+    public static readonly Error WrongPassword = Error.Validation("identity.wrong_password", "That password is incorrect.");
+    public static readonly Error ErasureIncomplete = Error.Unavailable("identity.erasure_incomplete",
+        "Part of the club's system couldn't be reached, so your account is still here. Try again in a minute: what was already erased stays erased.");
     public static readonly Error InvalidClient = Error.Forbidden("identity.invalid_client", "Unknown service client or wrong secret.");
 }

@@ -30,6 +30,25 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// The same as <see cref="AddInternalServiceClient{TClient,TImplementation}"/>, as a named client (the
+    /// service's name) for callers that talk to several services the same way: get it from
+    /// <see cref="IHttpClientFactory"/>.
+    /// </summary>
+    public static IHttpClientBuilder AddInternalServiceClient(this IServiceCollection services, IConfiguration configuration, string serviceName)
+    {
+        AddServiceAuthentication(services, configuration);
+
+        var baseUrl = configuration[$"Services:{serviceName}"]
+                      ?? throw new InvalidOperationException($"Missing configuration 'Services:{serviceName}'.");
+
+        var builder = services.AddHttpClient(serviceName, c => c.BaseAddress = new Uri(baseUrl))
+            .AddHttpMessageHandler<ServiceAuthenticationHandler>();
+        var timeouts = ServiceCallTimeouts.From(configuration);
+        builder.AddStandardResilienceHandler(o => ConfigureForInteractiveCalls(o, timeouts));
+        return builder;
+    }
+
+    /// <summary>
     /// Internal calls sit on a rider's request path, so fail fast: a short retry budget and a circuit
     /// breaker that trips after a handful of failures (the library default needs 100 calls, far more
     /// than a club-sized system sees in its 30 s window). Hosts that put idle services to sleep raise the

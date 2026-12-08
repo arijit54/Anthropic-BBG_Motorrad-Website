@@ -41,6 +41,10 @@ internal sealed class AuthEndpoints : IEndpointModule
         account.MapPost("/password/change", async (ChangePasswordRequest body, ClaimsPrincipal user, ICommandHandler<ChangePasswordCommand> handler, CancellationToken ct) =>
             (await handler.HandleAsync(new ChangePasswordCommand(user.GetUserId(), body.CurrentPassword, body.NewPassword), ct)).ToHttpResult(() => Results.NoContent()));
 
+        // Account deletion: the password again, then everything the club holds about the rider is erased.
+        account.MapPost("/me/delete", async (DeleteAccountRequest body, ClaimsPrincipal user, ICommandHandler<DeleteAccountCommand> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(new DeleteAccountCommand(user.GetUserId(), body.Password), ct)).ToHttpResult(() => Results.NoContent()));
+
         // Service-to-service only: never exposed by the API gateway.
         app.MapPost("/internal/identity/token", async (IssueServiceTokenCommand command, ICommandHandler<IssueServiceTokenCommand, AccessToken> handler, CancellationToken ct) =>
                 (await handler.HandleAsync(command, ct)).ToHttpResult(t => Results.Ok(new { accessToken = t.Token, expiresAt = t.ExpiresAt })))
@@ -50,3 +54,4 @@ internal sealed class AuthEndpoints : IEndpointModule
 }
 
 internal sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+internal sealed record DeleteAccountRequest(string Password);

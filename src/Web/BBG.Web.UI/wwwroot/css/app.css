@@ -1382,3 +1382,10 @@ details.admin-tools.card textarea { margin: 12px 0; }
 .roster-actions .btn { gap: 6px; }
 .roster-note { margin: 16px 0 0; }
 @media (max-width: 560px) { .roster-phone { display: none; } }
+
+/* ---------- Delete account ---------- */
+.delete-account .delete-list { margin: 0 0 14px; padding-left: 20px; color: var(--bbg-text-muted); display: grid; gap: 6px; }
+.delete-account .delete-list li::marker { color: var(--bbg-yellow); }
+.delete-account .security-form { margin-top: 20px; display: grid; gap: 14px; }
+.delete-account .check { display: flex; gap: 10px; align-items: flex-start; font-size: .95rem; }
+.delete-account .check input { margin-top: 4px; }
