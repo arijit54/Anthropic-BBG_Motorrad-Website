@@ -83,7 +83,7 @@ Information*.
 
 ```bash
 dotnet workload install maui-ios            # once; needs the current Xcode
-dotnet build src/Mobile/BBG.Mobile -f net10.0-ios -p:TargetFrameworks=net10.0-ios -t:Run   # iOS simulator
+dotnet build src/Mobile/BBG.Mobile -f net10.0-ios -p:IosOnly=true -t:Run   # iOS simulator
 ```
 
 Debug builds call `http://10.0.2.2:5100/` (the Android emulator's address); in the simulator pass

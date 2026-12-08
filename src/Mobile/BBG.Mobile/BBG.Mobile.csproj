@@ -11,6 +11,8 @@
     <TargetFramework></TargetFramework>
     <TargetFrameworks>net10.0-android</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">$(TargetFrameworks);net10.0-ios</TargetFrameworks>
+    <!-- -p:IosOnly=true: a Mac with only the iOS workload (the ios workflow). -->
+    <TargetFrameworks Condition="'$(IosOnly)' == 'true'">net10.0-ios</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <RootNamespace>BBG.Mobile</RootNamespace>
     <UseMaui>true</UseMaui>
