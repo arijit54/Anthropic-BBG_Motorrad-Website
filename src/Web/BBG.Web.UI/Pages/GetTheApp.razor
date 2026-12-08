@@ -1,0 +1,78 @@
+@page "/app"
+@page "/android"
+@using Microsoft.Extensions.Options
+@inject IOptions<AppDownloadOption> Download
+@inject IAppUpdates Updates
+
+@* The Android app is not in a store: it is downloaded from the club's GitHub releases and installed by hand.
+   This page is the link to share with riders (WhatsApp, posters): a download button on a phone, a QR code on a computer. *@
+<PageTitle>Get the app · BBG MOTORRAD</PageTitle>
+
+<div class="container narrow-page legal get-app">
+    <p class="eyebrow">BBG MOTORRAD for Android</p>
+    <h1>Get the app</h1>
+
+    @if (Updates.IsApp)
+    {
+        <p>You are already using the app. When a new version is out, it tells you at the bottom of the screen.</p>
+        <p>To put it on another phone, open <strong>this page</strong> on that phone's browser.</p>
+    }
+    else if (string.IsNullOrWhiteSpace(Download.Value.AndroidUrl))
+    {
+        <p>The Android app isn't available for download yet. Ask a ride captain for it.</p>
+    }
+    else
+    {
+        <p>Rides, the live ride map and SOS alerts in your pocket. Free, for every BBG rider.</p>
+
+        <div class="get-app-download">
+            <div>
+                <a class="btn primary" href="@Download.Value.AndroidUrl" rel="noopener">Download for Android <Icon Name="arrow" Size="18" StrokeWidth="2" /></a>
+                <p class="muted small">An APK file, about 40 MB. Android 7 or newer.
+                    @if (!string.IsNullOrWhiteSpace(Download.Value.ReleasesUrl))
+                    {
+                        <span> · <a href="@Download.Value.ReleasesUrl" target="_blank" rel="noopener">What's new</a></span>
+                    }
+                </p>
+            </div>
+            <figure class="get-app-qr">
+                @((MarkupString)_qr!)
+                <figcaption class="muted small">On a computer? Scan with your phone's camera.</figcaption>
+            </figure>
+        </div>
+
+        <h2>Installing it</h2>
+        <ol>
+            <li>Tap <strong>Download for Android</strong> on your phone. If the browser warns that the file might be harmful, tap <strong>Download anyway</strong>: the app isn't from the Play Store, so Android asks.</li>
+            <li>Open the downloaded file (from the notification, or <em>Files → Downloads</em>).</li>
+            <li>The first time, Android asks to <strong>allow installing unknown apps</strong> from your browser: tap <em>Settings</em>, turn on <em>Allow from this source</em>, and go back.</li>
+            <li>Tap <strong>Install</strong>, then <strong>Open</strong>, and sign in with your BBG account.</li>
+        </ol>
+        <p>If Play Protect shows <em>"Unsafe app blocked"</em> or asks to scan the app, choose <strong>More details → Install anyway</strong>
+            (or <em>Scan app</em>, then <em>Install</em>). It does that for any app from outside the Play Store.</p>
+
+        <h2>Updates</h2>
+        <p>When a new version is out, the app says so at the bottom of the screen. Tap <strong>Download the update</strong> and install it
+            over the old one: you stay signed in.</p>
+
+        <h2>Had an earlier test version?</h2>
+        <p>If Android says <em>"App not installed"</em> or <em>"conflicts with an existing package"</em>, your phone has a test version shared
+            before. <strong>Uninstall BBG Motorrad once</strong> (long-press its icon → <em>Uninstall</em>), then install again. You only
+            need to do this once; later versions install as updates.</p>
+    }
+</div>
+
+@code {
+    private string? _qr;
+
+    protected override void OnParametersSet()
+    {
+        if (!Updates.IsApp && !string.IsNullOrWhiteSpace(Download.Value.AndroidUrl))
+            _qr ??= QrSvg.For(PageUrl());
+    }
+
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+
+    // The QR leads to this page (with the steps), not straight to the file.
+    private string PageUrl() => Nav.ToAbsoluteUri("app").ToString();
+}

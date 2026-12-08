@@ -18,6 +18,7 @@ public static class MauiProgram
         builder.UseMauiApp<App>();
 
         builder.Services.AddMauiBlazorWebView();
+        builder.Services.AddSingleton<BBG.Web.UI.Apps.IAppUpdates, GitHubAppUpdates>(); // before AddBbgUi, which only adds the website's
         builder.Services.AddBbgUi<SecureStorageTokenStore, MauiLocationSource, MauiPushRegistrar>(GatewayAddress());
         builder.Services.Configure<AccountEmailsOption>(o => o.Enabled = BuildSetting("AccountEmails") == "true");
 

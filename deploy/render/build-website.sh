@@ -6,6 +6,8 @@
 #                 optional contact details and social page links for the footer; empty ones are not shown
 #   ACCOUNT_EMAILS  "true" once the notifications service sends e-mail (SMTP set up): shows the e-mail
 #                 confirmation reminder and "Forgot password?". Anything else hides them
+#   ANDROID_APP_URL  where the Android APK is downloaded from (the /app page and the footer link); empty hides them
+#   ANDROID_RELEASES_URL  optional page with every release and its notes ("What's new")
 set -euo pipefail
 : "${GATEWAY_URL:?set GATEWAY_URL to the public address of the gateway}"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -24,7 +26,7 @@ rm -f appsettings.json.br appsettings.json.gz
 # JSON string values: drop characters that would need escaping (these are addresses and links).
 clean() { printf '%s' "${1:-}" | tr -d '"\\\n\r'; }
 account_emails=false; [ "${ACCOUNT_EMAILS:-}" = "true" ] && account_emails=true
-printf '{ "GatewayUrl": "%s", "AccountEmails": { "Enabled": %s }, "Club": { "Email": "%s", "Phone": "%s", "WhatsApp": "%s", "Instagram": "%s", "Facebook": "%s", "YouTube": "%s" } }\n' \
-  "$(clean "$GATEWAY_URL")" "$account_emails" "$(clean "${CLUB_EMAIL:-}")" "$(clean "${CLUB_PHONE:-}")" "$(clean "${CLUB_WHATSAPP:-}")" \
+printf '{ "GatewayUrl": "%s", "AccountEmails": { "Enabled": %s }, "AppDownload": { "AndroidUrl": "%s", "ReleasesUrl": "%s" }, "Club": { "Email": "%s", "Phone": "%s", "WhatsApp": "%s", "Instagram": "%s", "Facebook": "%s", "YouTube": "%s" } }\n' \
+  "$(clean "$GATEWAY_URL")" "$account_emails" "$(clean "${ANDROID_APP_URL:-}")" "$(clean "${ANDROID_RELEASES_URL:-}")" "$(clean "${CLUB_EMAIL:-}")" "$(clean "${CLUB_PHONE:-}")" "$(clean "${CLUB_WHATSAPP:-}")" \
   "$(clean "${CLUB_INSTAGRAM:-}")" "$(clean "${CLUB_FACEBOOK:-}")" "$(clean "${CLUB_YOUTUBE:-}")" > appsettings.json
 echo "Website built for gateway $GATEWAY_URL"

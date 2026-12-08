@@ -43,24 +43,24 @@ jobs:
 
       - name: Check the signing secrets
         env:
-          KEYSTORE: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
-          PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
-          ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           missing=""
-          [ -n "$KEYSTORE" ] || missing="$missing PLAY_UPLOAD_KEYSTORE_BASE64"
-          [ -n "$PASSWORD" ] || missing="$missing PLAY_UPLOAD_KEYSTORE_PASSWORD"
-          [ -n "$ALIAS" ] || missing="$missing PLAY_UPLOAD_KEY_ALIAS"
+          [ -n "$KEYSTORE" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
           if [ -n "$missing" ]; then echo "::error::Add these repository secrets first (docs/PLAY-STORE.md):$missing"; exit 1; fi
           echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/upload.keystore"
-          # Every upload needs a higher version code than the last: the run number always grows, and +100 keeps it
-          # above the APKs riders installed by hand.
-          echo "VERSION_CODE=$(( ${{ github.run_number }} + 100 ))" >> "$GITHUB_ENV"
+          # Every upload needs a higher version code than the last. Minutes since 2026 always grow, and are shared
+          # with the android-apk workflow, so the two never collide.
+          echo "VERSION_CODE=$(( ($(date +%s) - 1767225600) / 60 ))" >> "$GITHUB_ENV"
 
       - name: Build the signed App Bundle
         env:
-          PLAY_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
-          PLAY_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+          PLAY_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PLAY_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: >
           dotnet publish src/Mobile/BBG.Mobile/BBG.Mobile.csproj -c Release -f net10.0-android
           -p:AndroidPackageFormat=aab

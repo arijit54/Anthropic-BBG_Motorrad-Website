@@ -1,0 +1,27 @@
+@inject IAppUpdates Updates
+
+@* In the app only: a newer APK has been published. Installing it over the running app keeps the rider signed in
+   (same signing key). Hidden for the rest of the visit once closed. *@
+@if (_update is not null && !_hidden)
+{
+    <div class="verify-banner update-banner" role="status">
+        <span class="verify-banner-icon" aria-hidden="true"><Icon Name="arrow" Size="18" StrokeWidth="2" /></span>
+        <p>
+            <span>BBG Motorrad <strong>@_update.Version</strong> is out.</span>
+            <a class="link" href="@_update.DownloadUrl" target="_blank" rel="noopener">Download the update</a>
+        </p>
+        <button type="button" class="verify-banner-close" aria-label="Hide this notice" @onclick="() => _hidden = true"><Icon Name="close" Size="18" /></button>
+    </div>
+}
+
+@code {
+    private static bool _hidden;
+    private AppUpdate? _update;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Updates.IsApp) return;
+        try { _update = await Updates.CheckAsync(); }
+        catch { _update = null; } // an update notice is never worth an error
+    }
+}

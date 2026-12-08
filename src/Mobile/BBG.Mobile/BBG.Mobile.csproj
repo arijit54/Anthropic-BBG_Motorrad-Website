@@ -46,6 +46,8 @@
     <AssemblyMetadata Include="FirebaseSenderId" Value="$(FirebaseSenderId)" />
     <!-- Test builds: -p:ShowErrorDetails=true shows any error in a dialog (see Services/ErrorReport.cs). -->
     <AssemblyMetadata Include="ShowErrorDetails" Value="$(ShowErrorDetails)" />
+    <!-- APK releases: -p:UpdateRepository=owner/name makes the app offer newer GitHub Releases (android-apk workflow). -->
+    <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" />
   </ItemGroup>
 
   <ItemGroup>

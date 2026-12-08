@@ -1,0 +1,97 @@
+name: android-apk
+
+# Publishes the Android app for everyone, free: a signed APK attached to a GitHub Release. The website's
+# "Get the app" page (/app) links to the latest one, and the app tells riders when a newer one is out.
+# Run it by hand: Actions → android-apk → Run workflow. Set-up (the signing key) is in docs/ANDROID-APK.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version riders see (e.g. 1.0, 1.1)
+        default: '1.0'
+      notes:
+        description: What's new (shown on the release page)
+        default: 'Improvements and fixes.'
+
+permissions:
+  contents: write   # to create the release
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GATEWAY_URL: ${{ vars.GATEWAY_URL || 'https://bbgmotorrad-gateway.onrender.com/' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: dotnet workload install maui-android
+
+      - name: Check the signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          missing=""
+          [ -n "$KEYSTORE" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
+          if [ -n "$missing" ]; then echo "::error::Add these repository secrets first (docs/ANDROID-APK.md):$missing"; exit 1; fi
+          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/app.keystore"
+          # Android installs an update only over a lower version code. Minutes since 2026 always grow, and are
+          # shared with the Google Play workflow, so the two never collide.
+          echo "VERSION_CODE=$(( ($(date +%s) - 1767225600) / 60 ))" >> "$GITHUB_ENV"
+
+      - name: Build the signed APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: >
+          dotnet publish src/Mobile/BBG.Mobile/BBG.Mobile.csproj -c Release -f net10.0-android
+          -p:AndroidPackageFormat=apk
+          -p:ApplicationVersion=$VERSION_CODE
+          -p:ApplicationDisplayVersion=${{ inputs.version }}
+          -p:AndroidKeyStore=true
+          -p:AndroidSigningKeyStore=$RUNNER_TEMP/app.keystore
+          -p:AndroidSigningKeyAlias=$ANDROID_KEY_ALIAS
+          -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD
+          -p:AndroidSigningKeyPass=env:ANDROID_KEYSTORE_PASSWORD
+          -p:GatewayUrl=$GATEWAY_URL
+          -p:UpdateRepository=${{ github.repository }}
+          -p:AccountEmails=${{ vars.ACCOUNT_EMAILS || 'false' }}
+          -p:FirebaseProjectId=${{ vars.FIREBASE_PROJECT_ID }}
+          -p:FirebaseAppId=${{ vars.FIREBASE_APP_ID }}
+          -p:FirebaseApiKey=${{ vars.FIREBASE_API_KEY }}
+          -p:FirebaseSenderId=${{ vars.FIREBASE_SENDER_ID }}
+          -o "$RUNNER_TEMP/out"
+
+      - name: Check the APK
+        run: |
+          mkdir -p dist
+          cp "$RUNNER_TEMP/out/com.bbgmotorrad.app-Signed.apk" dist/BBG-Motorrad.apk
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs dist/BBG-Motorrad.apk | head -3
+          ls -l dist/BBG-Motorrad.apk
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          # The tag carries the version code: the app compares it with its own to offer the update.
+          install='**Install:** open this page on your Android phone, tap *BBG-Motorrad.apk*, then *Open*. Allow your browser to install apps if Android asks. Updates install over the old version; nothing is lost.'
+          gh release create "android-$VERSION_CODE" dist/BBG-Motorrad.apk \
+            --title "BBG Motorrad ${{ inputs.version }} (build $VERSION_CODE)" \
+            --notes "$NOTES"$'\n\n'"$install" \
+            --latest
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/app.keystore"

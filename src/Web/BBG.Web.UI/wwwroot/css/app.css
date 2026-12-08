@@ -119,6 +119,7 @@ h1 em, h2 em { background: linear-gradient(100deg, #FFE45C, var(--bbg-yellow) 45
 .drawer-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; margin-top: 28px; }
 .drawer-sub a, .drawer-sub button { padding: 12px 0; font: 500 15px var(--bbg-font-condensed); color: var(--bbg-light-grey); background: none; border: 0; text-align: left; cursor: pointer; }
 .drawer .btn { margin-top: 28px; }
+.drawer-app { display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; padding: 10px 0; font: 600 15px var(--bbg-font-condensed); color: var(--bbg-yellow); }
 .drawer-foot { margin-top: auto; padding-top: 32px; font: 700 20px/1 var(--bbg-font-display); letter-spacing: -.02em; color: var(--bbg-steel); }
 .drawer-foot span { color: var(--bbg-yellow); }
 
@@ -405,7 +406,7 @@ input.invalid, .invalid input { border-color: var(--bbg-danger); }
 html.menu-open .verify-banner { display: none; }
 .verify-banner p { margin: 0; flex: 1; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
 .verify-banner strong { color: var(--bbg-white, #fff); font-weight: 600; overflow-wrap: anywhere; }
-.verify-banner button.link { color: var(--bbg-yellow); text-decoration: underline; text-underline-offset: 3px; }
+.verify-banner button.link, .verify-banner a.link { color: var(--bbg-yellow); text-decoration: underline; text-underline-offset: 3px; }
 .verify-banner-icon { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--bbg-yellow); color: var(--bbg-black); }
 .verify-banner-close { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; color: var(--bbg-silver-muted); cursor: pointer; display: grid; place-items: center; }
 .verify-banner-close:hover { color: var(--bbg-white, #fff); background: rgb(255 255 255 / .06); }
@@ -1401,3 +1402,14 @@ details.admin-tools.card textarea { margin: 12px 0; }
 .legal-list dt { font-weight: 700; margin-top: 12px; }
 .legal-list dd { margin: 0; }
 .footer-base a { color: inherit; }
+
+/* Get the app (/app) */
+.get-app ol { padding-left: 20px; display: grid; gap: 10px; color: var(--bbg-text-muted); line-height: 1.65; }
+.get-app ol li::marker { color: var(--bbg-yellow); font-weight: 700; }
+.get-app-download { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 40px; margin: 28px 0 8px; padding: 24px; border-radius: var(--bbg-radius-card-web); border: 1px solid color-mix(in srgb, var(--bbg-yellow) 30%, transparent); background: rgb(255 212 0 / .04); }
+.get-app-download .btn { font-size: 1.05rem; }
+.get-app-download p { margin: 12px 0 0; }
+.get-app-qr { margin: 0; display: grid; gap: 8px; justify-items: center; text-align: center; }
+.get-app-qr svg { width: 168px; height: 168px; border-radius: 10px; }
+.get-app-qr figcaption { max-width: 180px; }
+@media (hover: none) and (pointer: coarse) { .get-app-qr { display: none; } }

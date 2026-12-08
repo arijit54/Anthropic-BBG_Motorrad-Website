@@ -11,5 +11,6 @@ var gateway = builder.Configuration["GatewayUrl"] ?? builder.HostEnvironment.Bas
 builder.Services.AddBbgUiForBrowser(new Uri(gateway));
 builder.Services.Configure<ClubInfo>(builder.Configuration.GetSection("Club"));
 builder.Services.Configure<AccountEmailsOption>(builder.Configuration.GetSection("AccountEmails"));
+builder.Services.Configure<BBG.Web.UI.Apps.AppDownloadOption>(builder.Configuration.GetSection("AppDownload"));
 
 await builder.Build().RunAsync();

@@ -6,6 +6,8 @@
 @inject PushAlerts Push
 @inject IJSRuntime JS
 @inject IOptions<ClubInfo> Club
+@inject IOptions<BBG.Web.UI.Apps.AppDownloadOption> AppDownload
+@inject BBG.Web.UI.Apps.IAppUpdates AppUpdates
 
 @* Website: top navigation (a full-screen menu below 1100 px) and footer.
    App (html.app): the same header plus a bottom tab bar; the footer is hidden. *@
@@ -89,11 +91,13 @@
             <a class="btn block" href="login" style="margin-top:12px">Sign in</a>
         </NotAuthorized>
     </AuthorizeView>
+    @if (ShowGetApp) { <a class="drawer-app" href="app"><Icon Name="bike" Size="18" StrokeWidth="2" /> Get the Android app</a> }
     <p class="drawer-foot">Ride beyond <span>the ordinary.</span></p>
 </div>
 
 <main class="shell" id="content">
     <VerifyEmailBanner />
+    <AppUpdateBanner />
     @Body
 </main>
 
@@ -140,6 +144,7 @@
                 <li><a href="login">Sign in</a></li>
                 <li><a href="my-rides">My rides</a></li>
                 <li><a href="live">Live map &amp; SOS</a></li>
+                @if (ShowGetApp) { <li><a href="app">Get the Android app</a></li> }
             </ul>
         </div>
         <div class="footer-col">
@@ -174,6 +179,7 @@
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private bool _menuOpen;
+    private bool ShowGetApp => !AppUpdates.IsApp && !string.IsNullOrWhiteSpace(AppDownload.Value.AndroidUrl);
     private int _menuKey;
 
     private string SkipHref => Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0] + "#content";

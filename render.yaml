@@ -379,6 +379,10 @@ services:
         value: "https://bbgmotorrad-gateway.onrender.com/"
       - key: ACCOUNT_EMAILS             # "true" once e-mail is set up (docs/DEPLOY-RENDER.md "Sending e-mail")
         sync: false
+      - key: ANDROID_APP_URL            # the latest APK from GitHub Releases (docs/ANDROID-APK.md)
+        value: "https://github.com/arijit54/Anthropic-BBG_Motorrad-Website/releases/latest/download/BBG-Motorrad.apk"
+      - key: ANDROID_RELEASES_URL
+        value: "https://github.com/arijit54/Anthropic-BBG_Motorrad-Website/releases"
     headers:
       # Browsers check with the server before reusing any file (a quick "not modified" when nothing changed), so a
       # new release shows up on the next visit. The app's own startup files also carry a content hash in their names.

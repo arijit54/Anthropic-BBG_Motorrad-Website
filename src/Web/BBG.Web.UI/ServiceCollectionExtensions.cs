@@ -1,9 +1,11 @@
 using BBG.Web.UI.Api;
+using BBG.Web.UI.Apps;
 using BBG.Web.UI.Auth;
 using BBG.Web.UI.Push;
 using BBG.Web.UI.Tracking;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace BBG.Web.UI;
 
@@ -54,6 +56,10 @@ public static class ServiceCollectionExtensions
         // Footer and About page contact details (hosts may Configure<ClubInfo>).
         services.AddOptions<ClubInfo>();
         services.AddOptions<AccountEmailsOption>(); // off unless the host turns it on
+
+        // The Android app's download (website) and update check (app; hosts may register their own IAppUpdates first).
+        services.AddOptions<AppDownloadOption>();
+        services.TryAddSingleton<IAppUpdates, NoAppUpdates>();
         return services;
     }
 
