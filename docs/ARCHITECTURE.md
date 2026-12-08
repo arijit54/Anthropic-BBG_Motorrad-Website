@@ -183,6 +183,21 @@ from the ride page and from My rides for the ride's leader and confirmed riders.
 | `LiveMap` | Leaflet (vendored in `wwwroot/lib/leaflet`, BSD-2) with OpenStreetMap tiles, set through `LiveMapOptions` |
 | `SosButton` | Press and hold for 2 s (touch, mouse, or holding Enter/Space), with an optional reason. It uses the position being shared if it is fresh, otherwise asks the GPS for up to 6 s, and sends without a position rather than not at all |
 
+### Account deletion
+
+Google Play and the App Store require that riders can delete their account and data. Identity runs it over
+REST (no new broker traffic): `POST /api/identity/me/delete` checks the password again, then calls each
+service's internal `DELETE …/members/{id}` (service token only, never routed by the gateway) in turn:
+Registrations, Gear, Community, Tracking, Notifications, and Members last. Identity signs that service
+token in-process (`SelfIssuedServiceTokens`), as it is the token issuer. Every erasure is idempotent; the
+login is deleted only when all of them succeeded, so a failure leaves an account the rider can sign in to and
+delete again (`503 identity.erasure_incomplete`).
+
+Registrations doesn't delete rows: it cancels active seats the usual way (`RideRegistrationCancelled`), so
+Rides frees them and moves the waitlist up; what remains is ids that point at no one. The others delete with
+set-based `ExecuteDelete`, child rows going by foreign-key cascade. The page is `/delete-account`, which is
+also the web address given to Google Play.
+
 ## 4. The ride-registration saga (choreography)
 
 The Rides service is the only authority on capacity, so a registration is a three-step choreographed saga.
