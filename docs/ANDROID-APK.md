@@ -15,15 +15,26 @@ key is created once and kept safe, and GitHub signs every build with it.
 
 ## 1. Create the signing key (once, on your own computer)
 
-With the JDK's `keytool` (Android Studio includes one):
+**On a Mac (no Java needed):** open *Terminal* and run these one at a time:
+
+```bash
+cd ~/Desktop
+openssl req -x509 -newkey rsa:2048 -nodes -keyout bbg-key.pem -out bbg-cert.pem -days 10000 -subj "/CN=BBG Motorrad/O=BBG Motorrad/C=IN"
+openssl pkcs12 -export -inkey bbg-key.pem -in bbg-cert.pem -name bbg -out bbg-release.keystore
+rm bbg-key.pem bbg-cert.pem
+```
+
+The second command asks for an *Export Password* twice: that is the keystore password (nothing shows while you
+type). The result is `bbg-release.keystore` on the Desktop, with the alias `bbg`.
+
+**With Java installed** (Android Studio or a JDK, any computer), `keytool` does the same:
 
 ```bash
 keytool -genkeypair -v -keystore bbg-release.keystore -alias bbg \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-Choose a strong password (`keytool` asks for it; use the same one for the key if it asks twice). Keep **the
-`.keystore` file and the password in a password manager**: if the key is lost, riders must uninstall and
+Keep **the `.keystore` file and the password in a password manager**: if the key is lost, riders must uninstall and
 reinstall to move to a new one. Never put the file or the password in the repository or in a chat.
 
 ## 2. Add it to GitHub (once)
@@ -32,7 +43,7 @@ GitHub → the repository → Settings → Secrets and variables → Actions →
 
 | Secret | Value |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | the keystore as text: `base64 -w0 bbg-release.keystore` (macOS: `base64 -i bbg-release.keystore`; Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("bbg-release.keystore"))`) |
+| `ANDROID_KEYSTORE_BASE64` | the keystore as text. macOS: `base64 -i bbg-release.keystore \| pbcopy` copies it, then paste (Linux: `base64 -w0 bbg-release.keystore`; Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("bbg-release.keystore"))`) |
 | `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
 | `ANDROID_KEY_ALIAS` | `bbg` |
 
