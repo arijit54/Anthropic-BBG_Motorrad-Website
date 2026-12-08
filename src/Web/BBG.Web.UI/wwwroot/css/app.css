@@ -1389,3 +1389,15 @@ details.admin-tools.card textarea { margin: 12px 0; }
 .delete-account .security-form { margin-top: 20px; display: grid; gap: 14px; }
 .delete-account .check { display: flex; gap: 10px; align-items: flex-start; font-size: .95rem; }
 .delete-account .check input { margin-top: 4px; }
+
+/* ---------- Privacy policy ---------- */
+.legal { padding-top: 40px; padding-bottom: 64px; max-width: 760px; }
+.legal h2 { margin: 36px 0 12px; font-size: clamp(22px, 2.4vw, 28px); }
+.legal p, .legal li, .legal dd { color: var(--bbg-text-muted); line-height: 1.65; }
+.legal strong, .legal dt { color: var(--bbg-text); }
+.legal ul { padding-left: 20px; display: grid; gap: 8px; }
+.legal li::marker { color: var(--bbg-yellow); }
+.legal-list { display: grid; gap: 4px 0; margin: 0; }
+.legal-list dt { font-weight: 700; margin-top: 12px; }
+.legal-list dd { margin: 0; }
+.footer-base a { color: inherit; }

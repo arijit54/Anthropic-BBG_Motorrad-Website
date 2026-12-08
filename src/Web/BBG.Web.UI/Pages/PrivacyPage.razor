@@ -1,0 +1,89 @@
+@page "/privacy"
+@using Microsoft.Extensions.Options
+@inject IOptions<ClubInfo> Club
+
+@* The privacy policy: linked from the footer, the store listings (Google Play, App Store) and the sign-up page.
+   Keep it in step with what the services actually store and with the Data safety answers in docs/PLAY-STORE.md. *@
+<PageTitle>Privacy policy · BBG MOTORRAD</PageTitle>
+
+<div class="container narrow-page legal">
+    <p class="eyebrow">BBG MOTORRAD</p>
+    <h1>Privacy policy</h1>
+    <p class="muted">Last updated 8 December 2026. This covers the BBG MOTORRAD website and the BBG MOTORRAD app for Android and iPhone.</p>
+
+    <p>BBG MOTORRAD is a motorcycle riding club based in @Club.Value.City. We run this website and app so members can plan rides, ride
+        together safely and share the road with each other. We collect only what that needs, we never sell it, and there are no ads or tracking.</p>
+
+    <h2>What we collect, and why</h2>
+    <dl class="legal-list">
+        <dt>Your account</dt>
+        <dd>Your e-mail address, the name you join with and your password (stored only as a secure hash). Used to sign you in.</dd>
+        <dt>Your rider profile</dt>
+        <dd>Full name, phone number, city, and if you add them: a short bio, the year you started riding, your motorcycles and their photos.
+            Used to register you for rides and to show your rider page to other signed-in members.</dd>
+        <dt>Rides</dt>
+        <dd>The rides you register for, and your place on a waitlist. Used to hold your seat and to tell you about changes.</dd>
+        <dt>Your location, only on a live ride</dt>
+        <dd>When you choose to share your position on a live ride, or raise an SOS, the app sends your precise location while it is open.
+            It never tracks you in the background. Positions are deleted when the ride leader ends the ride; an SOS you raise is kept with
+            the ride's record.</dd>
+        <dt>Photos and stories</dt>
+        <dd>Photos you upload to the gallery, your gear listings or your garage, and stories you write. Location data is removed from photos before upload.</dd>
+        <dt>Gear exchange</dt>
+        <dd>Gear you list and the interest you show in other riders' gear, with an optional message.</dd>
+        <dt>Notifications</dt>
+        <dd>Your in-app inbox and, if you switch on SOS alerts, a push token for your phone or browser so alerts can reach you.</dd>
+    </dl>
+
+    <h2>Who can see it</h2>
+    <ul>
+        <li><strong>Signed-in members</strong> see the rider list and rider pages (name, city, bio, motorcycles). Visitors who are not signed in don't.</li>
+        <li><strong>Ride captains</strong> see the name and phone number of every rider registered for their ride, so they can reach you on the road.
+            Riders on the same ride see each other's names, not phone numbers.</li>
+        <li><strong>On a live ride</strong>, the riders in that ride and its captains see your position while you share it.</li>
+        <li><strong>Gear exchange:</strong> when you show interest in an item, its owner (and the captains) see your name, message and phone number.</li>
+        <li><strong>The club's admins</strong> can see what is needed to run the club, such as registrations and gear waiting for approval.</li>
+    </ul>
+    <p>We don't sell or rent your data, and we don't share it with advertisers.</p>
+
+    <h2>Services that handle it for us</h2>
+    <p>These providers store or carry data on our behalf, only to run the club's system:</p>
+    <ul>
+        <li><strong>Render</strong> (hosting the website and the services), <strong>Neon</strong> (the database) and <strong>CloudAMQP</strong> (internal messages between the services).</li>
+        <li><strong>Google Firebase Cloud Messaging</strong> and <strong>Apple Push Notification service</strong>: deliver alerts to your phone. Browsers deliver website alerts through their own push services.</li>
+        <li>An <strong>e-mail provider</strong>, if the club sends account e-mails (confirming your address, resetting your password).</li>
+        <li><strong>OpenStreetMap</strong> map tiles and <strong>Google Fonts</strong>: your browser or the app loads these directly, so those services see your IP address.</li>
+    </ul>
+    <p>Data is sent over encrypted connections (HTTPS). Your sign-in token is kept in your device's secure storage in the app.</p>
+
+    <h2>How long we keep it</h2>
+    <p>We keep your data while you have an account. Live ride positions are deleted when the ride ends. When you delete your account,
+        everything listed above is erased straight away; short-term database backups kept by our hosting provider expire on their own within 7 days.</p>
+
+    <h2>Your choices and rights</h2>
+    <ul>
+        <li><strong>See and correct</strong> your details on your <a href="profile">profile</a> at any time.</li>
+        <li><strong>Location and alerts</strong> are off until you switch them on, and you can switch them off in the app or in your phone's settings.</li>
+        <li><strong>Delete your account</strong> and all of the above: <a href="delete-account">Profile → Account &amp; security → Delete</a>, or at
+            <a href="delete-account">this page</a> on the website.</li>
+    </ul>
+
+    <h2>Children</h2>
+    <p>The club is for adult riders. The website and app are not meant for anyone under 18.</p>
+
+    <h2>Changes</h2>
+    <p>If this policy changes, we'll update the date above and, for important changes, tell members in the app.</p>
+
+    <h2>Contact</h2>
+    <p>
+        Questions about your data:
+        @if (!string.IsNullOrWhiteSpace(Club.Value.Email))
+        {
+            <a href="mailto:@Club.Value.Email">@Club.Value.Email</a>
+        }
+        else
+        {
+            <span>ask any of the club's ride captains.</span>
+        }
+    </p>
+</div>
