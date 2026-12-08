@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using BBG.BuildingBlocks.Common.Cqrs;
 using BBG.BuildingBlocks.Messaging.Outbox.EntityFrameworkCore;
 using BBG.Rides.Application.Abstractions;
@@ -24,7 +25,7 @@ public static class DependencyInjection
 
         services.AddMemoryCache();
         services.AddOptions<MapsOptions>().Bind(configuration.GetSection(MapsOptions.SectionName));
-        foreach (var name in new[] { OsrmRoadRouter.HttpClientName, NominatimPlaceDirectory.HttpClientName, PhotonPlaceDirectory.HttpClientName, GoogleMapLinkResolver.HttpClientName })
+        foreach (var name in new[] { OsrmRoadRouter.HttpClientName, ValhallaRoadRouter.HttpClientName, NominatimPlaceDirectory.HttpClientName, PhotonPlaceDirectory.HttpClientName, GoogleMapLinkResolver.HttpClientName })
         {
             var builder = services.AddHttpClient(name, (sp, http) =>
             {
@@ -36,8 +37,12 @@ public static class DependencyInjection
             if (name == GoogleMapLinkResolver.HttpClientName)
                 builder.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         }
-        services.AddScoped<IRoadRouter>(sp => ActivatorUtilities.CreateInstance<OsrmRoadRouter>(sp,
+        services.AddScoped(sp => ActivatorUtilities.CreateInstance<OsrmRoadRouter>(sp,
             sp.GetRequiredService<IHttpClientFactory>().CreateClient(OsrmRoadRouter.HttpClientName)));
+        services.AddScoped(sp => ActivatorUtilities.CreateInstance<ValhallaRoadRouter>(sp,
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(ValhallaRoadRouter.HttpClientName)));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<IRoadRouter, FallbackRoadRouter>();
         services.AddScoped(sp => ActivatorUtilities.CreateInstance<NominatimPlaceDirectory>(sp,
             sp.GetRequiredService<IHttpClientFactory>().CreateClient(NominatimPlaceDirectory.HttpClientName)));
         services.AddScoped(sp => ActivatorUtilities.CreateInstance<PhotonPlaceDirectory>(sp,

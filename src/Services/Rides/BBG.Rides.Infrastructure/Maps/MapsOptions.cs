@@ -11,6 +11,16 @@ public sealed class MapsOptions
     /// <summary>An OSRM server; <c>route/v1/driving/…</c> is appended. Empty turns road routing off (straight lines).</summary>
     public string OsrmBaseUrl { get; set; } = "https://router.project-osrm.org/";
 
+    /// <summary>More OSRM servers, comma-separated, tried in turn when the first can't answer. Default: FOSSGIS's
+    /// free car router (the German OpenStreetMap association), which runs the same software.</summary>
+    public string OsrmFallbackBaseUrls { get; set; } = "https://routing.openstreetmap.de/routed-car/";
+
+    /// <summary>A Valhalla server, the last router tried (a different engine on other machines). Empty: not used.</summary>
+    public string ValhallaBaseUrl { get; set; } = "https://valhalla1.openstreetmap.de/";
+
+    /// <summary>A router that failed is skipped for this long, so the planner doesn't wait on it for every change.</summary>
+    public TimeSpan RouterRestAfterFailure { get; set; } = TimeSpan.FromMinutes(5);
+
     /// <summary>A Nominatim server; <c>search</c> and <c>reverse</c> are appended. Empty turns place search off.</summary>
     public string NominatimBaseUrl { get; set; } = "https://nominatim.openstreetmap.org/";
 

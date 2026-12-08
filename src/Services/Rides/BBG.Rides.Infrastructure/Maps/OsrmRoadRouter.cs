@@ -5,19 +5,19 @@ using BBG.Rides.Application.Abstractions;
 using BBG.Rides.Domain;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace BBG.Rides.Infrastructure.Maps;
 
-/// <summary>Road routes from an OSRM server. Any failure means "no road route", and the caller falls back.</summary>
-internal sealed class OsrmRoadRouter(HttpClient http, IMemoryCache cache, IOptions<MapsOptions> options, ILogger<OsrmRoadRouter> logger)
-    : IRoadRouter
+/// <summary>
+/// Road routes from an OSRM server (the same API on every server, so <see cref="FallbackRoadRouter"/> can try several).
+/// Any failure means "no road route from this server".
+/// </summary>
+internal sealed class OsrmRoadRouter(HttpClient http, IMemoryCache cache, ILogger<OsrmRoadRouter> logger)
 {
     public const string HttpClientName = "osrm";
 
-    public async Task<RoadRoute?> RouteAsync(IReadOnlyList<RouteStop> stops, CancellationToken cancellationToken)
+    public async Task<RoadRoute?> RouteAsync(string baseUrl, IReadOnlyList<RouteStop> stops, CancellationToken cancellationToken)
     {
-        var baseUrl = options.Value.OsrmBaseUrl;
         if (string.IsNullOrWhiteSpace(baseUrl) || stops.Count < 2) return null;
 
         // OSRM takes longitude first.
@@ -31,7 +31,7 @@ internal sealed class OsrmRoadRouter(HttpClient http, IMemoryCache cache, IOptio
             var route = response?.Routes?.FirstOrDefault();
             if (response?.Code != "Ok" || route is null || route.Legs is null)
             {
-                logger.LogInformation("No road route between {Count} stops (OSRM said {Code}).", stops.Count, response?.Code);
+                logger.LogInformation("No road route between {Count} stops from {Server} (OSRM said {Code}).", stops.Count, baseUrl, response?.Code);
                 return null;
             }
 
@@ -46,7 +46,7 @@ internal sealed class OsrmRoadRouter(HttpClient http, IMemoryCache cache, IOptio
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException
                                    && !cancellationToken.IsCancellationRequested)
         {
-            logger.LogWarning(ex, "The road router is unavailable; using straight-line distances.");
+            logger.LogWarning("The road router {Server} is unavailable: {Problem}", baseUrl, ex.Message);
             return null;
         }
     }
