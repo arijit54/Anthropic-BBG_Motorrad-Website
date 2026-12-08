@@ -1,0 +1,105 @@
+name: android-release
+
+# Builds the Android app as a signed App Bundle (.aab) for Google Play and, once Play is connected,
+# uploads it to a testing track. Run it by hand: Actions → android-release → Run workflow.
+# Set-up (keystore and secrets) is in docs/PLAY-STORE.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version riders see in the store (e.g. 1.0, 1.1)
+        default: '1.0'
+      track:
+        description: Play track to upload to
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      status:
+        description: draft until the app's first review is done; then completed to roll out straight away
+        type: choice
+        options: [draft, completed]
+        default: draft
+      upload:
+        description: Upload to Google Play (needs PLAY_SERVICE_ACCOUNT_JSON); otherwise only build the .aab
+        type: boolean
+        default: true
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GATEWAY_URL: ${{ vars.GATEWAY_URL || 'https://bbgmotorrad-gateway.onrender.com/' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: dotnet workload install maui-android
+
+      - name: Check the signing secrets
+        env:
+          KEYSTORE: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+        run: |
+          missing=""
+          [ -n "$KEYSTORE" ] || missing="$missing PLAY_UPLOAD_KEYSTORE_BASE64"
+          [ -n "$PASSWORD" ] || missing="$missing PLAY_UPLOAD_KEYSTORE_PASSWORD"
+          [ -n "$ALIAS" ] || missing="$missing PLAY_UPLOAD_KEY_ALIAS"
+          if [ -n "$missing" ]; then echo "::error::Add these repository secrets first (docs/PLAY-STORE.md):$missing"; exit 1; fi
+          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/upload.keystore"
+          # Every upload needs a higher version code than the last: the run number always grows, and +100 keeps it
+          # above the APKs riders installed by hand.
+          echo "VERSION_CODE=$(( ${{ github.run_number }} + 100 ))" >> "$GITHUB_ENV"
+
+      - name: Build the signed App Bundle
+        env:
+          PLAY_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
+          PLAY_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+        run: >
+          dotnet publish src/Mobile/BBG.Mobile/BBG.Mobile.csproj -c Release -f net10.0-android
+          -p:AndroidPackageFormat=aab
+          -p:ApplicationVersion=$VERSION_CODE
+          -p:ApplicationDisplayVersion=${{ inputs.version }}
+          -p:AndroidKeyStore=true
+          -p:AndroidSigningKeyStore=$RUNNER_TEMP/upload.keystore
+          -p:AndroidSigningKeyAlias=$PLAY_KEY_ALIAS
+          -p:AndroidSigningStorePass=env:PLAY_KEYSTORE_PASSWORD
+          -p:AndroidSigningKeyPass=env:PLAY_KEYSTORE_PASSWORD
+          -p:GatewayUrl=$GATEWAY_URL
+          -p:AccountEmails=${{ vars.ACCOUNT_EMAILS || 'false' }}
+          -p:FirebaseProjectId=${{ vars.FIREBASE_PROJECT_ID }}
+          -p:FirebaseAppId=${{ vars.FIREBASE_APP_ID }}
+          -p:FirebaseApiKey=${{ vars.FIREBASE_API_KEY }}
+          -p:FirebaseSenderId=${{ vars.FIREBASE_SENDER_ID }}
+          -o "$RUNNER_TEMP/out"
+
+      - name: Keep the bundle
+        run: |
+          mkdir -p dist
+          cp "$RUNNER_TEMP/out/com.bbgmotorrad.app-Signed.aab" "dist/BBG-Motorrad-${{ inputs.version }}-$VERSION_CODE.aab"
+          jarsigner -verify dist/*.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BBG-Motorrad-aab-${{ env.VERSION_CODE }}
+          path: dist/*.aab
+          retention-days: 30
+
+      - name: Upload to Google Play
+        if: inputs.upload
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.bbgmotorrad.app
+          releaseFiles: dist/*.aab
+          track: ${{ inputs.track }}
+          status: ${{ inputs.status }}
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.keystore"
