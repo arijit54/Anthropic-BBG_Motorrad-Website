@@ -24,19 +24,27 @@ public static class DependencyInjection
 
         services.AddMemoryCache();
         services.AddOptions<MapsOptions>().Bind(configuration.GetSection(MapsOptions.SectionName));
-        foreach (var name in new[] { OsrmRoadRouter.HttpClientName, NominatimPlaceDirectory.HttpClientName })
+        foreach (var name in new[] { OsrmRoadRouter.HttpClientName, NominatimPlaceDirectory.HttpClientName, PhotonPlaceDirectory.HttpClientName, GoogleMapLinkResolver.HttpClientName })
         {
-            services.AddHttpClient(name, (sp, http) =>
+            var builder = services.AddHttpClient(name, (sp, http) =>
             {
                 var maps = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<MapsOptions>>().Value;
                 http.Timeout = maps.RequestTimeout;
                 http.DefaultRequestHeaders.UserAgent.ParseAdd(maps.UserAgent);
             });
+            // Short map links are followed one checked hop at a time (Google's hosts only), never automatically.
+            if (name == GoogleMapLinkResolver.HttpClientName)
+                builder.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         }
         services.AddScoped<IRoadRouter>(sp => ActivatorUtilities.CreateInstance<OsrmRoadRouter>(sp,
             sp.GetRequiredService<IHttpClientFactory>().CreateClient(OsrmRoadRouter.HttpClientName)));
-        services.AddScoped<IPlaceDirectory>(sp => ActivatorUtilities.CreateInstance<NominatimPlaceDirectory>(sp,
+        services.AddScoped(sp => ActivatorUtilities.CreateInstance<NominatimPlaceDirectory>(sp,
             sp.GetRequiredService<IHttpClientFactory>().CreateClient(NominatimPlaceDirectory.HttpClientName)));
+        services.AddScoped(sp => ActivatorUtilities.CreateInstance<PhotonPlaceDirectory>(sp,
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(PhotonPlaceDirectory.HttpClientName)));
+        services.AddScoped<IPlaceDirectory, CombinedPlaceDirectory>();
+        services.AddScoped<IMapLinkResolver>(sp => ActivatorUtilities.CreateInstance<GoogleMapLinkResolver>(sp,
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(GoogleMapLinkResolver.HttpClientName)));
         return services;
     }
 }

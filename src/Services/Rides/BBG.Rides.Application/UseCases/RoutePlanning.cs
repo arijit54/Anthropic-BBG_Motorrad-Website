@@ -64,15 +64,51 @@ internal sealed class PreviewRouteHandler(IRoutePlanning planning) : IQueryHandl
 
 public sealed record SearchPlacesQuery(string Text, double? NearLatitude, double? NearLongitude) : IQuery<IReadOnlyList<PlaceDto>>;
 
-internal sealed class SearchPlacesHandler(IPlaceDirectory places) : IQueryHandler<SearchPlacesQuery, IReadOnlyList<PlaceDto>>
+/// <summary>
+/// The planner's search box: a place name, coordinates, or a Google Maps link (full or short). Coordinates and links
+/// give exactly one place, so a captain can add any spot Google knows even when the open map data lacks it.
+/// </summary>
+internal sealed class SearchPlacesHandler(IPlaceDirectory places, IMapLinkResolver links) : IQueryHandler<SearchPlacesQuery, IReadOnlyList<PlaceDto>>
 {
+    private const int MaxNameLength = 200, MaxLinkLength = 2000;
+
     public async Task<Result<IReadOnlyList<PlaceDto>>> HandleAsync(SearchPlacesQuery query, CancellationToken cancellationToken)
     {
         var text = query.Text?.Trim() ?? string.Empty;
-        if (text.Length is < 3 or > 200) return Result<IReadOnlyList<PlaceDto>>.Success([]);
-        return Result<IReadOnlyList<PlaceDto>>.Success(
-            await places.SearchAsync(text, query.NearLatitude, query.NearLongitude, cancellationToken));
+        if (text.Length is < 3 or > MaxLinkLength) return Found([]);
+
+        if (MapLinks.TryCoordinates(text, out var lat, out var lon))
+            return Found(await PinAsync(lat, lon, null, null, cancellationToken) is { } at ? [at] : []);
+
+        if (MapLinks.TryLink(text, out var link))
+        {
+            if (MapLinks.IsShortLink(link) && await links.ExpandAsync(link, cancellationToken) is { } expanded) link = expanded;
+            if (MapLinks.Parse(link) is not { } pin) return Found([]);
+            if (pin.HasPosition)
+                return Found(await PinAsync(pin.Latitude!.Value, pin.Longitude!.Value, pin.Name, pin.Address, cancellationToken) is { } p ? [p] : []);
+            // A link with a name but no position (Google's app often shares "?q=Name, Address"): search for the name,
+            // then for the whole of it.
+            var byName = await places.SearchAsync(Trim(pin.Name!, MaxNameLength), query.NearLatitude, query.NearLongitude, cancellationToken);
+            if (byName.Count > 0 || pin.Address is null) return Found(byName);
+            return Found(await places.SearchAsync(Trim(pin.Address, MaxNameLength), query.NearLatitude, query.NearLongitude, cancellationToken));
+        }
+
+        if (text.Length > MaxNameLength) return Found([]);
+        return Found(await places.SearchAsync(text, query.NearLatitude, query.NearLongitude, cancellationToken));
     }
+
+    private async Task<PlaceDto?> PinAsync(double lat, double lon, string? name, string? address, CancellationToken cancellationToken)
+    {
+        if (RouteStop.Create("x", lat, lon).IsFailure) return null;
+        if (!string.IsNullOrWhiteSpace(name))
+            return new PlaceDto(Trim(name, 120), Trim(address ?? string.Empty, 300), lat, lon);
+        return await places.ReverseAsync(lat, lon, cancellationToken)
+               ?? new PlaceDto(FormattableString.Invariant($"{lat:0.0000}, {lon:0.0000}"), string.Empty, lat, lon);
+    }
+
+    private static string Trim(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
+
+    private static Result<IReadOnlyList<PlaceDto>> Found(IReadOnlyList<PlaceDto> places) => Result<IReadOnlyList<PlaceDto>>.Success(places);
 }
 
 public sealed record NamePlaceQuery(double Latitude, double Longitude) : IQuery<PlaceDto>;

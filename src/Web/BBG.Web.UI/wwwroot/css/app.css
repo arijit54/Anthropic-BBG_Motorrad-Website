@@ -652,6 +652,9 @@ button.chip.on { background: var(--bbg-text); color: var(--bbg-bg-base); border-
 .planner-search:focus-within { border-color: color-mix(in srgb, var(--bbg-accent) 55%, transparent); }
 .planner-results { list-style: none; margin: 0; padding: 6px; border-top: 1px solid rgb(255 255 255 / .06); max-height: 320px; overflow: auto; }
 .planner-results.empty { padding: 14px 16px; font-size: 14px; color: var(--bbg-text-muted); }
+.planner-results.empty p { margin: 0; }
+.planner-results.empty p + p { margin-top: 8px; line-height: 1.5; }
+.planner-results.empty strong { color: var(--bbg-text); }
 .planner-results button { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 10px; border: 0; border-radius: 8px;
     background: none; color: var(--bbg-text); text-align: left; cursor: pointer; font: inherit; }
 .planner-results button:hover, .planner-results button:focus-visible { background: rgb(255 255 255 / .06); }

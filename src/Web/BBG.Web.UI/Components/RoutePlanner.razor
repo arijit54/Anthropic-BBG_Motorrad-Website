@@ -14,7 +14,7 @@
         <div class="planner-search" @onfocusout="CloseResultsSoon">
             <div class="planner-search-box">
                 <Icon Name="search" Size="18" StrokeWidth="2" />
-                <input type="search" placeholder="Search a place to add" aria-label="Search a place to add as a stop" autocomplete="off"
+                <input type="search" placeholder="Search a place, or paste a Google Maps link" aria-label="Search a place to add as a stop, or paste a Google Maps link or coordinates" autocomplete="off"
                        @bind="_query" @bind:event="oninput" @bind:after="QueryChanged" @onkeydown="SearchKey" />
                 @if (_searching) { <span class="spinner" aria-hidden="true"></span> }
             </div>
@@ -34,7 +34,11 @@
             }
             else if (_showResults && _searched && !_searching && _query.Trim().Length >= 3)
             {
-                <p class="planner-results empty">No places found. Tap the map instead.</p>
+                <div class="planner-results empty">
+                    <p><strong>No places found.</strong> Try a nearby landmark or town, or tap the map.</p>
+                    <p class="muted small">Found it on Google Maps? Open the place, tap <em>Share → Copy link</em> and paste the link here.
+                        Or long-press the spot in Google Maps and paste the numbers it shows (like <em>22.5726, 88.3639</em>).</p>
+                </div>
             }
         </div>
 

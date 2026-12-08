@@ -154,14 +154,18 @@ Development needs nothing more: the website uses the development VAPID key in
 
 Captains plan a ride by putting its stops on a map (*Plan a ride*, or *Edit ride & route* on a ride's page).
 The Rides service measures the route through every stop along the roads with [OSRM](https://project-osrm.org)
-and names places with [Nominatim](https://nominatim.org); both default to OpenStreetMap's free public
-servers, which suit a club planning a few rides. When the router can't be reached the distance is measured
+and finds places with [Photon](https://photon.komoot.io) (forgiving of partial and misspelt names) and
+[Nominatim](https://nominatim.org) together; all default to OpenStreetMap's free public servers, which suit a
+club planning a few rides. For a place OpenStreetMap doesn't know, the captain pastes a **Google Maps link**
+(*Share → Copy link*, short `maps.app.goo.gl` links included) or **coordinates** into the search box; the
+service follows short links through Google's own hosts only. When the router can't be reached the distance is measured
 in straight lines between the stops, and the planner says so. Settings (`Maps__…` on the Rides service):
 
 | Setting | Default |
 |---|---|
 | `Maps__OsrmBaseUrl` | `https://router.project-osrm.org/` (empty: straight lines only) |
-| `Maps__NominatimBaseUrl` | `https://nominatim.openstreetmap.org/` (empty: no place search; tapping the map still works) |
+| `Maps__NominatimBaseUrl` | `https://nominatim.openstreetmap.org/` (empty: no name search; links, coordinates and tapping the map still work) |
+| `Maps__PhotonBaseUrl` | `https://photon.komoot.io/` (empty: Nominatim only) |
 | `Maps__CountryCodes` | none; e.g. `in` keeps place search to India |
 
 Riders holding seats are told when a captain changes a ride's time, route or name.

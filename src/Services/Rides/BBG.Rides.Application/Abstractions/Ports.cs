@@ -56,6 +56,12 @@ public interface IRoadRouter
 
 public sealed record PlaceDto(string Name, string Address, double Latitude, double Longitude);
 
+/// <summary>Expands a short map link (e.g. maps.app.goo.gl/…) to the full link it redirects to; null when it can't.</summary>
+public interface IMapLinkResolver
+{
+    Task<Uri?> ExpandAsync(Uri shortLink, CancellationToken cancellationToken);
+}
+
 /// <summary>Finds places by name, and names a point on the map.</summary>
 public interface IPlaceDirectory
 {

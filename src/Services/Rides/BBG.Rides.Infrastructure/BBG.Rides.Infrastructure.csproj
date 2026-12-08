@@ -7,4 +7,7 @@
     <ProjectReference Include="../BBG.Rides.Application/BBG.Rides.Application.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/BBG.BuildingBlocks.Messaging.Outbox.EntityFrameworkCore/BBG.BuildingBlocks.Messaging.Outbox.EntityFrameworkCore.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="BBG.Rides.UnitTests" />
+  </ItemGroup>
 </Project>

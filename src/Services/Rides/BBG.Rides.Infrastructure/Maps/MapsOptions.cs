@@ -14,6 +14,10 @@ public sealed class MapsOptions
     /// <summary>A Nominatim server; <c>search</c> and <c>reverse</c> are appended. Empty turns place search off.</summary>
     public string NominatimBaseUrl { get; set; } = "https://nominatim.openstreetmap.org/";
 
+    /// <summary>A Photon server (komoot's search over OpenStreetMap); <c>api</c> is appended. Searched together with
+    /// Nominatim for names typed partly or misspelt. Empty leaves only Nominatim.</summary>
+    public string PhotonBaseUrl { get; set; } = "https://photon.komoot.io/";
+
     /// <summary>Nominatim's usage policy asks every application to identify itself.</summary>
     public string UserAgent { get; set; } = "BBG-Motorrad-Rides/1.0 (+https://bbgmotorrad.com)";
 
