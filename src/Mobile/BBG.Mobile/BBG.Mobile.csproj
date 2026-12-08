@@ -2,7 +2,8 @@
   <!--
     BBG Motorrad mobile app: a .NET MAUI Blazor Hybrid shell around the SAME pages as the website
     (BBG.Web.UI). Only the token store and the gateway address are app-specific.
-    Android builds on Linux, macOS and Windows; iOS needs a Mac.
+    Android builds on Linux, macOS and Windows; iOS needs a Mac with Xcode (CI builds it on GitHub's macOS
+    runners, see .github/workflows/ci.yml and docs/IOS.md).
   -->
   <PropertyGroup>
     <!-- Clear the single TargetFramework set for every project in Directory.Build.props;
@@ -53,6 +54,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Condition="'$(Configuration)' == 'Debug'" />
   </ItemGroup>
 
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
@@ -62,6 +64,14 @@
     <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData" />
     <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData.Core.Ktx" />
     <PackageReference Include="Xamarin.AndroidX.Lifecycle.Process" />
+  </ItemGroup>
+
+  <!-- iPhone and iPad: SOS alerts come straight from Apple's push service (Platforms/iOS/Push), no Firebase. -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+    <CodesignEntitlements>Platforms\iOS\Entitlements.plist</CodesignEntitlements>
+  </PropertyGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+    <BundleResource Include="Platforms\iOS\PrivacyInfo.xcprivacy" LogicalName="PrivacyInfo.xcprivacy" />
   </ItemGroup>
 
   <ItemGroup>

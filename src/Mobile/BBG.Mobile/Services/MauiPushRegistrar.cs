@@ -4,20 +4,27 @@ using BBG.Web.UI.Push;
 using Android.Gms.Extensions;
 using Firebase.Messaging;
 using BBG.Mobile.Platforms.Android.Push;
+#elif IOS
+using BBG.Mobile.Platforms.iOS.Push;
+using UserNotifications;
 #endif
 
 namespace BBG.Mobile.Services;
 
 /// <summary>
-/// <see cref="IPushRegistrar"/> over Firebase Cloud Messaging. Android only for now; iOS reports
-/// "not configured" until APNs is wired up through Firebase.
+/// <see cref="IPushRegistrar"/> for the app: Firebase Cloud Messaging on Android, Apple's push
+/// service (APNs) directly on iPhone and iPad.
 /// </summary>
 internal sealed class MauiPushRegistrar : IPushRegistrar
 {
     /// <summary>Remembers that the signed-in rider turned alerts on here (sign-out clears it).</summary>
     private const string EnabledKey = "bbg.push.enabled";
 
+#if IOS
+    public string Platform => "apns";
+#else
     public string Platform => "fcm";
+#endif
 
 #if ANDROID
     public async Task<PushPermission> GetPermissionAsync()
@@ -79,6 +86,58 @@ internal sealed class MauiPushRegistrar : IPushRegistrar
         try { return (await FirebaseMessaging.Instance.GetToken().AsAsync<Java.Lang.String>())?.ToString(); }
         catch (Exception) { return null; }
 #pragma warning restore CS0618
+    }
+#elif IOS
+    public async Task<PushPermission> GetPermissionAsync()
+    {
+        var settings = await UNUserNotificationCenter.Current.GetNotificationSettingsAsync();
+        return settings.AuthorizationStatus switch
+        {
+            UNAuthorizationStatus.Authorized or UNAuthorizationStatus.Provisional or UNAuthorizationStatus.Ephemeral => PushPermission.Granted,
+            UNAuthorizationStatus.Denied => PushPermission.Denied,
+            _ => PushPermission.Prompt
+        };
+    }
+
+    public async Task<PushRegistration?> GetCurrentAsync()
+    {
+        if (!Preferences.Default.Get(EnabledKey, false) || await GetPermissionAsync() != PushPermission.Granted) return null;
+        // iOS hands out the same token again (or a new one after a restore), without asking the rider.
+        try { return new PushRegistration(Platform, await ApnsRegistration.RequestTokenAsync(), null, null); }
+        catch (Exception) { return null; }
+    }
+
+    public async Task<PushSubscribeResult> SubscribeAsync(string? webPushPublicKey)
+    {
+        var (granted, _) = await UNUserNotificationCenter.Current.RequestAuthorizationAsync(
+            UNAuthorizationOptions.Alert | UNAuthorizationOptions.Sound | UNAuthorizationOptions.Badge);
+        if (!granted)
+        {
+            return new(null, "Alerts stay off until you allow notifications for BBG MOTORRAD in Settings → Notifications.");
+        }
+
+        try
+        {
+            var token = await ApnsRegistration.RequestTokenAsync();
+            Preferences.Default.Set(EnabledKey, true);
+            return new(new PushRegistration(Platform, token, null, null), null);
+        }
+        catch (TimeoutException)
+        {
+            return new(null, "Couldn't reach Apple's push service. Check your connection and try again.");
+        }
+        catch (InvalidOperationException e)
+        {
+            // Typically a build signed without push ("no valid aps-environment entitlement"), or the simulator offline.
+            return new(null, $"This iPhone couldn't sign up for alerts: {e.Message}");
+        }
+    }
+
+    public Task UnsubscribeAsync()
+    {
+        // The server forgets the token; iOS keeps it, ready for the next time alerts are switched on.
+        Preferences.Default.Set(EnabledKey, false);
+        return Task.CompletedTask;
     }
 #else
     public Task<PushPermission> GetPermissionAsync() => Task.FromResult(PushPermission.NotConfigured);

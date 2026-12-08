@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- SOS alerts through Apple's push service. Signing turns this into "production" for TestFlight and App Store builds. -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<!-- SOS alerts break through Focus and scheduled summaries. -->
+	<key>com.apple.developer.usernotifications.time-sensitive</key>
+	<true/>
+</dict>
+</plist>

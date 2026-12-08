@@ -1,0 +1,120 @@
+name: ios
+
+# The iPhone/iPad app can only be built on a Mac, so it gets its own workflow on GitHub's macOS runners
+# (free for public repositories; ten times the minutes for private ones). It runs when the app or its pages
+# change on main, or by hand (Actions → ios → Run workflow), which can also send a build to TestFlight.
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/Mobile/**
+      - src/Web/BBG.Web.UI/**
+      - .github/workflows/ios.yml
+      - global.json
+      - Directory.Build.props
+      - Directory.Packages.props
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: Also sign the app and upload it to TestFlight (needs the Apple secrets, see docs/IOS.md)
+        type: boolean
+        default: false
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: Build for the iOS simulator
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet workload install maui-ios
+      - run: xcodebuild -version && dotnet --info | head -20
+      - name: Build (no signing needed for the simulator)
+        run: >
+          dotnet build src/Mobile/BBG.Mobile/BBG.Mobile.csproj -c Debug -f net10.0-ios
+          -p:RuntimeIdentifier=iossimulator-arm64
+          -p:GatewayUrl=https://bbgmotorrad-gateway.onrender.com/
+      - name: Check the app bundle
+        run: |
+          app=$(find src/Mobile/BBG.Mobile/bin/Debug/net10.0-ios/iossimulator-arm64 -maxdepth 1 -name '*.app' | head -1)
+          echo "Built $app"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          plutil -p "$app/Info.plist" | grep -E 'CFBundleIdentifier|NSLocationWhenInUseUsageDescription|UIUserInterfaceStyle'
+
+  testflight:
+    name: Sign and upload to TestFlight
+    if: github.event_name == 'workflow_dispatch' && inputs.testflight
+    needs: simulator
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      GATEWAY_URL: ${{ vars.GATEWAY_URL || 'https://bbgmotorrad-gateway.onrender.com/' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet workload install maui-ios
+
+      - name: Install the distribution certificate and provisioning profile
+        env:
+          CERTIFICATE_P12: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_P12 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          PROVISIONING_PROFILE: ${{ secrets.IOS_APPSTORE_PROVISIONING_PROFILE }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"; pass="$(uuidgen)"
+          security create-keychain -p "$pass" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$pass" "$keychain"
+          echo "$CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -k "$pass" "$keychain"
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "$PROVISIONING_PROFILE" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+          uuid=$(security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" | plutil -extract UUID raw -)
+          cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$uuid.mobileprovision"
+          echo "PROFILE_UUID=$uuid" >> "$GITHUB_ENV"
+
+      - name: Build the signed app (.ipa)
+        run: >
+          dotnet publish src/Mobile/BBG.Mobile/BBG.Mobile.csproj -c Release -f net10.0-ios
+          -p:RuntimeIdentifier=ios-arm64 -p:ArchiveOnBuild=true
+          -p:CodesignKey="Apple Distribution" -p:CodesignProvision="$PROFILE_UUID"
+          -p:ApplicationVersion=${{ github.run_number }}
+          -p:GatewayUrl=$GATEWAY_URL
+          -o "$RUNNER_TEMP/ipa"
+
+      - name: Upload to TestFlight
+        env:
+          API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          echo "$API_KEY_P8" > "$HOME/.appstoreconnect/private_keys/AuthKey_$API_KEY_ID.p8"
+          ipa=$(find "$RUNNER_TEMP/ipa" -name '*.ipa' | head -1)
+          xcrun altool --upload-app --type ios --file "$ipa" --apiKey "$API_KEY_ID" --apiIssuer "$API_ISSUER_ID"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BBG-Motorrad-ios-${{ github.run_number }}
+          path: ${{ runner.temp }}/ipa/*.ipa
+          retention-days: 14
+
+      - name: Remove the signing keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
