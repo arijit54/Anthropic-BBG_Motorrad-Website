@@ -78,6 +78,12 @@ else
                     </dl>
                 </section>
 
+                @if (_isLeader || _registration is { IsActive: true })
+                {
+                    @* Keyed on the rider's status, so the list reloads when their seat is confirmed or they withdraw. *@
+                    <RideRoster @key="@($"{_registration?.Status}-{_isLeader}")" RideId="RideId" RideTitle="@_ride.Title" />
+                }
+
                 @if (_ride.HasRoute)
                 {
                     <section aria-labelledby="route-title">
@@ -227,6 +233,7 @@ else
     private string _cancelReason = string.Empty;
     private bool _busy;
     private bool _canGoLive;
+    private bool _isLeader;
 
     private RideSummary Summary => _ride!.ToSummary();
 
@@ -237,7 +244,8 @@ else
         var result = await Rides.GetAsync(RideId);
         (_ride, _error) = (result.Value, result.Error);
         _registration = await FindMyRegistrationAsync();
-        _canGoLive = _ride is { Status: "Scheduled" } && (_registration?.Status == "Confirmed" || await IsLeaderAsync(_ride));
+        _isLeader = _ride is not null && await IsLeaderAsync(_ride);
+        _canGoLive = _ride is { Status: "Scheduled" } && (_registration?.Status == "Confirmed" || _isLeader);
     }
 
     /// <summary>The ride's captain and admins lead rides; the Tracking service applies the same rule.</summary>

@@ -28,6 +28,8 @@ public class SubmitRegistrationTests
     private sealed class StubMembers(Result<bool> result) : IMemberDirectory
     {
         public Task<Result<bool>> HasProfileAsync(Guid memberId, CancellationToken ct) => Task.FromResult(result);
+        public Task<Result<IReadOnlyList<RiderContact>>> GetRidersAsync(IReadOnlyCollection<Guid> memberIds, CancellationToken ct) =>
+            Task.FromResult(Result<IReadOnlyList<RiderContact>>.Success([]));
     }
 
     private readonly FixedClock _clock = FixedClock.At(2026, 3, 1);

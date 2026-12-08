@@ -282,3 +282,10 @@ public sealed record PushConfig(string? WebPushPublicKey, IReadOnlyList<string> 
 
 /// <summary>A device's push address: an FCM token ("fcm"), or a Web Push subscription ("webpush").</summary>
 public sealed record PushRegistration(string Platform, string Token, string? P256dh, string? Auth);
+
+public sealed record RosterRider(
+    Guid MemberId, string FullName, string? City, string? Handle, string Status, int WaitlistPosition, DateTimeOffset RegisteredAt,
+    string? PhoneNumber, bool IsYou);
+
+/// <summary>Who's riding. <see cref="AsCaptain"/>: every registration with phone numbers; otherwise the confirmed riders.</summary>
+public sealed record RideRosterInfo(bool AsCaptain, List<RosterRider> Riders, int WaitlistCount, int PendingCount);

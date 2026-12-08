@@ -29,6 +29,11 @@ internal sealed class RegistrationEndpoints : IEndpointModule
                 IQueryHandler<GetMyRegistrationQuery, RegistrationDto> handler, CancellationToken ct) =>
             (await handler.HandleAsync(new GetMyRegistrationQuery(registrationId, user.GetUserId()), ct)).ToHttpResult(r => Results.Ok(r)));
 
+        // Who's riding: the ride's captains see everyone with phone numbers; registered riders see the confirmed riders.
+        group.MapGet("/rides/{rideId:guid}/roster", async (Guid rideId, ClaimsPrincipal user,
+                IQueryHandler<GetRideRosterQuery, RideRosterDto> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(new GetRideRosterQuery(rideId, user.GetUserId(), user.IsInRole(Roles.Admin)), ct)).ToHttpResult(r => Results.Ok(r)));
+
         group.MapPost("/{registrationId:guid}/cancel", async (Guid registrationId, ClaimsPrincipal user,
                 ICommandHandler<CancelRegistrationCommand> handler, CancellationToken ct) =>
             (await handler.HandleAsync(new CancelRegistrationCommand(registrationId, user.GetUserId()), ct)).ToHttpResult(Results.NoContent));

@@ -76,3 +76,20 @@ internal sealed class GetMotorcyclePhotoHandler(IMemberReadModel readModel) : IQ
     public async Task<Result<PhotoFileDto>> HandleAsync(GetMotorcyclePhotoQuery query, CancellationToken cancellationToken) =>
         await readModel.GetPhotoAsync(query.PhotoId, query.Variant, cancellationToken) is { } photo ? photo : MemberErrors.PhotoNotFound;
 }
+
+/// <summary>Several riders at once, for a ride's list in the Registrations service. Unknown ids are left out.</summary>
+public sealed record ListRosterQuery(IReadOnlyCollection<Guid> MemberIds) : IQuery<IReadOnlyList<RosterMemberDto>>;
+
+internal sealed class ListRosterHandler(IMemberReadModel readModel) : IQueryHandler<ListRosterQuery, IReadOnlyList<RosterMemberDto>>
+{
+    public const int MaxMembers = 500;
+
+    public async Task<Result<IReadOnlyList<RosterMemberDto>>> HandleAsync(ListRosterQuery query, CancellationToken cancellationToken)
+    {
+        var ids = query.MemberIds.Distinct().ToList();
+        if (ids.Count > MaxMembers) return Error.Validation("members.too_many", $"Ask for at most {MaxMembers} riders at once.");
+        return ids.Count == 0
+            ? Result<IReadOnlyList<RosterMemberDto>>.Success([])
+            : Result<IReadOnlyList<RosterMemberDto>>.Success(await readModel.ListRosterAsync(ids, cancellationToken));
+    }
+}

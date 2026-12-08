@@ -10,6 +10,8 @@ namespace BBG.Members.Api.Endpoints;
 /// <summary>REST endpoints for other services only (service token required, not routed by the gateway).</summary>
 internal sealed class InternalMemberEndpoints : IEndpointModule
 {
+    public sealed record RosterRequest(List<Guid>? MemberIds);
+
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/internal/members").WithTags("Internal").RequireAuthorization(Policies.Service);
@@ -19,5 +21,9 @@ internal sealed class InternalMemberEndpoints : IEndpointModule
 
         group.MapGet("/contacts", async (int? page, int? pageSize, IQueryHandler<ListContactsQuery, Page<MemberContactDto>> handler, CancellationToken ct) =>
             (await handler.HandleAsync(new ListContactsQuery(page ?? 1, pageSize ?? 100), ct)).ToHttpResult(p => Results.Ok(p)));
+
+        // A POST so a long list of ids fits: it only reads.
+        group.MapPost("/roster", async (RosterRequest body, IQueryHandler<ListRosterQuery, IReadOnlyList<RosterMemberDto>> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(new ListRosterQuery(body.MemberIds ?? []), ct)).ToHttpResult(r => Results.Ok(r)));
     }
 }

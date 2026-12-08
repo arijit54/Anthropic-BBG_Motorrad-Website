@@ -11,7 +11,7 @@ namespace BBG.Registrations.Infrastructure.Clients;
 /// <summary>REST adapter for the Rides service. Translates transport failures into an Unavailable error.</summary>
 internal sealed class RidesRestClient(HttpClient http, ILogger<RidesRestClient> logger) : IRideCatalog
 {
-    private sealed record RideResponse(Guid Id, string Title, DateTimeOffset StartsAt, string Status, int SeatsAvailable);
+    private sealed record RideResponse(Guid Id, string Title, DateTimeOffset StartsAt, string Status, int SeatsAvailable, Guid CaptainId);
 
     public async Task<Result<RideSnapshot?>> FindRideAsync(Guid rideId, CancellationToken cancellationToken)
     {
@@ -23,7 +23,7 @@ internal sealed class RidesRestClient(HttpClient http, ILogger<RidesRestClient> 
 
             var ride = await response.Content.ReadFromJsonAsync<RideResponse>(cancellationToken)
                        ?? throw new HttpRequestException("Empty response body.");
-            return new RideSnapshot(ride.Id, ride.Title, ride.StartsAt, ride.Status == "Scheduled", ride.SeatsAvailable);
+            return new RideSnapshot(ride.Id, ride.Title, ride.StartsAt, ride.Status == "Scheduled", ride.SeatsAvailable, ride.CaptainId);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or ExecutionRejectedException && !cancellationToken.IsCancellationRequested)
         {

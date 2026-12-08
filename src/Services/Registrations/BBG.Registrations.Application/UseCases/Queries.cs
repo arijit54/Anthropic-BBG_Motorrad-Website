@@ -29,3 +29,50 @@ internal sealed class ListConfirmedRidersHandler(IRegistrationReadModel readMode
     public async Task<Result<IReadOnlyList<Guid>>> HandleAsync(ListConfirmedRidersQuery query, CancellationToken cancellationToken) =>
         Result<IReadOnlyList<Guid>>.Success(await readModel.ListConfirmedMemberIdsAsync(query.RideId, cancellationToken));
 }
+
+/// <summary>Who's riding on a ride, as <paramref name="ViewerId"/> may see it. <paramref name="IsAdmin"/>: a club captain.</summary>
+public sealed record GetRideRosterQuery(Guid RideId, Guid ViewerId, bool IsAdmin) : IQuery<RideRosterDto>;
+
+internal sealed class GetRideRosterHandler(IRegistrationReadModel readModel, IRideCatalog rides, IMemberDirectory members)
+    : IQueryHandler<GetRideRosterQuery, RideRosterDto>
+{
+    public async Task<Result<RideRosterDto>> HandleAsync(GetRideRosterQuery query, CancellationToken cancellationToken)
+    {
+        var entries = await readModel.ListActiveForRideAsync(query.RideId, cancellationToken);
+        var mine = entries.FirstOrDefault(e => e.MemberId == query.ViewerId);
+
+        // The club's captains see every list; otherwise the ride's own captain does (the Rides service knows who that is).
+        var asCaptain = query.IsAdmin;
+        if (!asCaptain)
+        {
+            var ride = await rides.FindRideAsync(query.RideId, cancellationToken);
+            if (ride.IsFailure) return ride.Error;
+            if (ride.Value is null) return RegistrationErrors.RideNotFound;
+            asCaptain = ride.Value.CaptainId == query.ViewerId;
+        }
+        if (!asCaptain && mine is null) return RegistrationErrors.RosterForbidden;
+
+        var shown = asCaptain ? entries : entries.Where(e => e.Status == RegistrationStatus.Confirmed).ToList();
+        var contacts = await members.GetRidersAsync(shown.Select(e => e.MemberId).ToList(), cancellationToken);
+        if (contacts.IsFailure) return contacts.Error;
+        var byId = contacts.Value.ToDictionary(c => c.Id);
+
+        var riders = shown
+            .OrderBy(e => e.Status switch { RegistrationStatus.Confirmed => 0, RegistrationStatus.Pending => 1, _ => 2 })
+            .ThenBy(e => e.Status == RegistrationStatus.Waitlisted ? e.WaitlistPosition : 0)
+            .ThenBy(e => e.SubmittedAt)
+            .Select(e =>
+            {
+                var c = byId.GetValueOrDefault(e.MemberId);
+                return new RosterRiderDto(
+                    e.MemberId, c?.FullName ?? "A rider", c?.City, c?.Handle, e.Status.ToString(), e.WaitlistPosition, e.SubmittedAt,
+                    asCaptain ? c?.PhoneNumber : null, e.MemberId == query.ViewerId);
+            })
+            .ToList();
+
+        return new RideRosterDto(
+            asCaptain, riders,
+            entries.Count(e => e.Status == RegistrationStatus.Waitlisted),
+            entries.Count(e => e.Status == RegistrationStatus.Pending));
+    }
+}

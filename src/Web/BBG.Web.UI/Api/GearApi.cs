@@ -106,21 +106,11 @@ public static class GearText
         _ => "For sale"
     };
 
-    /// <summary>The number for a tel: link: digits and a leading +.</summary>
-    public static string TelNumber(string phone) => new(phone.Where((c, i) => char.IsAsciiDigit(c) || (c == '+' && i == phone.IndexOf('+'))).ToArray());
+    public static string TelNumber(string phone) => PhoneLinks.Tel(phone);
 
-    /// <summary>
-    /// A WhatsApp chat with the rider, starting with a line about the item. Ten-digit numbers are taken as Indian
-    /// mobiles (91 in front); a number with a country code is used as written.
-    /// </summary>
-    public static string WhatsAppLink(string phone, string title)
-    {
-        var digits = new string(phone.Where(char.IsAsciiDigit).ToArray());
-        if (digits.StartsWith('0')) digits = digits.TrimStart('0');
-        if (digits.Length == 10) digits = "91" + digits;
-        var text = Uri.EscapeDataString($"Hi! About your interest in my \"{title}\" on the BBG MOTORRAD gear exchange:");
-        return $"https://wa.me/{digits}?text={text}";
-    }
+    /// <summary>A WhatsApp chat with the interested rider, starting with a line about the item.</summary>
+    public static string WhatsAppLink(string phone, string title) =>
+        PhoneLinks.WhatsApp(phone, $"Hi! About your interest in my \"{title}\" on the BBG MOTORRAD gear exchange:");
 
     public static (string Label, string Css) Status(string status) => status switch
     {

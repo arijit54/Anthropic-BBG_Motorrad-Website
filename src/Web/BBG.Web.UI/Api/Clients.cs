@@ -43,6 +43,9 @@ public interface IRegistrationsApi
     Task<ApiResult<Registration>> RegisterAsync(Guid rideId, CancellationToken ct = default);
     Task<ApiResult<List<Registration>>> ListMineAsync(CancellationToken ct = default);
     Task<ApiResult> CancelAsync(Guid registrationId, CancellationToken ct = default);
+
+    /// <summary>Who's riding: for the ride's captains (everyone, with phones) and its registered riders (confirmed riders).</summary>
+    Task<ApiResult<RideRosterInfo>> GetRosterAsync(Guid rideId, CancellationToken ct = default);
 }
 
 public interface IMembersApi
@@ -187,6 +190,9 @@ internal sealed class RegistrationsApi(HttpClient http) : IRegistrationsApi
 
     public async Task<ApiResult> CancelAsync(Guid registrationId, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync(await http.PostAsync($"api/registrations/{registrationId}/cancel", null, ct), ct);
+
+    public async Task<ApiResult<RideRosterInfo>> GetRosterAsync(Guid rideId, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<RideRosterInfo>(await http.GetAsync($"api/registrations/rides/{rideId}/roster", ct), ct);
 }
 
 internal sealed class MembersApi(HttpClient http, IJSRuntime js) : IMembersApi

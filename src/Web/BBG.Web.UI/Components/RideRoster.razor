@@ -1,0 +1,98 @@
+@inject IRegistrationsApi Registrations
+
+@* Who's riding. Shown to the ride's captains (every registration, with call and WhatsApp buttons) and to riders
+   registered for it (the confirmed riders, linked to their rider pages). Nobody else is given the list. *@
+@if (_roster is not null)
+{
+    <section class="card roster" aria-labelledby="roster-title">
+        <header class="roster-head">
+            <h2 id="roster-title">Who's riding <span class="n">@Confirmed.Count</span></h2>
+            <p class="muted small">
+                @Confirmed.Count confirmed@(_roster.WaitlistCount > 0 ? $" · {_roster.WaitlistCount} on the waitlist" : "")@(_roster.AsCaptain && _roster.PendingCount > 0 ? $" · {_roster.PendingCount} being confirmed" : "")
+            </p>
+        </header>
+
+        @if (_roster.Riders.Count == 0)
+        {
+            <p class="muted" style="margin:0">No one has a confirmed seat yet.</p>
+        }
+        else if (_roster.AsCaptain)
+        {
+            @Group("Confirmed", Confirmed)
+            @Group("Being confirmed", _roster.Riders.Where(r => r.Status == "Pending").ToList())
+            @Group("Waitlist", _roster.Riders.Where(r => r.Status == "Waitlisted").ToList())
+            <p class="muted small roster-note">As a captain you see every rider's phone number. Riders on this ride see each other's names only.</p>
+        }
+        else
+        {
+            <ul class="roster-list">
+                @foreach (var rider in Confirmed) { @Row(rider) }
+            </ul>
+            <p class="muted small roster-note">Only the riders on this ride and its captains can see this list.</p>
+        }
+    </section>
+}
+else if (_error is not null)
+{
+    <ErrorAlert Message="@_error" />
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid RideId { get; set; }
+    [Parameter] public string RideTitle { get; set; } = string.Empty;
+
+    private RideRosterInfo? _roster;
+    private string? _error;
+
+    private List<RosterRider> Confirmed => _roster?.Riders.Where(r => r.Status == "Confirmed").ToList() ?? [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var result = await Registrations.GetRosterAsync(RideId);
+        _roster = result.Value;
+        // Refused means this rider may not see the list (not registered): show nothing rather than an error.
+        _error = result.Status is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.NotFound ? null : result.Error;
+    }
+
+    private static string Initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+
+    private RenderFragment Group(string title, List<RosterRider> riders) => __builder =>
+    {
+        @if (riders.Count > 0)
+        {
+            <h3 class="roster-group">@title <span>@riders.Count</span></h3>
+            <ul class="roster-list">
+                @foreach (var rider in riders) { @Row(rider) }
+            </ul>
+        }
+    };
+
+    private RenderFragment Row(RosterRider rider) => __builder =>
+    {
+        <li class="roster-rider">
+            <span class="roster-avatar" aria-hidden="true">@Initials(rider.FullName)</span>
+            <span class="roster-who">
+                @if (rider.Handle is { } handle)
+                {
+                    <a href="riders/@handle">@rider.FullName</a>
+                }
+                else
+                {
+                    <strong>@rider.FullName</strong>
+                }
+                @if (rider.IsYou) { <span class="badge y">You</span> }
+                <span class="muted small">
+                    @(rider.Status == "Waitlisted" ? $"#{rider.WaitlistPosition} in line · " : "")@(rider.City ?? "")@(_roster!.AsCaptain ? $"{(rider.City is null ? "" : " · ")}registered {rider.RegisteredAt.LocalDateTime:d MMM}" : "")
+                </span>
+            </span>
+            @if (rider.PhoneNumber is { } phone && !rider.IsYou)
+            {
+                <span class="roster-actions">
+                    <a class="btn small-btn" href="tel:@PhoneLinks.Tel(phone)" aria-label="Call @rider.FullName"><Icon Name="phone" Size="16" StrokeWidth="2" /> <span class="roster-phone">@phone</span></a>
+                    <a class="btn small-btn" href="@PhoneLinks.WhatsApp(phone, $"Hi {rider.FullName.Split(' ')[0]}! About the BBG ride \"{RideTitle}\":")" target="_blank" rel="noopener" aria-label="WhatsApp @rider.FullName"><Icon Name="whatsapp" Size="16" StrokeWidth="2" /></a>
+                </span>
+            }
+        </li>
+    };
+}

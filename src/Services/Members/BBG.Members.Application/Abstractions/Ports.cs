@@ -31,6 +31,9 @@ public sealed record MemberProfileDto(
 /// <summary>Minimal data other services may read over REST (to notify a rider, or check they exist).</summary>
 public sealed record MemberContactDto(Guid Id, string FullName, string Email, string PhoneNumber);
 
+/// <summary>A rider on a ride's list, for another service: name, city, handle (for their rider page) and phone.</summary>
+public sealed record RosterMemberDto(Guid Id, string FullName, string? City, string Handle, string PhoneNumber);
+
 public sealed record Page<T>(IReadOnlyList<T> Items, int PageNumber, int PageSize, bool HasMore);
 
 /// <summary>A bike as the public sees it: no registration number.</summary>
@@ -55,6 +58,7 @@ public interface IMemberReadModel
     Task<MemberProfileDto?> GetProfileAsync(Guid memberId, CancellationToken cancellationToken);
     Task<MemberContactDto?> GetContactAsync(Guid memberId, CancellationToken cancellationToken);
     Task<Page<MemberContactDto>> ListContactsAsync(int pageNumber, int pageSize, CancellationToken cancellationToken);
+    Task<IReadOnlyList<RosterMemberDto>> ListRosterAsync(IReadOnlyCollection<Guid> memberIds, CancellationToken cancellationToken);
     Task<Page<RiderCardDto>> ListPublicRidersAsync(string? search, int pageNumber, int pageSize, CancellationToken cancellationToken);
     Task<RiderProfileDto?> GetPublicRiderAsync(string handle, CancellationToken cancellationToken);
     Task<PhotoFileDto?> GetPhotoAsync(Guid photoId, PhotoVariant variant, CancellationToken cancellationToken);

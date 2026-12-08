@@ -24,4 +24,11 @@ internal sealed class RegistrationReadModel(RegistrationsDbContext db) : IRegist
             .Where(r => r.RideId == rideId && r.Status == RegistrationStatus.Confirmed)
             .Select(r => r.MemberId)
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<RosterEntry>> ListActiveForRideAsync(Guid rideId, CancellationToken cancellationToken) =>
+        await db.Registrations.AsNoTracking()
+            .Where(r => r.RideId == rideId
+                && (r.Status == RegistrationStatus.Confirmed || r.Status == RegistrationStatus.Pending || r.Status == RegistrationStatus.Waitlisted))
+            .Select(r => new RosterEntry(r.MemberId, r.Status, r.WaitlistPosition, r.SubmittedAt))
+            .ToListAsync(cancellationToken);
 }

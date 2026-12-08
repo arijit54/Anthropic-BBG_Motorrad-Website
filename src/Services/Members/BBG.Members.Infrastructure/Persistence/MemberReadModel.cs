@@ -36,6 +36,12 @@ internal sealed class MemberReadModel(MembersDbContext db) : IMemberReadModel
         return new Page<MemberContactDto>(hasMore ? rows[..pageSize] : rows, pageNumber, pageSize, hasMore);
     }
 
+    public async Task<IReadOnlyList<RosterMemberDto>> ListRosterAsync(IReadOnlyCollection<Guid> memberIds, CancellationToken cancellationToken) =>
+        await db.Members.AsNoTracking()
+            .Where(m => memberIds.Contains(m.Id))
+            .Select(m => new RosterMemberDto(m.Id, m.FullName, m.City, m.Handle, m.PhoneNumber))
+            .ToListAsync(cancellationToken);
+
     public async Task<Page<RiderCardDto>> ListPublicRidersAsync(string? search, int pageNumber, int pageSize, CancellationToken cancellationToken)
     {
         var riders = db.Members.AsNoTracking();

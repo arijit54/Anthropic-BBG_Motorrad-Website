@@ -12,6 +12,9 @@ public static class RegistrationErrors
     public static readonly Error NotCancellable = Error.Conflict("registrations.not_cancellable", "Only pending, waitlisted or confirmed registrations can be cancelled.");
     public static readonly Error InvalidTransition = Error.Conflict("registrations.invalid_transition", "The registration is no longer waiting for a decision.");
 
+    public static readonly Error RosterForbidden =
+        Error.Forbidden("registrations.roster_forbidden", "Only the ride's captains and riders registered for it can see who's riding.");
+
     public static Error DependencyUnavailable(string service) =>
         Error.Unavailable("registrations.dependency_unavailable", $"The {service} service is temporarily unavailable. Please try again.");
 }
