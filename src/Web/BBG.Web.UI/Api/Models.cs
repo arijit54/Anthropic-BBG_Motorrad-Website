@@ -151,7 +151,7 @@ public sealed record Motorcycle(
 
 public sealed record MemberProfile(
     Guid Id, string Email, string FullName, string PhoneNumber, string? City, DateTimeOffset JoinedAt, IReadOnlyList<Motorcycle> Motorcycles,
-    bool IsPublic = false, string? Handle = null, string? Bio = null, int? RidingSince = null);
+    string? Handle = null, string? Bio = null, int? RidingSince = null);
 
 public sealed class ProfileForm
 {
@@ -176,19 +176,18 @@ public sealed class MotorcycleForm
     };
 }
 
-/// <summary>What a rider shows the public. A handle is the profile's address: bbgmotorrad.com/riders/handle.</summary>
+/// <summary>The rider page every rider has. The handle is its address: bbgmotorrad.com/riders/handle.</summary>
 public sealed class ShowcaseForm
 {
     public const int MaxBio = 600;
 
-    public bool IsPublic { get; set; }
     public string? Handle { get; set; }
     public string? Bio { get; set; }
     public int? RidingSince { get; set; }
 
     public static ShowcaseForm From(MemberProfile p) => new()
     {
-        IsPublic = p.IsPublic, Handle = p.Handle ?? RiderHandles.Suggest(p.FullName), Bio = p.Bio, RidingSince = p.RidingSince
+        Handle = p.Handle ?? RiderHandles.Suggest(p.FullName), Bio = p.Bio, RidingSince = p.RidingSince
     };
 }
 

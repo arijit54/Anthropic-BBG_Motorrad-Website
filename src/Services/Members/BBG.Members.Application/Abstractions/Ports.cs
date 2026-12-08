@@ -26,7 +26,7 @@ public sealed record MotorcycleDto(
 
 public sealed record MemberProfileDto(
     Guid Id, string Email, string FullName, string PhoneNumber, string? City, DateTimeOffset JoinedAt, IReadOnlyList<MotorcycleDto> Motorcycles,
-    bool IsPublic, string? Handle, string? Bio, int? RidingSince);
+    string Handle, string? Bio, int? RidingSince);
 
 /// <summary>Minimal data other services may read over REST (to notify a rider, or check they exist).</summary>
 public sealed record MemberContactDto(Guid Id, string FullName, string Email, string PhoneNumber);
@@ -42,12 +42,12 @@ public sealed record RiderCardDto(
     string Handle, string FullName, string? City, int? RidingSince, string? Bio, int BikeCount, string? LeadBike, Guid? CoverPhotoId,
     DateTimeOffset JoinedAt);
 
-/// <summary>A rider's public profile. Never their e-mail, phone number or bikes' registration numbers.</summary>
+/// <summary>A rider's page, open to anyone. Never their e-mail, phone number or bikes' registration numbers.</summary>
 public sealed record RiderProfileDto(
     string Handle, string FullName, string? City, string? Bio, int? RidingSince, DateTimeOffset JoinedAt, IReadOnlyList<ShowcaseBikeDto> Bikes);
 
-/// <summary>One size of a bike's photo; <see cref="Public"/> when its rider shows a public profile.</summary>
-public sealed record PhotoFileDto(byte[] Data, string ContentType, bool Public);
+/// <summary>One size of a bike's photo (every rider page is public, so are its photos).</summary>
+public sealed record PhotoFileDto(byte[] Data, string ContentType);
 
 /// <summary>Read-side queries (projections, no tracking). Segregated from the repository on purpose.</summary>
 public interface IMemberReadModel

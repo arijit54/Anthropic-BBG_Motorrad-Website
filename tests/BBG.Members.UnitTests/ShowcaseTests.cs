@@ -10,25 +10,38 @@ public class ShowcaseTests
     private static readonly byte[] Webp = [.. "RIFF"u8.ToArray(), 0x24, 0, 0, 0, .. "WEBPVP8 "u8.ToArray()];
 
     private static Member NewMember() =>
-        Member.Create(Guid.NewGuid(), "rider@bbg.example", "Asha Rao", "+91 98450 00000", "Bengaluru", Clock.Now).Value;
+        Member.Create(Guid.NewGuid(), "rider@bbg.example", "Asha Rao", "+91 98450 00000", "Bengaluru", "asha-rao", Clock.Now).Value;
 
     [Fact]
-    public void A_profile_is_private_until_the_rider_shows_it()
+    public void Every_profile_has_a_handle_from_the_start()
     {
-        var member = NewMember();
-        Assert.False(member.IsPublic);
-        Assert.Null(member.Handle);
+        Assert.Equal("asha-rao", NewMember().Handle);
+        Assert.Equal(MemberErrors.InvalidHandle,
+            Member.Create(Guid.NewGuid(), "a@b.example", "Asha Rao", "+91 98450 00000", null, "captain", Clock.Now).Error);
+    }
+
+    [Theory]
+    [InlineData("Asha Rao", "asha-rao")]
+    [InlineData("  Dev   MALHOTRA ", "dev-malhotra")]
+    [InlineData("José Fernández", "jose-fernandez")]
+    [InlineData("Captain", "rider")]
+    [InlineData("অর্ক", "rider")]
+    [InlineData("Al", "rider")]
+    public void A_handle_is_suggested_from_the_name(string name, string expected)
+    {
+        var suggested = Member.SuggestHandle(name);
+        Assert.Equal(expected, suggested);
+        Assert.True(Member.IsValidHandle(suggested));
     }
 
     [Fact]
-    public void Going_public_needs_a_handle_and_keeps_it_tidy()
+    public void The_handle_bio_and_riding_years_can_be_changed_and_are_kept_tidy()
     {
         var member = NewMember();
-        Assert.Equal(MemberErrors.HandleRequired, member.UpdateShowcase(true, " ", "Hills every weekend.", 2012, Clock.Now).Error);
+        Assert.Equal(MemberErrors.HandleRequired, member.UpdateShowcase(" ", "Hills every weekend.", 2012, Clock.Now).Error);
 
-        Assert.True(member.UpdateShowcase(true, " @Asha-Rao ", "  Hills every weekend.\r\nChai at every bend.  ", 2012, Clock.Now).IsSuccess);
-        Assert.True(member.IsPublic);
-        Assert.Equal("asha-rao", member.Handle);
+        Assert.True(member.UpdateShowcase(" @Asha-R ", "  Hills every weekend.\r\nChai at every bend.  ", 2012, Clock.Now).IsSuccess);
+        Assert.Equal("asha-r", member.Handle);
         Assert.Equal("Hills every weekend.\nChai at every bend.", member.Bio);
         Assert.Equal(2012, member.RidingSince);
     }
@@ -43,25 +56,15 @@ public class ShowcaseTests
     [InlineData("bbg")]
     [InlineData("a-very-long-handle-that-keeps-on-going")]
     public void Handles_are_short_plain_and_not_reserved(string handle) =>
-        Assert.Equal(MemberErrors.InvalidHandle, NewMember().UpdateShowcase(true, handle, null, null, Clock.Now).Error);
-
-    [Fact]
-    public void Going_private_keeps_the_handle_for_later()
-    {
-        var member = NewMember();
-        member.UpdateShowcase(true, "asha-rao", null, null, Clock.Now);
-        Assert.True(member.UpdateShowcase(false, member.Handle, null, null, Clock.Now).IsSuccess);
-        Assert.False(member.IsPublic);
-        Assert.Equal("asha-rao", member.Handle);
-    }
+        Assert.Equal(MemberErrors.InvalidHandle, NewMember().UpdateShowcase(handle, null, null, Clock.Now).Error);
 
     [Fact]
     public void Bio_and_riding_years_are_checked()
     {
         var member = NewMember();
-        Assert.Equal(MemberErrors.InvalidBio, member.UpdateShowcase(true, "asha", new string('x', Member.MaxBioLength + 1), null, Clock.Now).Error);
-        Assert.Equal(MemberErrors.InvalidRidingSince, member.UpdateShowcase(true, "asha", null, Clock.Now.Year + 1, Clock.Now).Error);
-        Assert.Equal(MemberErrors.InvalidRidingSince, member.UpdateShowcase(true, "asha", null, 1900, Clock.Now).Error);
+        Assert.Equal(MemberErrors.InvalidBio, member.UpdateShowcase("asha", new string('x', Member.MaxBioLength + 1), null, Clock.Now).Error);
+        Assert.Equal(MemberErrors.InvalidRidingSince, member.UpdateShowcase("asha", null, Clock.Now.Year + 1, Clock.Now).Error);
+        Assert.Equal(MemberErrors.InvalidRidingSince, member.UpdateShowcase("asha", null, 1900, Clock.Now).Error);
     }
 
     [Fact]

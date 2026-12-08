@@ -20,9 +20,9 @@
                 <div class="actions" style="gap:8px;margin-top:12px">
                     <span class="badge">Brotherhood member</span>
                     <span class="badge">@_profile.Motorcycles.Count @(_profile.Motorcycles.Count == 1 ? "motorcycle" : "motorcycles")</span>
-                    @if (_profile is { IsPublic: true, Handle: { } handle })
+                    @if (_profile.Handle is { } handle)
                     {
-                        <a class="badge y" href="riders/@handle"><Icon Name="profile" Size="14" /> Public · @@@handle</a>
+                        <a class="badge y" href="riders/@handle"><Icon Name="profile" Size="14" /> @@@handle</a>
                     }
                 </div>
             }
@@ -71,7 +71,7 @@
             {
                 <section class="card garage" aria-labelledby="garage-title">
                     <h2 id="garage-title" style="margin-bottom:6px">My garage</h2>
-                    <p class="muted small" style="margin:0 0 12px">Add a photo and a few lines about each bike: they show on your public profile. Registration numbers never do.</p>
+                    <p class="muted small" style="margin:0 0 12px">Add a photo and a few lines about each bike: they show on your rider page. Registration numbers never do.</p>
                     @if (_profile.Motorcycles.Count == 0)
                     {
                         <p class="muted">No motorcycles yet. Add the one you ride.</p>
@@ -136,14 +136,9 @@
                 </section>
 
                 <section class="card showcase-settings" id="showcase" aria-labelledby="showcase-title">
-                    <h2 id="showcase-title" style="margin-bottom:6px">Public profile</h2>
-                    <p class="muted small" style="margin:0 0 16px">Show other riders who you are and what you ride. Your e-mail, phone number and registration numbers are never shown.</p>
+                    <h2 id="showcase-title" style="margin-bottom:6px">Your rider page</h2>
+                    <p class="muted small" style="margin:0 0 16px">Every member is on the <a href="riders">riders page</a> with their name, city, bio and bikes. Your e-mail, phone number and registration numbers are never shown.</p>
                     <EditForm Model="_showcase" OnSubmit="SaveShowcase" FormName="showcase">
-                        <label class="switch-row">
-                            <input type="checkbox" role="switch" @bind="_showcase.IsPublic" />
-                            <span class="switch" aria-hidden="true"></span>
-                            <span><strong>Show my profile publicly</strong><br /><span class="muted small">Listed on the riders page, open to anyone with the link.</span></span>
-                        </label>
                         <label>Handle
                             <span class="handle-field"><span aria-hidden="true">bbgmotorrad.com/riders/</span><InputText @bind-Value="_showcase.Handle" maxlength="30" autocomplete="off" spellcheck="false" aria-describedby="handle-help" /></span>
                         </label>
@@ -156,8 +151,8 @@
                             <InputNumber @bind-Value="_showcase.RidingSince" placeholder="e.g. 2012" min="1940" max="@DateTime.Today.Year" style="max-width:180px" />
                         </label>
                         <div class="actions" style="gap:12px;align-items:center">
-                            <button class="btn primary" type="submit" disabled="@_busy">Save public profile</button>
-                            @if (_profile is { IsPublic: true, Handle: { } live })
+                            <button class="btn primary" type="submit" disabled="@_busy">Save rider page</button>
+                            @if (_profile.Handle is { } live)
                             {
                                 <a class="text-link" href="riders/@live">View it <Icon Name="arrow" Size="16" /></a>
                             }

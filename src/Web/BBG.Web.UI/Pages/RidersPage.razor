@@ -8,7 +8,7 @@
     <div class="hero-content">
         <p class="eyebrow">The riders</p>
         <h1 id="riders-title"><span class="hero-line"><span>Faces behind</span></span><span class="hero-line"><span style="--d:.1s"><em>the visors.</em></span></span></h1>
-        <p class="lede fade-in">The riders of BBG and the machines they ride. Every profile here is one a rider chose to share.</p>
+        <p class="lede fade-in">Every member of the brotherhood, and the machines they ride.</p>
     </div>
 </section>
 
@@ -20,7 +20,7 @@
             <input type="search" placeholder="Search by name, city or handle" @bind="_search" @bind:event="oninput" @bind:after="SearchChanged" />
         </label>
         <AuthorizeView>
-            <Authorized><a class="btn" href="profile#showcase"><Icon Name="profile" Size="18" /> Your public profile</a></Authorized>
+            <Authorized><a class="btn" href="profile#showcase"><Icon Name="profile" Size="18" /> Your rider page</a></Authorized>
         </AuthorizeView>
     </div>
 
@@ -35,9 +35,9 @@
     else if (_riders is { Count: 0 })
     {
         <div class="card empty">
-            <h3>@(string.IsNullOrWhiteSpace(_search) ? "No public profiles yet" : "No riders match")</h3>
+            <h3>@(string.IsNullOrWhiteSpace(_search) ? "No riders yet" : "No riders match")</h3>
             <p>@(string.IsNullOrWhiteSpace(_search)
-                ? "Riders choose whether to show a profile. Be the first: add your bike and go public from your profile."
+                ? "Riders appear here once they complete their rider profile. Be the first: add your bike."
                 : "Try a first name, a city or part of a handle.")</p>
             <AuthorizeView>
                 <Authorized><a class="btn primary" href="profile#showcase">Set up your profile</a></Authorized>

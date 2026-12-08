@@ -14,7 +14,7 @@ internal sealed class MemberReadModel(MembersDbContext db) : IMemberReadModel
                 m.Motorcycles.OrderByDescending(b => b.Year).ThenBy(b => b.Make)
                     .Select(b => new MotorcycleDto(b.Id, b.Make, b.Model, b.Year, b.RegistrationNumber, b.Nickname, b.Story,
                         b.PhotoId, b.PhotoWidth, b.PhotoHeight)).ToList(),
-                m.IsPublic, m.Handle, m.Bio, m.RidingSince))
+                m.Handle, m.Bio, m.RidingSince))
             .SingleOrDefaultAsync(cancellationToken);
 
     public Task<MemberContactDto?> GetContactAsync(Guid memberId, CancellationToken cancellationToken) =>
@@ -38,13 +38,13 @@ internal sealed class MemberReadModel(MembersDbContext db) : IMemberReadModel
 
     public async Task<Page<RiderCardDto>> ListPublicRidersAsync(string? search, int pageNumber, int pageSize, CancellationToken cancellationToken)
     {
-        var riders = db.Members.AsNoTracking().Where(m => m.IsPublic && m.Handle != null);
+        var riders = db.Members.AsNoTracking();
         if (search is not null)
         {
             var pattern = $"%{EscapeLike(search)}%";
             riders = riders.Where(m => EF.Functions.ILike(m.FullName, pattern, "\\")
                 || EF.Functions.ILike(m.City ?? "", pattern, "\\")
-                || EF.Functions.ILike(m.Handle!, pattern, "\\"));
+                || EF.Functions.ILike(m.Handle, pattern, "\\"));
         }
 
         var rows = await riders
@@ -61,16 +61,16 @@ internal sealed class MemberReadModel(MembersDbContext db) : IMemberReadModel
             .ToListAsync(cancellationToken);
 
         var cards = rows.Take(pageSize).Select(r => new RiderCardDto(
-            r.Handle!, r.FullName, r.City, r.RidingSince, Excerpt(r.Bio), r.BikeCount,
+            r.Handle, r.FullName, r.City, r.RidingSince, Excerpt(r.Bio), r.BikeCount,
             r.Lead is null ? null : $"{r.Lead.Make} {r.Lead.Model}", r.Lead?.PhotoId, r.JoinedAt)).ToList();
         return new Page<RiderCardDto>(cards, pageNumber, pageSize, rows.Count > pageSize);
     }
 
     public Task<RiderProfileDto?> GetPublicRiderAsync(string handle, CancellationToken cancellationToken) =>
         db.Members.AsNoTracking()
-            .Where(m => m.IsPublic && m.Handle == handle)
+            .Where(m => m.Handle == handle)
             .Select(m => new RiderProfileDto(
-                m.Handle!, m.FullName, m.City, m.Bio, m.RidingSince, m.JoinedAt,
+                m.Handle, m.FullName, m.City, m.Bio, m.RidingSince, m.JoinedAt,
                 m.Motorcycles.OrderByDescending(b => b.PhotoId != null).ThenByDescending(b => b.Year).ThenBy(b => b.Make)
                     .Select(b => new ShowcaseBikeDto(b.Id, b.Make, b.Model, b.Year, b.Nickname, b.Story, b.PhotoId, b.PhotoWidth, b.PhotoHeight))
                     .ToList()))
@@ -79,7 +79,7 @@ internal sealed class MemberReadModel(MembersDbContext db) : IMemberReadModel
     public Task<PhotoFileDto?> GetPhotoAsync(Guid photoId, PhotoVariant variant, CancellationToken cancellationToken) =>
         db.MotorcyclePhotos.AsNoTracking()
             .Where(p => p.PhotoId == photoId && p.Variant == variant)
-            .Select(p => new PhotoFileDto(p.Data, p.ContentType, db.Members.Any(m => m.Id == p.MemberId && m.IsPublic)))
+            .Select(p => new PhotoFileDto(p.Data, p.ContentType))
             .SingleOrDefaultAsync(cancellationToken);
 
     /// <summary>The first lines of a bio for a rider's card; the profile shows it whole.</summary>

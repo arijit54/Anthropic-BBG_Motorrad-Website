@@ -5,8 +5,8 @@ namespace BBG.Members.Domain;
 
 /// <summary>
 /// A rider's club profile and garage. The id equals the Identity service's account id.
-/// A rider may choose to show a public profile: their name, city, bio and bikes, under a handle of their choosing.
-/// Contact details and registration numbers are never part of it.
+/// Every rider has a public profile on the riders page: their name, city, bio and bikes, under a handle (made from
+/// their name when the profile is created, and theirs to change). Contact details and registration numbers are never part of it.
 /// </summary>
 public sealed partial class Member
 {
@@ -29,18 +29,21 @@ public sealed partial class Member
     public string PhoneNumber { get; private set; } = string.Empty;
     public string? City { get; private set; }
     public DateTimeOffset JoinedAt { get; private set; }
-    public bool IsPublic { get; private set; }
-    public string? Handle { get; private set; }
+    public string Handle { get; private set; } = string.Empty;
     public string? Bio { get; private set; }
     public int? RidingSince { get; private set; }
     public IReadOnlyCollection<Motorcycle> Motorcycles => _motorcycles.AsReadOnly();
 
-    public static Result<Member> Create(Guid accountId, string email, string fullName, string phoneNumber, string? city, DateTimeOffset now)
+    /// <summary>A new profile. <paramref name="handle"/> is its address on the riders page; uniqueness is checked by the caller.</summary>
+    public static Result<Member> Create(Guid accountId, string email, string fullName, string phoneNumber, string? city, string handle, DateTimeOffset now)
     {
         if (accountId == Guid.Empty) throw new ArgumentException("Account id is required.", nameof(accountId));
         if (string.IsNullOrWhiteSpace(email)) throw new ArgumentException("E-mail is required.", nameof(email));
 
-        var member = new Member { Id = accountId, Email = email.Trim().ToLowerInvariant(), JoinedAt = now };
+        var normalised = NormaliseHandle(handle);
+        if (normalised is null || !IsValidHandle(normalised)) return MemberErrors.InvalidHandle;
+
+        var member = new Member { Id = accountId, Email = email.Trim().ToLowerInvariant(), JoinedAt = now, Handle = normalised };
         var update = member.UpdateProfile(fullName, phoneNumber, city);
         return update.IsSuccess ? member : update.Error;
     }
@@ -61,25 +64,42 @@ public sealed partial class Member
         return Result.Success();
     }
 
-    /// <summary>
-    /// Sets what the public sees. A handle is needed to go public (it is the profile's address) and is kept when
-    /// the rider goes private again, so their link works again if they come back. Uniqueness is checked by the caller.
-    /// </summary>
-    public Result UpdateShowcase(bool isPublic, string? handle, string? bio, int? ridingSince, DateTimeOffset now)
+    /// <summary>Sets the rider page's handle (its address), bio and riding years. Uniqueness is checked by the caller.</summary>
+    public Result UpdateShowcase(string? handle, string? bio, int? ridingSince, DateTimeOffset now)
     {
         handle = NormaliseHandle(handle);
         bio = string.IsNullOrWhiteSpace(bio) ? null : bio.Trim().Replace("\r\n", "\n");
 
-        if (handle is not null && !IsValidHandle(handle)) return MemberErrors.InvalidHandle;
-        if (isPublic && handle is null) return MemberErrors.HandleRequired;
+        if (handle is null) return MemberErrors.HandleRequired;
+        if (!IsValidHandle(handle)) return MemberErrors.InvalidHandle;
         if (bio is { Length: > MaxBioLength }) return MemberErrors.InvalidBio;
         if (ridingSince is { } since && (since < 1940 || since > now.Year)) return MemberErrors.InvalidRidingSince;
 
-        IsPublic = isPublic;
         Handle = handle;
         Bio = bio;
         RidingSince = ridingSince;
         return Result.Success();
+    }
+
+    /// <summary>
+    /// A first handle from the rider's name: "Asha Rao" becomes "asha-rao", accents dropped. Names with too few
+    /// Latin letters, or that would make a reserved handle, give "rider". The caller adds a number if it is taken.
+    /// </summary>
+    public static string SuggestHandle(string fullName, int maxLength = MaxHandleLength)
+    {
+        var parts = new List<string>();
+        var current = new System.Text.StringBuilder();
+        foreach (var c in (fullName ?? string.Empty).Normalize(System.Text.NormalizationForm.FormD).ToLowerInvariant())
+        {
+            if (c is >= 'a' and <= 'z' or >= '0' and <= '9') current.Append(c);
+            else if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+            else if (current.Length > 0) { parts.Add(current.ToString()); current.Clear(); }
+        }
+        if (current.Length > 0) parts.Add(current.ToString());
+
+        var handle = string.Join('-', parts);
+        if (handle.Length > maxLength) handle = handle[..maxLength].TrimEnd('-');
+        return IsValidHandle(handle) ? handle : "rider";
     }
 
     public static string? NormaliseHandle(string? handle) =>

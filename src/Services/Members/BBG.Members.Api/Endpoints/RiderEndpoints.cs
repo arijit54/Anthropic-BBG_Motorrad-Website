@@ -31,7 +31,7 @@ internal sealed class RiderEndpoints : IEndpointModule
                 var result = await handler.HandleAsync(new GetMotorcyclePhotoQuery(photoId, size), ct);
                 if (result.IsFailure) return result.Error.ToProblem();
 
-                http.Response.Headers[HeaderNames.CacheControl] = result.Value.Public ? "public, max-age=31536000, immutable" : "private, no-store";
+                http.Response.Headers[HeaderNames.CacheControl] = "public, max-age=31536000, immutable";
                 http.Response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
                 return Results.File(result.Value.Data, result.Value.ContentType);
             })

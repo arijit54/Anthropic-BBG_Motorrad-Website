@@ -15,7 +15,7 @@ internal sealed class MyProfileEndpoints : IEndpointModule
 {
     public sealed record ProfileRequest(string FullName, string PhoneNumber, string? City);
     public sealed record MotorcycleRequest(string Make, string Model, int Year, string? RegistrationNumber, string? Nickname, string? Story);
-    public sealed record ShowcaseRequest(bool IsPublic, string? Handle, string? Bio, int? RidingSince);
+    public sealed record ShowcaseRequest(string? Handle, string? Bio, int? RidingSince);
 
     /// <summary>Both sizes plus the form fields: well under this once the browser has prepared them.</summary>
     private const long MaxUploadBytes = MotorcyclePhoto.MaxLargeBytes + MotorcyclePhoto.MaxThumbBytes + 16 * 1024;
@@ -43,7 +43,7 @@ internal sealed class MyProfileEndpoints : IEndpointModule
             (await handler.HandleAsync(new RemoveMotorcycleCommand(user.GetUserId(), motorcycleId), ct)).ToHttpResult(Results.NoContent));
 
         me.MapPut("/showcase", async (ShowcaseRequest body, ClaimsPrincipal user, ICommandHandler<UpdateShowcaseCommand> handler, CancellationToken ct) =>
-            (await handler.HandleAsync(new UpdateShowcaseCommand(user.GetUserId(), body.IsPublic, body.Handle, body.Bio, body.RidingSince), ct))
+            (await handler.HandleAsync(new UpdateShowcaseCommand(user.GetUserId(), body.Handle, body.Bio, body.RidingSince), ct))
                 .ToHttpResult(Results.NoContent));
 
         me.MapPut("/motorcycles/{motorcycleId:guid}", async (Guid motorcycleId, MotorcycleRequest body, ClaimsPrincipal user,

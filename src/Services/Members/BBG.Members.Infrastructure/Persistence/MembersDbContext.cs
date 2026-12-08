@@ -22,11 +22,9 @@ public sealed class MembersDbContext(DbContextOptions<MembersDbContext> options)
             b.Property(x => x.PhoneNumber).HasMaxLength(20).IsRequired();
             b.Property(x => x.City).HasMaxLength(80);
             b.HasIndex(x => x.FullName);
-            b.Property(x => x.Handle).HasMaxLength(Member.MaxHandleLength);
+            b.Property(x => x.Handle).HasMaxLength(Member.MaxHandleLength).IsRequired();
             b.Property(x => x.Bio).HasMaxLength(Member.MaxBioLength);
-            // A handle stays the rider's even while their profile is private, so the index covers every handle.
-            b.HasIndex(x => x.Handle).IsUnique().HasFilter("\"Handle\" IS NOT NULL");
-            b.HasIndex(x => x.IsPublic).HasFilter("\"IsPublic\"");
+            b.HasIndex(x => x.Handle).IsUnique();
 
             b.OwnsMany(x => x.Motorcycles, m =>
             {

@@ -47,11 +47,9 @@ namespace BBG.Members.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(120)");
 
                     b.Property<string>("Handle")
+                        .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
-
-                    b.Property<bool>("IsPublic")
-                        .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset>("JoinedAt")
                         .HasColumnType("timestamp with time zone");
@@ -69,11 +67,7 @@ namespace BBG.Members.Infrastructure.Persistence.Migrations
                     b.HasIndex("FullName");
 
                     b.HasIndex("Handle")
-                        .IsUnique()
-                        .HasFilter("\"Handle\" IS NOT NULL");
-
-                    b.HasIndex("IsPublic")
-                        .HasFilter("\"IsPublic\"");
+                        .IsUnique();
 
                     b.ToTable("members", "members");
                 });

@@ -38,7 +38,7 @@ public sealed class MotorcyclePhoto
 
     public Guid PhotoId { get; private set; }
 
-    /// <summary>The rider whose bike it shows: their profile being public decides whether the photo may be cached publicly.</summary>
+    /// <summary>The rider whose bike it shows.</summary>
     public Guid MemberId { get; private set; }
     public PhotoVariant Variant { get; private set; }
     public string ContentType { get; private set; } = string.Empty;

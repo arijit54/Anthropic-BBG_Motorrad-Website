@@ -8,7 +8,7 @@ public class MemberTests
     private static readonly FixedClock Clock = FixedClock.At(2026, 1, 1);
 
     private static Member NewMember() =>
-        Member.Create(Guid.NewGuid(), "Rider@BBG.example", "Asha Rao", "+91 98450 00000", "Bengaluru", Clock.Now).Value;
+        Member.Create(Guid.NewGuid(), "Rider@BBG.example", "Asha Rao", "+91 98450 00000", "Bengaluru", "asha-rao", Clock.Now).Value;
 
     [Fact]
     public void Create_normalises_email() => Assert.Equal("rider@bbg.example", NewMember().Email);
@@ -18,7 +18,7 @@ public class MemberTests
     [InlineData("Asha Rao", "12ab", "members.invalid_phone")]
     public void Create_validates_profile(string name, string phone, string expectedCode)
     {
-        var result = Member.Create(Guid.NewGuid(), "a@b.example", name, phone, null, Clock.Now);
+        var result = Member.Create(Guid.NewGuid(), "a@b.example", name, phone, null, "rider", Clock.Now);
         Assert.Equal(expectedCode, result.Error.Code);
     }
 
