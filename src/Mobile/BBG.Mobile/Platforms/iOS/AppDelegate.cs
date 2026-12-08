@@ -17,9 +17,12 @@ public class AppDelegate : MauiUIApplicationDelegate
         return base.FinishedLaunching(application, launchOptions);
     }
 
-    public override void RegisteredForRemoteNotifications(UIApplication application, NSData deviceToken) =>
+    // MauiUIApplicationDelegate is not a UIApplicationDelegate subclass, so these are bound to Apple's selectors directly.
+    [Export("application:didRegisterForRemoteNotificationsWithDeviceToken:")]
+    public void RegisteredForRemoteNotifications(UIApplication application, NSData deviceToken) =>
         ApnsRegistration.Received(deviceToken);
 
-    public override void FailedToRegisterForRemoteNotifications(UIApplication application, NSError error) =>
+    [Export("application:didFailToRegisterForRemoteNotificationsWithError:")]
+    public void FailedToRegisterForRemoteNotifications(UIApplication application, NSError error) =>
         ApnsRegistration.Failed(error);
 }
