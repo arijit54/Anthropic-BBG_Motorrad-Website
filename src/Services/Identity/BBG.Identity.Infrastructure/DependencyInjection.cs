@@ -40,7 +40,11 @@ public static class DependencyInjection
         // Account deletion: Identity asks every service to erase the member, with a service token it signs itself.
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IServiceTokenProvider, SelfIssuedServiceTokens>();
-        foreach (var (service, _) in ServiceDataErasure.Targets) services.AddInternalServiceClient(configuration, service);
+        // A service without an address (e.g. a deployment not updated yet) makes deletion answer "try again", not Identity fail to start.
+        foreach (var (service, _) in ServiceDataErasure.Targets.Where(t => !string.IsNullOrWhiteSpace(configuration[$"Services:{t.Service}"])))
+        {
+            services.AddInternalServiceClient(configuration, service);
+        }
         services.AddScoped<IMemberDataErasure, ServiceDataErasure>();
         return services;
     }

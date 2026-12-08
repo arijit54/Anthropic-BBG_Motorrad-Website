@@ -29,7 +29,13 @@ internal sealed class ServiceDataErasure(IHttpClientFactory clients, ILogger<Ser
         {
             try
             {
-                using var response = await clients.CreateClient(service).DeleteAsync(string.Format(path, memberId), cancellationToken);
+                var client = clients.CreateClient(service);
+                if (client.BaseAddress is null)
+                {
+                    logger.LogError("Account deletion needs Services:{Service} in Identity's configuration", service);
+                    return IdentityErrors.ErasureIncomplete;
+                }
+                using var response = await client.DeleteAsync(string.Format(path, memberId), cancellationToken);
                 if (response.IsSuccessStatusCode) continue;
                 logger.LogWarning("Erasing member {MemberId} in {Service} failed with {Status}", memberId, service, (int)response.StatusCode);
             }
