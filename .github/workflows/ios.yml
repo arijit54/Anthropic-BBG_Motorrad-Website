@@ -4,15 +4,7 @@ name: ios
 # (free for public repositories; ten times the minutes for private ones). It runs when the app or its pages
 # change on main, or by hand (Actions → ios → Run workflow), which can also send a build to TestFlight.
 on:
-  push:
-    branches: [main]
-    paths:
-      - src/Mobile/**
-      - src/Web/BBG.Web.UI/**
-      - .github/workflows/ios.yml
-      - global.json
-      - Directory.Build.props
-      - Directory.Packages.props
+  # On hold: run by hand only (Actions → ios → Run workflow) until the iPhone app is picked up again.
   workflow_dispatch:
     inputs:
       testflight:
