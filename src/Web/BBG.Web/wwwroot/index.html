@@ -2,7 +2,19 @@
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Opened from the Home Screen (iPhone "Add to Home Screen", or an installed web app): the app's layout, with
+         the tab bar. Set before the styles load so the page never flashes the website's layout. -->
+    <script>
+        (function () {
+            var ua = navigator.userAgent, root = document.documentElement;
+            var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+            var standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+            if (ios) root.classList.add("ios");
+            if (/Android/.test(ua)) root.classList.add("android");
+            if (standalone) root.classList.add("app", "home-screen");
+        })();
+    </script>
     <title>BBG Motorrad</title>
     <base href="/" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -17,6 +29,13 @@
     <script src="_content/BBG.Web.UI/js/chrome.js" defer></script>
     <link rel="icon" type="image/png" href="_content/BBG.Web.UI/favicon.png" />
     <meta name="theme-color" content="#0A0A0A" />
+    <!-- Installable: "Add to Home Screen" on iPhone, "Install app" in other browsers. -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="BBG Motorrad" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 </head>
 <body>
     <div id="app"><div class="boot"><img src="_content/BBG.Web.UI/brand/bbg-motorrad-patch.png" alt="BBG MOTORRAD" width="140" height="140" /><span>Ride beyond the ordinary</span></div></div>

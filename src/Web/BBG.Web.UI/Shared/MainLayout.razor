@@ -6,7 +6,6 @@
 @inject PushAlerts Push
 @inject IJSRuntime JS
 @inject IOptions<ClubInfo> Club
-@inject IOptions<BBG.Web.UI.Apps.AppDownloadOption> AppDownload
 @inject BBG.Web.UI.Apps.IAppUpdates AppUpdates
 
 @* Website: top navigation (a full-screen menu below 1100 px) and footer.
@@ -91,13 +90,14 @@
             <a class="btn block" href="login" style="margin-top:12px">Sign in</a>
         </NotAuthorized>
     </AuthorizeView>
-    @if (ShowGetApp) { <a class="drawer-app" href="app"><Icon Name="bike" Size="18" StrokeWidth="2" /> Get the Android app</a> }
+    @if (ShowGetApp) { <a class="drawer-app get-app-link" href="app"><Icon Name="mobile" Size="18" StrokeWidth="2" /> Get the app for your phone</a> }
     <p class="drawer-foot">Ride beyond <span>the ordinary.</span></p>
 </div>
 
 <main class="shell" id="content">
     <VerifyEmailBanner />
     <AppUpdateBanner />
+    <HomeScreenHint />
     @Body
 </main>
 
@@ -144,7 +144,7 @@
                 <li><a href="login">Sign in</a></li>
                 <li><a href="my-rides">My rides</a></li>
                 <li><a href="live">Live map &amp; SOS</a></li>
-                @if (ShowGetApp) { <li><a href="app">Get the Android app</a></li> }
+                @if (ShowGetApp) { <li class="get-app-link"><a href="app">Get the app (iPhone &amp; Android)</a></li> }
             </ul>
         </div>
         <div class="footer-col">
@@ -179,7 +179,8 @@
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private bool _menuOpen;
-    private bool ShowGetApp => !AppUpdates.IsApp && !string.IsNullOrWhiteSpace(AppDownload.Value.AndroidUrl);
+    // The iPhone route (Add to Home Screen) always works, so the link shows even without an Android download.
+    private bool ShowGetApp => !AppUpdates.IsApp;
     private int _menuKey;
 
     private string SkipHref => Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0] + "#content";

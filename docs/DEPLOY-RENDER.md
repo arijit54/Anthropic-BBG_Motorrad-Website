@@ -146,8 +146,8 @@ These are public on the website, so use the club's number, not a personal one, u
 
 ## Optional: SOS alerts on phones (Web Push)
 
-Push alerts need a VAPID key pair (see *SOS push alerts* in the README; generating one needs a computer or a
-web tool you trust). Add `Push__WebPush__PublicKey`, `Push__WebPush__PrivateKey` and
+Push alerts need a VAPID key pair: run `bash deploy/generate-vapid-keys.sh` on your own computer (it needs only
+`openssl`, built into macOS). These keys also deliver SOS alerts to iPhones using the Home Screen app (docs/IOS.md). Add `Push__WebPush__PublicKey`, `Push__WebPush__PrivateKey` and
 `Push__WebPush__Subject` (`mailto:` plus your e-mail) to `bbgmotorrad-secrets`, then redeploy
 `bbgmotorrad-notifications`. Without them everything else works, and alerts still show in the site's inbox.
 

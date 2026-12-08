@@ -6,6 +6,8 @@ public enum PushPermission
 {
     /// <summary>This browser or device cannot receive push notifications.</summary>
     Unsupported,
+    /// <summary>An iPhone or iPad in a browser tab: alerts work once the site is added to the Home Screen and opened from there.</summary>
+    NeedsHomeScreen,
     /// <summary>This build has no push configuration (e.g. the app was built without Firebase settings).</summary>
     NotConfigured,
     /// <summary>Not asked yet.</summary>

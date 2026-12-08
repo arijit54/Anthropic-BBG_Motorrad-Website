@@ -26,8 +26,11 @@ async function activeRegistration() {
     return registration;
 }
 
+// iPhone and iPad only receive web push in a web app opened from the Home Screen (iOS 16.4 and later).
+const iosBrowserTab = () => document.documentElement.classList.contains("ios") && !document.documentElement.classList.contains("home-screen");
+
 export function permission() {
-    if (!supported()) return "unsupported";
+    if (!supported()) return iosBrowserTab() ? "home-screen" : "unsupported";
     return Notification.permission === "default" ? "prompt" : Notification.permission; // granted | denied
 }
 

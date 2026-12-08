@@ -16,6 +16,8 @@ public sealed class PushAlerts(INotificationsApi api, IPushRegistrar registrar)
         {
             case PushPermission.Unsupported:
                 return (PushAlertState.Unavailable, "This browser can't receive alerts. On a phone, use the BBG MOTORRAD app.");
+            case PushPermission.NeedsHomeScreen:
+                return (PushAlertState.Unavailable, "On iPhone, SOS alerts need the BBG MOTORRAD app on your Home Screen: in Safari tap Share, then Add to Home Screen, and open it from there. See \"Get the app\" in the menu.");
             case PushPermission.NotConfigured:
                 return (PushAlertState.Unavailable, "Alerts aren't set up in this build of the app.");
             case PushPermission.Denied:

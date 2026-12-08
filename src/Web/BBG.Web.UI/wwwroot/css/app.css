@@ -1405,13 +1405,25 @@ details.admin-tools.card textarea { margin: 12px 0; }
 .legal-list dd { margin: 0; }
 .footer-base a { color: inherit; }
 
-/* Get the app (/app) */
+/* Get the app (/app): a phone sees only its own section (html.ios / html.android, set in index.html) */
 .get-app ol { padding-left: 20px; display: grid; gap: 10px; color: var(--bbg-text-muted); line-height: 1.65; }
 .get-app ol li::marker { color: var(--bbg-yellow); font-weight: 700; }
-.get-app-download { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 40px; margin: 28px 0 8px; padding: 24px; border-radius: var(--bbg-radius-card-web); border: 1px solid color-mix(in srgb, var(--bbg-yellow) 30%, transparent); background: rgb(255 212 0 / .04); }
+.get-app h3 { margin: 28px 0 10px; font-size: 19px; }
+.get-app-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; }
+.get-app-intro > p { flex: 1 1 280px; margin: 0; }
+.get-app-platform { margin-top: 28px; padding: 24px; border-radius: var(--bbg-radius-card-web); border: 1px solid color-mix(in srgb, var(--bbg-yellow) 30%, transparent); background: rgb(255 212 0 / .04); }
+.get-app-platform h2 { margin-top: 0; display: flex; align-items: center; gap: 10px; }
+.get-app-platform h2 svg { color: var(--bbg-yellow); }
+.get-app-download { margin: 8px 0 4px; }
 .get-app-download .btn { font-size: 1.05rem; }
 .get-app-download p { margin: 12px 0 0; }
 .get-app-qr { margin: 0; display: grid; gap: 8px; justify-items: center; text-align: center; }
 .get-app-qr svg { width: 168px; height: 168px; border-radius: 10px; }
 .get-app-qr figcaption { max-width: 180px; }
-@media (hover: none) and (pointer: coarse) { .get-app-qr { display: none; } }
+.share-glyph { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: rgb(255 255 255 / .08); color: #0a84ff; vertical-align: -6px; }
+.get-app .on-home-screen { display: none; }
+html.ios .get-app .for-android, html.android .get-app .for-iphone { display: none; }
+html.ios .get-app-qr, html.android .get-app-qr { display: none; }
+html.home-screen .get-app .on-home-screen { display: block; }
+html.home-screen .get-app-intro, html.home-screen .get-app-platform { display: none; }
+html.home-screen .get-app-link { display: none !important; }

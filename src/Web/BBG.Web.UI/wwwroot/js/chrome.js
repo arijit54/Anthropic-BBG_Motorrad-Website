@@ -4,6 +4,17 @@
 (function () {
     const root = document.documentElement;
     root.classList.add("js");
+
+    // What index.html found out about the device (html.ios / html.android / html.home-screen), for components.
+    window.bbgDevice = () => ({
+        ios: root.classList.contains("ios"),
+        android: root.classList.contains("android"),
+        homeScreen: root.classList.contains("home-screen"),
+    });
+    window.bbgHint = {
+        seen: key => { try { return localStorage.getItem("bbg-hint-" + key) === "1"; } catch { return false; } },
+        dismiss: key => { try { localStorage.setItem("bbg-hint-" + key, "1"); } catch { } },
+    };
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     let ticking = false;

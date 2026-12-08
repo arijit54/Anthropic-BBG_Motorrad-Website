@@ -17,6 +17,7 @@ internal sealed class BrowserPushRegistrar(IJSRuntime js) : IPushRegistrar, IAsy
             "granted" => PushPermission.Granted,
             "denied" => PushPermission.Denied,
             "prompt" => PushPermission.Prompt,
+            "home-screen" => PushPermission.NeedsHomeScreen,
             _ => PushPermission.Unsupported
         };
 

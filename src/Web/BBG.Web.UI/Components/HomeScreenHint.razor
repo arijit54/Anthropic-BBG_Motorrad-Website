@@ -1,0 +1,48 @@
+@inject IJSRuntime JS
+@inject IAppUpdates Updates
+@inject NavigationManager Nav
+
+@* iPhone and iPad in Safari: a one-time hint that BBG MOTORRAD installs from here to the Home Screen (where it runs
+   full screen and can receive SOS alerts). Never in the app, in the Home Screen web app, or once closed. *@
+@if (_show && !OnAppPage)
+{
+    <div class="verify-banner home-screen-hint" role="status">
+        <span class="verify-banner-icon" aria-hidden="true"><Icon Name="mobile" Size="18" StrokeWidth="2" /></span>
+        <p>
+            <span>Get <strong>BBG Motorrad</strong> on your iPhone: tap Share, then <strong>Add to Home Screen</strong>.</span>
+            <a class="link" href="app" @onclick="Dismiss">How</a>
+        </p>
+        <button type="button" class="verify-banner-close" aria-label="Hide this hint" @onclick="Dismiss"><Icon Name="close" Size="18" /></button>
+    </div>
+}
+
+@code {
+    private const string Key = "home-screen";
+    private bool _show;
+
+    private bool OnAppPage => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0] is "app" or "iphone" or "android";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || Updates.IsApp) return;
+        try
+        {
+            var device = await JS.InvokeAsync<Device>("bbgDevice");
+            if (!device.Ios || device.HomeScreen || await JS.InvokeAsync<bool>("bbgHint.seen", Key)) return;
+            // Let the page settle first: the hint is not the first thing a visitor should see.
+            await Task.Delay(TimeSpan.FromSeconds(4));
+            _show = true;
+            StateHasChanged();
+        }
+        catch (JSException) { }
+        catch (InvalidOperationException) { } // prerendering or a closed circuit
+    }
+
+    private async Task Dismiss()
+    {
+        _show = false;
+        try { await JS.InvokeVoidAsync("bbgHint.dismiss", Key); } catch (JSException) { }
+    }
+
+    private sealed record Device(bool Ios, bool Android, bool HomeScreen);
+}

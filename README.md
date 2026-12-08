@@ -129,8 +129,9 @@ them when a new version is out.
 **Google Play:** see [docs/PLAY-STORE.md](docs/PLAY-STORE.md): the upload key, the *android-release*
 workflow that builds the signed App Bundle and uploads it, the store listing and the Data safety answers.
 
-**iPhone and iPad** (on hold): see [docs/IOS.md](docs/IOS.md): building on a Mac, Apple's one-time set-up, and
-sending builds to TestFlight straight from GitHub Actions (no Mac needed).
+**iPhone and iPad:** riders add the website to their Home Screen (free, full screen, SOS alerts from iOS 16.4);
+see [docs/IOS.md](docs/IOS.md), which also covers the native app for later (Apple Developer Program, TestFlight
+from GitHub Actions).
 
 ### SOS push alerts
 
@@ -140,6 +141,7 @@ Development needs nothing more: the website uses the development VAPID key in
 
 1. **Website (Web Push).** Generate a VAPID key pair once, e.g. `npx web-push generate-vapid-keys`.
    Put it in `WEBPUSH_PUBLIC_KEY` / `WEBPUSH_PRIVATE_KEY` (see `.env.example`). Web Push needs HTTPS.
+   No Node.js? `bash deploy/generate-vapid-keys.sh` makes the same pair with `openssl`.
 2. **App (Firebase).** Create a Firebase project and add an Android app with id `com.bbgmotorrad.app`.
    Build the app with the four client values from the `google-services.json` it gives you:
    `-p:FirebaseProjectId=… -p:FirebaseAppId=… -p:FirebaseApiKey=… -p:FirebaseSenderId=…`.
@@ -195,7 +197,7 @@ dotnet ef migrations add <Name> \
 
 ## Roadmap
 
-- 📱 Publish the app: free APK from GitHub Releases (docs/ANDROID-APK.md) now; Google Play (docs/PLAY-STORE.md) and the App Store after TestFlight (docs/IOS.md) later
+- 📱 Publish the app: free APK from GitHub Releases (docs/ANDROID-APK.md) and the iPhone Home Screen app (docs/IOS.md) now; Google Play (docs/PLAY-STORE.md) and the App Store after TestFlight (docs/IOS.md) later
 - 🖼️ Photos in object storage (S3/R2) instead of the database, once the gallery outgrows Neon's free 0.5 GB
 - 🔔 SMS (emergency contact) and WhatsApp notification channels (new `INotificationChannel` implementations)
 - 🔭 OpenTelemetry tracing and central logging

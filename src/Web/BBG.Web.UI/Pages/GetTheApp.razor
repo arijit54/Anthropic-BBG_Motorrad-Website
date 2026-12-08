@@ -1,81 +1,105 @@
 @page "/app"
 @page "/android"
+@page "/iphone"
 @using Microsoft.Extensions.Options
 @inject IOptions<AppDownloadOption> Download
 @inject IAppUpdates Updates
+@inject NavigationManager Nav
 
-@* The Android app is not in a store: it is downloaded from the club's GitHub releases and installed by hand.
-   This page is the link to share with riders (WhatsApp, posters): a download button on a phone, a QR code on a computer. *@
+@* The link to share with riders (WhatsApp, posters). Neither app is in a store:
+   - iPhone: the website itself, added to the Home Screen (full screen, the app's layout, SOS alerts from iOS 16.4).
+   - Android: the APK from the club's GitHub releases.
+   A phone sees only its own section (html.ios / html.android, set in index.html); a computer sees both and a QR code. *@
 <PageTitle>Get the app · BBG MOTORRAD</PageTitle>
 
 <div class="container narrow-page legal get-app">
-    <p class="eyebrow">BBG MOTORRAD for Android</p>
+    <p class="eyebrow">BBG MOTORRAD for iPhone and Android</p>
     <h1>Get the app</h1>
 
     @if (Updates.IsApp)
     {
         <p>You are already using the app. When a new version is out, it tells you at the bottom of the screen.</p>
-        <p>To put it on another phone, open <strong>this page</strong> on that phone's browser.</p>
-    }
-    else if (string.IsNullOrWhiteSpace(Download.Value.AndroidUrl))
-    {
-        <p>The Android app isn't available for download yet. Ask a ride captain for it.</p>
+        <p>To put it on another phone, open <strong>this page</strong> in that phone's browser.</p>
     }
     else
     {
-        <p>Rides, the live ride map and SOS alerts in your pocket. Free, for every BBG rider.</p>
+        <p class="on-home-screen">You're using BBG MOTORRAD from your Home Screen: it updates by itself, there's nothing to install.
+            To put it on another phone, open this page in that phone's browser.</p>
 
-        <div class="get-app-download">
-            <div>
-                <a class="btn primary" href="@Download.Value.AndroidUrl" rel="noopener">Download for Android <Icon Name="arrow" Size="18" StrokeWidth="2" /></a>
-                <p class="muted small">An APK file, about 40 MB. Android 7 or newer.
-                    @if (!string.IsNullOrWhiteSpace(Download.Value.ReleasesUrl))
-                    {
-                        <span> · <a href="@Download.Value.ReleasesUrl" target="_blank" rel="noopener">What's new</a></span>
-                    }
-                </p>
-            </div>
+        <div class="get-app-intro">
+            <p>Rides, the live ride map and SOS alerts in your pocket. Free, for every BBG rider.</p>
             <figure class="get-app-qr">
                 @((MarkupString)_qr!)
                 <figcaption class="muted small">On a computer? Scan with your phone's camera.</figcaption>
             </figure>
         </div>
 
-        <h2>Installing it</h2>
-        <ol>
-            <li>Tap <strong>Download for Android</strong> on your phone. If the browser warns that the file might be harmful, tap <strong>Download anyway</strong>: the app isn't from the Play Store, so Android asks.</li>
-            <li>Open the downloaded file (from the notification, or <em>Files → Downloads</em>).</li>
-            <li>The first time, Android asks to <strong>allow installing unknown apps</strong> from your browser: tap <em>Settings</em>, turn on <em>Allow from this source</em>, and go back.</li>
-            <li>Tap <strong>Install</strong>, then <strong>Open</strong>, and sign in with your BBG account.</li>
-        </ol>
-        <p>If Play Protect shows <em>"Unsafe app blocked"</em> or asks to scan the app, choose <strong>More details → Install anyway</strong>
-            (or <em>Scan app</em>, then <em>Install</em>). It does that for any app from outside the Play Store.</p>
+        <section class="get-app-platform for-iphone" aria-labelledby="iphone-title">
+            <h2 id="iphone-title"><Icon Name="mobile" Size="22" StrokeWidth="2" /> iPhone and iPad</h2>
+            <p>No App Store needed: BBG MOTORRAD installs straight from this website and opens full screen, like any app.</p>
+            <ol>
+                <li>Open <strong>this page in Safari</strong> (on iOS 16.4 or newer, Chrome works too).</li>
+                <li>Tap the <strong>Share</strong> button <span class="share-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span>
+                    (at the bottom of the screen, or next to the address bar).</li>
+                <li>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+                <li>Open <strong>BBG Motorrad</strong> from your Home Screen and sign in.</li>
+            </ol>
+            <p><strong>SOS alerts:</strong> in the Home Screen app, go to <em>Profile → SOS alerts</em> and turn them on, then tap <em>Allow</em>.
+                iPhones only deliver alerts to the Home Screen app, not to a Safari tab, and need iOS 16.4 or newer
+                (<em>Settings → General → About</em>).</p>
+            <p class="muted small">Updates arrive by themselves: every time you open it, you get the latest version.</p>
+        </section>
 
-        <h2>Updates</h2>
-        <p>When a new version is out, the app says so at the bottom of the screen. Tap <strong>Update now</strong>: the app downloads it
-            and Android asks once more, <em>"Do you want to update this app?"</em>. Tap <strong>Update</strong>. The app closes while it
-            updates; tap the <em>BBG Motorrad updated</em> notification (or the app icon) to carry on. You stay signed in.</p>
-        <p class="muted small">The first time, Android may ask you to allow BBG Motorrad to install apps: turn on <em>Allow from this source</em>
-            and go back. On Android 12 and newer, later updates often install without asking at all.</p>
+        <section class="get-app-platform for-android" aria-labelledby="android-title">
+            <h2 id="android-title"><Icon Name="mobile" Size="22" StrokeWidth="2" /> Android</h2>
+            @if (string.IsNullOrWhiteSpace(Download.Value.AndroidUrl))
+            {
+                <p>The Android app isn't available for download yet. Ask a ride captain for it.</p>
+            }
+            else
+            {
+                <div class="get-app-download">
+                    <a class="btn primary" href="@Download.Value.AndroidUrl" rel="noopener">Download for Android <Icon Name="arrow" Size="18" StrokeWidth="2" /></a>
+                    <p class="muted small">An APK file, about 40 MB. Android 7 or newer.
+                        @if (!string.IsNullOrWhiteSpace(Download.Value.ReleasesUrl))
+                        {
+                            <span> · <a href="@Download.Value.ReleasesUrl" target="_blank" rel="noopener">What's new</a></span>
+                        }
+                    </p>
+                </div>
 
-        <h2>Had an earlier test version?</h2>
-        <p>If Android says <em>"App not installed"</em> or <em>"conflicts with an existing package"</em>, your phone has a test version shared
-            before. <strong>Uninstall BBG Motorrad once</strong> (long-press its icon → <em>Uninstall</em>), then install again. You only
-            need to do this once; later versions install as updates.</p>
+                <h3>Installing it</h3>
+                <ol>
+                    <li>Tap <strong>Download for Android</strong> on your phone. If the browser warns that the file might be harmful, tap <strong>Download anyway</strong>: the app isn't from the Play Store, so Android asks.</li>
+                    <li>Open the downloaded file (from the notification, or <em>Files → Downloads</em>).</li>
+                    <li>The first time, Android asks to <strong>allow installing unknown apps</strong> from your browser: tap <em>Settings</em>, turn on <em>Allow from this source</em>, and go back.</li>
+                    <li>Tap <strong>Install</strong>, then <strong>Open</strong>, and sign in with your BBG account.</li>
+                </ol>
+                <p>If Play Protect shows <em>"Unsafe app blocked"</em> or asks to scan the app, choose <strong>More details → Install anyway</strong>
+                    (or <em>Scan app</em>, then <em>Install</em>). It does that for any app from outside the Play Store.</p>
+
+                <h3>Updates</h3>
+                <p>When a new version is out, the app says so at the bottom of the screen. Tap <strong>Update now</strong>: the app downloads it
+                    and Android asks once more, <em>"Do you want to update this app?"</em>. Tap <strong>Update</strong>. The app closes while it
+                    updates; tap the <em>BBG Motorrad updated</em> notification (or the app icon) to carry on. You stay signed in.</p>
+                <p class="muted small">The first time, Android may ask you to allow BBG Motorrad to install apps: turn on <em>Allow from this source</em>
+                    and go back. On Android 12 and newer, later updates often install without asking at all.</p>
+
+                <h3>Had an earlier test version?</h3>
+                <p>If Android says <em>"App not installed"</em> or <em>"conflicts with an existing package"</em>, your phone has a test version shared
+                    before. <strong>Uninstall BBG Motorrad once</strong> (long-press its icon → <em>Uninstall</em>), then install again. You only
+                    need to do this once; later versions install as updates.</p>
+            }
+        </section>
     }
 </div>
 
 @code {
     private string? _qr;
 
-    protected override void OnParametersSet()
+    // The QR leads to this page (each phone then sees its own steps), not straight to a file.
+    protected override void OnInitialized()
     {
-        if (!Updates.IsApp && !string.IsNullOrWhiteSpace(Download.Value.AndroidUrl))
-            _qr ??= QrSvg.For(PageUrl());
+        if (!Updates.IsApp) _qr = QrSvg.For(Nav.ToAbsoluteUri("app").ToString());
     }
-
-    [Inject] private NavigationManager Nav { get; set; } = default!;
-
-    // The QR leads to this page (with the steps), not straight to the file.
-    private string PageUrl() => Nav.ToAbsoluteUri("app").ToString();
 }
