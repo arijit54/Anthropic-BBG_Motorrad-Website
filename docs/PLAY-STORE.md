@@ -27,6 +27,9 @@ which can take a few days.
 
 ## 2. Your upload key (once, on your own computer)
 
+If you already publish the APK on GitHub Releases (docs/ANDROID-APK.md), its key and secrets work here too: skip
+to step 4.
+
 The app is signed with a key only you hold. Create it with the JDK's `keytool` (Android Studio includes one):
 
 ```bash
@@ -44,9 +47,9 @@ GitHub → the repository → Settings → Secrets and variables → Actions →
 
 | Secret | Value |
 |---|---|
-| `PLAY_UPLOAD_KEYSTORE_BASE64` | the keystore as base64: `base64 -w0 bbg-upload.keystore` (macOS: `base64 -i bbg-upload.keystore`) |
-| `PLAY_UPLOAD_KEYSTORE_PASSWORD` | the keystore password |
-| `PLAY_UPLOAD_KEY_ALIAS` | `bbg-upload` |
+| `ANDROID_KEYSTORE_BASE64` | the keystore as base64: `base64 -w0 bbg-upload.keystore` (macOS: `base64 -i bbg-upload.keystore`) |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
+| `ANDROID_KEY_ALIAS` | `bbg-upload` |
 | `PLAY_SERVICE_ACCOUNT_JSON` | added in step 5 |
 
 Optional repository **variables** (same page, *Variables* tab), all public values:
@@ -146,8 +149,8 @@ production**. Google reviews the app (usually a few days), then run the workflow
 
 ## What the build sets
 
-- **Version code:** the workflow run number + 100 (above the APKs installed by hand). Play refuses a code it
-  has already seen; reruns of a failed upload get a new run number.
+- **Version code:** minutes since 1 January 2026 when the build ran, the same scheme as the GitHub Releases APKs,
+  so it always goes up. Play refuses a code it has already seen; a rerun gets a new one.
 - **Target SDK:** Android 16 (API 36), from .NET 10. Play requires the latest or the one before.
 - **Permissions:** internet, notifications, and location only while the app is open (no background
   location), so no special permission declarations are needed.

@@ -122,6 +122,10 @@ emulator. For a real phone or a release build, pass the gateway's public HTTPS a
 `-p:GatewayUrl=https://api.your-domain/`. CI builds the Android app on every push, and the iPhone app
 on a Mac whenever the app or its pages change on `main`.
 
+**Sharing the app for free:** see [docs/ANDROID-APK.md](docs/ANDROID-APK.md): the *android-apk* workflow
+publishes a signed APK on GitHub Releases, riders download it from the website's `/app` page, and the app tells
+them when a new version is out.
+
 **Google Play:** see [docs/PLAY-STORE.md](docs/PLAY-STORE.md): the upload key, the *android-release*
 workflow that builds the signed App Bundle and uploads it, the store listing and the Data safety answers.
 
@@ -191,7 +195,7 @@ dotnet ef migrations add <Name> \
 
 ## Roadmap
 
-- 📱 Publish the app: Google Play (docs/PLAY-STORE.md); App Store after TestFlight (docs/IOS.md)
+- 📱 Publish the app: free APK from GitHub Releases (docs/ANDROID-APK.md) now; Google Play (docs/PLAY-STORE.md) and the App Store after TestFlight (docs/IOS.md) later
 - 🖼️ Photos in object storage (S3/R2) instead of the database, once the gallery outgrows Neon's free 0.5 GB
 - 🔔 SMS (emergency contact) and WhatsApp notification channels (new `INotificationChannel` implementations)
 - 🔭 OpenTelemetry tracing and central logging
