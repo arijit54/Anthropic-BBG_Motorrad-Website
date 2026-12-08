@@ -26,8 +26,17 @@ public static partial class MapLinks
         return latitude is >= -90 and <= 90 && longitude is >= -180 and <= 180;
     }
 
-    public static bool TryLink(string text, out Uri link) =>
-        Uri.TryCreate(text.Trim(), UriKind.Absolute, out link!) && link.Scheme is "https" or "http";
+    /// <summary>
+    /// A link anywhere in the text: sharing from the Google Maps app often copies the place's name with it
+    /// ("The Barfung Retreat https://maps.app.goo.gl/…").
+    /// </summary>
+    public static bool TryLink(string text, out Uri link)
+    {
+        link = null!;
+        var m = LinkPattern().Match(text);
+        return m.Success && Uri.TryCreate(m.Value.TrimEnd('.', ',', ')', ']', '"', '\''), UriKind.Absolute, out link!)
+               && link.Scheme is "https" or "http";
+    }
 
     /// <summary>Google's short share links, which redirect to the full map link.</summary>
     public static bool IsShortLink(Uri link) =>
@@ -98,6 +107,9 @@ public static partial class MapLinks
 
     [GeneratedRegex(@"^\s*(?<lat>-?\d{1,2}\.\d+)\s*°?\s*(?<ns>[NS])?\s*[,;\s]\s*(?<lon>-?\d{1,3}\.\d+)\s*°?\s*(?<ew>[EW])?\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex CoordinatesPattern();
+
+    [GeneratedRegex(@"https?://\S+", RegexOptions.IgnoreCase)]
+    private static partial Regex LinkPattern();
 
     [GeneratedRegex(@"!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)")]
     private static partial Regex PinPattern();

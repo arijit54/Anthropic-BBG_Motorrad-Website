@@ -106,6 +106,16 @@ public class PlaceSearchTests
         Assert.Equal(87.8702, place.Longitude, 6);
     }
 
+    [Theory]
+    [InlineData("The Barfung Retreat https://maps.app.goo.gl/h6XMy2UkpeiZWPBp9")]
+    [InlineData("The Barfung Retreat\nRavangla, Sikkim\nhttps://maps.app.goo.gl/h6XMy2UkpeiZWPBp9?g_st=aw")]
+    [InlineData("  https://maps.app.goo.gl/h6XMy2UkpeiZWPBp9.  ")]
+    public async Task A_link_pasted_with_other_text_is_still_used(string pasted)
+    {
+        var found = await Search(pasted, expandsTo: new Uri("https://www.google.com/maps/place/The+Barfung+Retreat/data=!3d27.3001!4d88.3702"));
+        Assert.Equal("The Barfung Retreat", Assert.Single(found).Name);
+    }
+
     [Fact]
     public async Task A_short_link_that_cannot_be_expanded_finds_nothing() =>
         Assert.Empty(await Search("https://maps.app.goo.gl/AbCd123", expandsTo: null));
@@ -164,11 +174,11 @@ public class PlaceSearchTests
     public async Task Short_links_are_followed_only_through_google()
     {
         var hops = new Queue<(HttpStatusCode, string?)>([(HttpStatusCode.Found, "https://evil.example.com/maps/@1.0,2.0,3z")]);
-        var resolver = new GoogleMapLinkResolver(new HttpClient(new Redirects(hops)), NullLogger<GoogleMapLinkResolver>.Instance);
+        var resolver = new GoogleMapLinkResolver(new HttpClient(new Redirects(hops)), new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()), NullLogger<GoogleMapLinkResolver>.Instance);
         Assert.Null(await resolver.ExpandAsync(new Uri("https://maps.app.goo.gl/x"), CancellationToken.None));
 
         hops = new Queue<(HttpStatusCode, string?)>([(HttpStatusCode.Found, "https://www.google.com/maps/place/X/@22.5,88.3,17z")]);
-        resolver = new GoogleMapLinkResolver(new HttpClient(new Redirects(hops)), NullLogger<GoogleMapLinkResolver>.Instance);
+        resolver = new GoogleMapLinkResolver(new HttpClient(new Redirects(hops)), new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()), NullLogger<GoogleMapLinkResolver>.Instance);
         Assert.Equal("www.google.com", (await resolver.ExpandAsync(new Uri("https://maps.app.goo.gl/x"), CancellationToken.None))!.Host);
     }
 
