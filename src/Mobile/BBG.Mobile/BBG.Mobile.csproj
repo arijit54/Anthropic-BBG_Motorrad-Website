@@ -70,7 +70,8 @@
 
   <!-- iPhone and iPad: SOS alerts come straight from Apple's push service (Platforms/iOS/Push), no Firebase. -->
   <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
-    <CodesignEntitlements>Platforms\iOS\Entitlements.plist</CodesignEntitlements>
+    <!-- Push entitlements on device builds only (always signed): the simulator would otherwise demand a signing certificate. -->
+    <CodesignEntitlements Condition="$(RuntimeIdentifier.StartsWith('ios-'))">Platforms\iOS\Entitlements.plist</CodesignEntitlements>
   </PropertyGroup>
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
     <BundleResource Include="Platforms\iOS\PrivacyInfo.xcprivacy" LogicalName="PrivacyInfo.xcprivacy" />
