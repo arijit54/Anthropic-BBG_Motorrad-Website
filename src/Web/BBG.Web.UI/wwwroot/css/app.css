@@ -512,8 +512,9 @@ details.admin-tools input { margin: 12px 0; }
 .live-side { display: flex; flex-direction: column; gap: 16px; }
 .live-side > .card { margin-top: 0; }
 
+/* isolation keeps Leaflet's own layers (z-index 400 to 1000) inside the map, below the sticky header (z-index 40). */
 .live-map { position: sticky; top: 88px; height: calc(100vh - 140px); min-height: 420px; border-radius: var(--bbg-radius-card-web);
-    overflow: hidden; border: 1px solid var(--bbg-border); background: #0F0F0F; }
+    overflow: hidden; border: 1px solid var(--bbg-border); background: #0F0F0F; isolation: isolate; z-index: 0; }
 .live-map-canvas { position: absolute; inset: 0; background: #0F0F0F; }
 /* Dark map without a dark tile provider: invert the light tiles, keep markers untouched. */
 .live-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) grayscale(1) brightness(.72) contrast(1.12); }
