@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into the manifest only for GitHub release builds (-p:UpdateRepository=owner/name, see BBG.Mobile.csproj),
+     so the app can install its own updates (Platforms/Android/Updates/ApkInstaller.cs). Play Store builds don't ask for it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+</manifest>

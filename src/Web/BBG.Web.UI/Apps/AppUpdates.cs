@@ -14,12 +14,35 @@ public interface IAppUpdates
 
     /// <summary>A newer release, or null when this is the latest (or it couldn't be checked).</summary>
     Task<AppUpdate?> CheckAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>True when the app can download and install an update itself; otherwise riders download the APK.</summary>
+    bool CanInstall { get; }
+
+    /// <summary>
+    /// Downloads the update, reporting progress from 0 to 1, then hands it to the system to install. Android asks
+    /// the rider to confirm (unless it allows the app to update itself) and closes the app while it installs.
+    /// Completes when the system has finished with it: <see cref="UpdateInstallOutcome.Installing"/> means the
+    /// app is about to be replaced.
+    /// </summary>
+    Task<UpdateInstallResult> InstallAsync(AppUpdate update, IProgress<double>? progress = null, CancellationToken cancellationToken = default);
+}
+
+public enum UpdateInstallOutcome { Installing, Cancelled, Failed }
+
+public sealed record UpdateInstallResult(UpdateInstallOutcome Outcome, string? Error = null)
+{
+    public static readonly UpdateInstallResult Installing = new(UpdateInstallOutcome.Installing);
+    public static readonly UpdateInstallResult Cancelled = new(UpdateInstallOutcome.Cancelled);
+    public static UpdateInstallResult Failed(string error) => new(UpdateInstallOutcome.Failed, error);
 }
 
 internal sealed class NoAppUpdates : IAppUpdates
 {
     public bool IsApp => false;
+    public bool CanInstall => false;
     public Task<AppUpdate?> CheckAsync(CancellationToken cancellationToken = default) => Task.FromResult<AppUpdate?>(null);
+    public Task<UpdateInstallResult> InstallAsync(AppUpdate update, IProgress<double>? progress = null, CancellationToken cancellationToken = default) =>
+        Task.FromResult(UpdateInstallResult.Failed("Updates are installed from the app."));
 }
 
 /// <summary>

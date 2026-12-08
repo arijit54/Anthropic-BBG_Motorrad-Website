@@ -49,6 +49,10 @@
     <!-- APK releases: -p:UpdateRepository=owner/name makes the app offer newer GitHub Releases (android-apk workflow). -->
     <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" />
   </ItemGroup>
+  <!-- Only release builds that update themselves may install packages (Play Store builds must not ask for it). -->
+  <ItemGroup Condition="'$(UpdateRepository)' != '' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <AndroidManifestOverlay Include="Platforms\Android\SelfUpdate.xml" />
+  </ItemGroup>
 
   <ItemGroup>
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.png" ForegroundScale="0.62" Color="#0A0A0A" />

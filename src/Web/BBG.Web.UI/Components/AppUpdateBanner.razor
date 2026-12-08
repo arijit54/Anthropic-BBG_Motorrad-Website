@@ -1,27 +1,99 @@
+@implements IDisposable
 @inject IAppUpdates Updates
 
-@* In the app only: a newer APK has been published. Installing it over the running app keeps the rider signed in
-   (same signing key). Hidden for the rest of the visit once closed. *@
+@* In the app only: a newer version has been published. Where the app can install it itself, "Update" downloads it
+   with a progress bar and hands it to Android, which asks to confirm and reopens nothing by itself (the app shows
+   an "Updated" notification to tap). Otherwise it links to the APK. Hidden for the rest of the visit once closed. *@
 @if (_update is not null && !_hidden)
 {
-    <div class="verify-banner update-banner" role="status">
-        <span class="verify-banner-icon" aria-hidden="true"><Icon Name="arrow" Size="18" StrokeWidth="2" /></span>
+    <div class="verify-banner update-banner" role="status" aria-live="polite">
+        <span class="verify-banner-icon" aria-hidden="true"><Icon Name="up" Size="18" StrokeWidth="2.4" /></span>
         <p>
-            <span>BBG Motorrad <strong>@_update.Version</strong> is out.</span>
-            <a class="link" href="@_update.DownloadUrl" target="_blank" rel="noopener">Download the update</a>
+            @switch (_state)
+            {
+                case State.Downloading:
+                    <span>Downloading <strong>@_update.Version</strong>… @((int)(_progress * 100))%</span>
+                    <span class="update-progress" aria-hidden="true"><span style="width:@((_progress * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></span>
+                    break;
+                case State.Installing:
+                    <span>Tap <strong>Update</strong> in the window that opens. The app closes while it updates, then tap the <em>Updated</em> notification to reopen it.</span>
+                    break;
+                case State.Failed:
+                    <span>Couldn't update: @_error</span>
+                    <button type="button" class="link" @onclick="Install">Try again</button>
+                    <a class="link" href="@_update.DownloadUrl" target="_blank" rel="noopener">Download it instead</a>
+                    break;
+                default:
+                    <span>BBG Motorrad <strong>@_update.Version</strong> is out.</span>
+                    @if (Updates.CanInstall)
+                    {
+                        <button type="button" class="link" @onclick="Install">Update now</button>
+                    }
+                    else
+                    {
+                        <a class="link" href="@_update.DownloadUrl" target="_blank" rel="noopener">Download the update</a>
+                    }
+                    break;
+            }
         </p>
-        <button type="button" class="verify-banner-close" aria-label="Hide this notice" @onclick="() => _hidden = true"><Icon Name="close" Size="18" /></button>
+        @if (_state is not (State.Downloading or State.Installing))
+        {
+            <button type="button" class="verify-banner-close" aria-label="Hide this notice" @onclick="() => _hidden = true"><Icon Name="close" Size="18" /></button>
+        }
     </div>
 }
 
 @code {
+    private enum State { Ready, Downloading, Installing, Failed }
+
     private static bool _hidden;
+    private readonly CancellationTokenSource _cts = new();
     private AppUpdate? _update;
+    private State _state;
+    private double _progress;
+    private string? _error;
+    private DateTime _lastPaint;
 
     protected override async Task OnInitializedAsync()
     {
         if (!Updates.IsApp) return;
-        try { _update = await Updates.CheckAsync(); }
+        try { _update = await Updates.CheckAsync(_cts.Token); }
         catch { _update = null; } // an update notice is never worth an error
+    }
+
+    private async Task Install()
+    {
+        if (_update is null) return;
+        _state = State.Downloading;
+        _progress = 0;
+        var progress = new Progress<double>(p =>
+        {
+            _progress = p;
+            if (p >= 1) _state = State.Installing;
+            // Repaint at most ~8 times a second while downloading.
+            if (p >= 1 || DateTime.UtcNow - _lastPaint > TimeSpan.FromMilliseconds(120))
+            {
+                _lastPaint = DateTime.UtcNow;
+                _ = InvokeAsync(StateHasChanged);
+            }
+        });
+
+        UpdateInstallResult result;
+        try { result = await Updates.InstallAsync(_update, progress, _cts.Token); }
+        catch (OperationCanceledException) { return; }
+        catch (Exception) { result = UpdateInstallResult.Failed("the download stopped. Check your connection."); }
+
+        (_state, _error) = result.Outcome switch
+        {
+            UpdateInstallOutcome.Installing => (State.Installing, null),
+            UpdateInstallOutcome.Cancelled => (State.Ready, null),
+            _ => (State.Failed, result.Error),
+        };
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
     }
 }

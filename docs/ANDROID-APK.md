@@ -7,8 +7,8 @@ store account. Riders get it from the website:
   *Download for Android* button and the install steps; on a computer, a QR code to scan with the phone.
 - The download itself is always the newest release:
   `https://github.com/arijit54/Anthropic-BBG_Motorrad-Website/releases/latest/download/BBG-Motorrad.apk`
-- The app checks for a newer release each time it starts and shows **"BBG Motorrad 1.x is out · Download the
-  update"** at the bottom of the screen. Installing over the old version keeps the rider signed in.
+- The app checks for a newer release each time it starts and shows **"BBG Motorrad 1.x is out · Update now"** at
+  the bottom of the screen. See *Updating inside the app* below.
 
 Every release must be signed with **the same key**, otherwise Android refuses to install it as an update. So the
 key is created once and kept safe, and GitHub signs every build with it.
@@ -72,6 +72,30 @@ The APKs shared before this were signed with throw-away test keys. Android can't
 not installed"*. They **uninstall BBG Motorrad once** and install from `/app`; from then on updates install
 over the top. The `/app` page explains this.
 
+## Updating inside the app
+
+From version 1.1 on, *Update now* installs the new version without leaving the app:
+
+1. The app downloads the release itself, with a progress bar in the notice.
+2. It hands it to Android's package installer, the same way app stores do. Android checks the new APK is signed
+   with the same key as the installed app, then asks *"Do you want to update this app?"*. The rider taps
+   **Update**. The first time, Android may first ask to allow BBG Motorrad to install apps (*Allow from this
+   source*).
+3. Android closes the app while it replaces it. When it's done, a **BBG Motorrad updated · Tap to open**
+   notification brings the rider back, still signed in.
+
+On Android 12 and newer the app asks Android to skip the confirmation. Android allows that once the app itself
+installed the version being replaced, so from the second in-app update on it usually installs with no questions.
+No app outside the Play Store can update without Android closing it, or (the first time) without the rider
+confirming.
+
+Riders on **1.0** get the older notice that downloads the APK in the browser; they install it the old way once,
+and in-app updates work from then on.
+
+The install permission (`REQUEST_INSTALL_PACKAGES`) is only in the GitHub release builds
+(`src/Mobile/BBG.Mobile/Platforms/Android/SelfUpdate.xml`, added when the build sets `UpdateRepository`); the
+Google Play bundle doesn't ask for it, as Play doesn't allow it for apps like this one.
+
 ## What riders see when installing
 
 Android protects people from apps outside the Play Store, so the first install asks a few questions; `/app`
@@ -87,7 +111,8 @@ walks through them:
 |---|---|
 | The workflow | `.github/workflows/android-apk.yml` |
 | Download page | `src/Web/BBG.Web.UI/Pages/GetTheApp.razor` (`/app`, also `/android`) |
-| Update notice | `src/Web/BBG.Web.UI/Components/AppUpdateBanner.razor`, checked by `src/Mobile/BBG.Mobile/Services/GitHubAppUpdates.cs` |
+| Update notice | `src/Web/BBG.Web.UI/Components/AppUpdateBanner.razor`, checked and downloaded by `src/Mobile/BBG.Mobile/Services/GitHubAppUpdates.cs` |
+| In-app install | `src/Mobile/BBG.Mobile/Platforms/Android/Updates/ApkInstaller.cs` (install session, Android's answers, the "Updated" notification) |
 | Download link on the website | `ANDROID_APP_URL` and `ANDROID_RELEASES_URL` on the Render static site (`render.yaml`); empty hides the page's button and the menu link |
 
 Builds made without `-p:UpdateRepository=owner/name` (local builds, the Play Store bundle) never check GitHub
