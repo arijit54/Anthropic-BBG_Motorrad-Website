@@ -254,6 +254,13 @@ services:
         sync: false
       - key: Email__FromAddress
         sync: false
+      # SOS alerts on iPhone, sent straight to Apple. See docs/IOS.md "Alerts on iPhone".
+      - key: Push__Apns__KeyId
+        sync: false
+      - key: Push__Apns__TeamId
+        sync: false
+      - key: Push__Apns__PrivateKey      # the .p8 file's contents
+        sync: false
   - type: web
     name: bbgmotorrad-tracking
     runtime: docker

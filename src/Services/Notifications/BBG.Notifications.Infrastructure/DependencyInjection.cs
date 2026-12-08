@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace BBG.Notifications.Infrastructure;
 
@@ -70,6 +71,24 @@ public static class DependencyInjection
         else if (options.LogWhenNotConfigured)
         {
             services.AddSingleton<IPushSender>(sp => new LoggingPushSender(PushPlatform.WebPush, sp.GetRequiredService<ILogger<LoggingPushSender>>()));
+        }
+
+        if (options.Apns.IsConfigured)
+        {
+            services.TryAddSingleton(TimeProvider.System);
+            services.AddSingleton<ApnsTokenSigner>();
+            // APNs speaks HTTP/2 only.
+            services.AddHttpClient<IPushSender, ApnsPushSender>("push-apns", c =>
+                {
+                    c.BaseAddress = new Uri(options.Apns.Host);
+                    c.DefaultRequestVersion = System.Net.HttpVersion.Version20;
+                    c.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionExact;
+                })
+                .AddStandardResilienceHandler(r => r.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(15));
+        }
+        else if (options.LogWhenNotConfigured)
+        {
+            services.AddSingleton<IPushSender>(sp => new LoggingPushSender(PushPlatform.Apns, sp.GetRequiredService<ILogger<LoggingPushSender>>()));
         }
     }
 }

@@ -26,6 +26,7 @@ internal sealed class PushConfiguration(IOptions<PushOptions> options) : IPushCo
         var platforms = new List<string>();
         if (o.Fcm.IsConfigured || o.LogWhenNotConfigured) platforms.Add("fcm");
         if (o.WebPush.IsConfigured) platforms.Add("webpush");
+        if (o.Apns.IsConfigured || o.LogWhenNotConfigured) platforms.Add("apns");
         return new PushConfigDto(o.WebPush.IsConfigured ? o.WebPush.PublicKey : null, platforms);
     }
 }

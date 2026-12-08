@@ -6,6 +6,7 @@ public sealed class PushOptions
 
     public FcmOptions Fcm { get; set; } = new();
     public WebPushOptions WebPush { get; set; } = new();
+    public ApnsOptions Apns { get; set; } = new();
 
     /// <summary>Development: write pushes for unconfigured platforms to the log instead of dropping them.</summary>
     public bool LogWhenNotConfigured { get; set; }
@@ -35,4 +36,31 @@ public sealed class WebPushOptions
     public string? PrivateKey { get; set; }
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(PublicKey) && !string.IsNullOrWhiteSpace(PrivateKey);
+}
+
+/// <summary>
+/// Apple Push Notification service with token-based authentication: one .p8 signing key from the Apple
+/// Developer account (Certificates, Identifiers &amp; Profiles → Keys, with "Apple Push Notifications service"
+/// ticked). The same key works for every app on the team and does not expire.
+/// </summary>
+public sealed class ApnsOptions
+{
+    /// <summary>The key's 10-character Key ID.</summary>
+    public string? KeyId { get; set; }
+    /// <summary>The 10-character Team ID of the Apple Developer account.</summary>
+    public string? TeamId { get; set; }
+    /// <summary>The app's bundle identifier: the topic every alert is sent to.</summary>
+    public string BundleId { get; set; } = "com.bbgmotorrad.app";
+    /// <summary>The contents of the .p8 file (PEM, "-----BEGIN PRIVATE KEY-----"…). A secret.</summary>
+    public string? PrivateKey { get; set; }
+    /// <summary>
+    /// Development builds installed from Xcode get sandbox tokens; TestFlight and App Store builds get
+    /// production tokens. Leave false for TestFlight and the App Store.
+    /// </summary>
+    public bool UseSandbox { get; set; }
+
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(KeyId) && !string.IsNullOrWhiteSpace(TeamId)
+        && !string.IsNullOrWhiteSpace(BundleId) && !string.IsNullOrWhiteSpace(PrivateKey);
+
+    public string Host => UseSandbox ? "https://api.sandbox.push.apple.com/" : "https://api.push.apple.com/";
 }
