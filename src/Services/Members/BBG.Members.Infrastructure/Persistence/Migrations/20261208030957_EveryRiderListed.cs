@@ -25,7 +25,7 @@ namespace BBG.Members.Infrastructure.Persistence.Migrations
             migrationBuilder.Sql("""
                 WITH named AS (
                     SELECT "Id", "JoinedAt",
-                           trim(both '-' from left(trim(both '-' from regexp_replace(lower("FullName"), '[^a-z0-9]+', '-', 'g')), 23)) AS stem
+                           trim(both '-' from left(trim(both '-' from regexp_replace(translate(lower("FullName"), 'áàâäãåāéèêëēíìîïīóòôöõøōúùûüūñçýÿ', 'aaaaaaaeeeeeiiiiiooooooouuuuuncyy'), '[^a-z0-9]+', '-', 'g')), 23)) AS stem
                     FROM members.members WHERE "Handle" IS NULL
                 ), usable AS (
                     SELECT "Id", "JoinedAt",
