@@ -10,6 +10,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddNotificationsApplication(this IServiceCollection services)
     {
+        services.AddScoped<ICommandHandler<EraseMemberDataCommand>, EraseMemberDataHandler>();
         services.AddScoped<INotificationDispatcher, NotificationDispatcher>();
         // Order matters: the dispatcher runs channels in this order, so urgent pushes go out first.
         services.AddScoped<INotificationChannel, PushNotificationChannel>();

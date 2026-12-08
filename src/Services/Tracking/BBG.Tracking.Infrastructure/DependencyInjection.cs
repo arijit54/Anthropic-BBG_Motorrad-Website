@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddDbContext<TrackingDbContext>(o => o.UseNpgsql(
             configuration.GetConnectionString("TrackingDb"),
             npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "tracking")));
+        services.AddScoped<IMemberDataEraser, MemberDataEraser>();
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<TrackingDbContext>());
         services.AddScoped<IRideSessionRepository, RideSessionRepository>();
         services.AddScoped<IRiderPositionRepository, RiderPositionRepository>();

@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddDbContext<GearDbContext>(o => o.UseNpgsql(
             configuration.GetConnectionString("GearDb"),
             npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "gear")));
+        services.AddScoped<IMemberDataEraser, MemberDataEraser>();
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<GearDbContext>());
         services.AddScoped<IGearListingRepository, GearListingRepository>();
         services.AddScoped<IGearInterestRepository, GearInterestRepository>();

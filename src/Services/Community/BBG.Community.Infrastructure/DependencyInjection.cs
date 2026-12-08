@@ -14,6 +14,7 @@ public static class DependencyInjection
         services.AddDbContext<CommunityDbContext>(o => o.UseNpgsql(
             configuration.GetConnectionString("CommunityDb"),
             npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "community")));
+        services.AddScoped<IMemberDataEraser, MemberDataEraser>();
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<CommunityDbContext>());
         services.AddScoped<IPhotoRepository, PhotoRepository>();
         services.AddScoped<IStoryRepository, StoryRepository>();

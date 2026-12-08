@@ -41,3 +41,9 @@ public interface ICommunityReadModel
 
 /// <summary>Who is asking, as the gateway's token says.</summary>
 public sealed record Viewer(Guid MemberId, string Name, bool IsCaptain);
+
+/// <summary>Deletes everything this service stores about one member. Safe to repeat.</summary>
+public interface IMemberDataEraser
+{
+    Task EraseAsync(Guid memberId, CancellationToken cancellationToken);
+}

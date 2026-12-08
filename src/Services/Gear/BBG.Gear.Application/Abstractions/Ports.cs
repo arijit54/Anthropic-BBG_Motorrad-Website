@@ -58,3 +58,9 @@ public interface IGearReadModel
     Task<IReadOnlyList<GearInterestDto>> ListInterestsAsync(Guid listingId, CancellationToken cancellationToken);
     Task<ImageDto?> GetImageAsync(Guid photoId, ImageVariant variant, CancellationToken cancellationToken);
 }
+
+/// <summary>Deletes everything this service stores about one member. Safe to repeat.</summary>
+public interface IMemberDataEraser
+{
+    Task EraseAsync(Guid memberId, CancellationToken cancellationToken);
+}

@@ -17,6 +17,8 @@ public class SubmitRegistrationTests
             Task.FromResult(Items.Any(r => r.RideId == rideId && r.MemberId == memberId && r.IsActive));
         public Task<IReadOnlyList<RideRegistration>> ListActiveForRideAsync(Guid rideId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<RideRegistration>>(Items.Where(r => r.RideId == rideId && r.IsActive).ToList());
+        public Task<IReadOnlyList<RideRegistration>> ListActiveForMemberAsync(Guid memberId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<RideRegistration>>(Items.Where(r => r.MemberId == memberId && r.IsActive).ToList());
         public void Add(RideRegistration registration) => Items.Add(registration);
     }
 
@@ -103,5 +105,27 @@ public class SubmitRegistrationTests
 
         var second = await Handler(ride).HandleAsync(new SubmitRegistrationCommand(ride.Id, memberId), CancellationToken.None);
         Assert.Equal(RegistrationErrors.AlreadyRegistered, second.Error);
+    }
+
+    [Fact]
+    public async Task A_deleted_account_gives_up_its_seats_through_the_usual_cancellation()
+    {
+        var memberId = Guid.NewGuid();
+        var mine = RideRegistration.Submit(Guid.NewGuid(), memberId, "Spiti", _clock.Now.AddDays(9), _clock.Now);
+        var alsoMine = RideRegistration.Submit(Guid.NewGuid(), memberId, "Sikkim", _clock.Now.AddDays(20), _clock.Now);
+        var someoneElses = RideRegistration.Submit(mine.RideId, Guid.NewGuid(), "Spiti", _clock.Now.AddDays(9), _clock.Now);
+        _registrations.Items.AddRange([mine, alsoMine, someoneElses]);
+
+        var handler = new EraseMemberDataHandler(_registrations, _outbox, _uow, _clock);
+        Assert.True((await handler.HandleAsync(new EraseMemberDataCommand(memberId), CancellationToken.None)).IsSuccess);
+
+        Assert.False(mine.IsActive);
+        Assert.False(alsoMine.IsActive);
+        Assert.True(someoneElses.IsActive);
+        Assert.Equal(2, _outbox.Events.OfType<RideRegistrationCancelled>().Count());
+
+        // Repeating it (a retried deletion) changes nothing more.
+        await handler.HandleAsync(new EraseMemberDataCommand(memberId), CancellationToken.None);
+        Assert.Equal(2, _outbox.Events.OfType<RideRegistrationCancelled>().Count());
     }
 }

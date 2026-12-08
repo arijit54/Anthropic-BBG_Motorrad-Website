@@ -63,3 +63,9 @@ public interface IMemberReadModel
     Task<RiderProfileDto?> GetPublicRiderAsync(string handle, CancellationToken cancellationToken);
     Task<PhotoFileDto?> GetPhotoAsync(Guid photoId, PhotoVariant variant, CancellationToken cancellationToken);
 }
+
+/// <summary>Deletes everything this service stores about one member. Safe to repeat.</summary>
+public interface IMemberDataEraser
+{
+    Task EraseAsync(Guid memberId, CancellationToken cancellationToken);
+}

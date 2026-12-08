@@ -9,6 +9,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddGearApplication(this IServiceCollection services)
     {
+        services.AddScoped<ICommandHandler<EraseMemberDataCommand>, EraseMemberDataHandler>();
         services.AddScoped<ICommandHandler<CreateListingCommand, Guid>, CreateListingHandler>();
         services.AddScoped<ICommandHandler<EditListingCommand>, EditListingHandler>();
         services.AddScoped<ICommandHandler<AddPhotoCommand, GearPhotoDto>, AddPhotoHandler>();

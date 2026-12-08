@@ -14,6 +14,7 @@ public static class DependencyInjection
         services.AddDbContext<MembersDbContext>(o => o.UseNpgsql(
             configuration.GetConnectionString("MembersDb"),
             npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "members")));
+        services.AddScoped<IMemberDataEraser, MemberDataEraser>();
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<MembersDbContext>());
         services.AddScoped<IMemberRepository, MemberRepository>();
         services.AddScoped<IMotorcyclePhotoStore, MotorcyclePhotoStore>();

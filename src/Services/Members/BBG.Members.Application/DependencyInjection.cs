@@ -9,6 +9,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddMembersApplication(this IServiceCollection services)
     {
+        services.AddScoped<ICommandHandler<EraseMemberDataCommand>, EraseMemberDataHandler>();
         services.AddScoped<ICommandHandler<CreateProfileCommand>, CreateProfileHandler>();
         services.AddScoped<ICommandHandler<UpdateProfileCommand>, UpdateProfileHandler>();
         services.AddScoped<ICommandHandler<AddMotorcycleCommand, Guid>, AddMotorcycleHandler>();

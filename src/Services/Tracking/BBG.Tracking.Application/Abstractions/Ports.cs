@@ -72,3 +72,9 @@ public interface ILiveRideFeed
     Task PositionsChangedAsync(Guid rideId, IReadOnlyList<RiderPositionDto> positions, CancellationToken cancellationToken);
     Task SosChangedAsync(SosAlertDto alert, CancellationToken cancellationToken);
 }
+
+/// <summary>Deletes everything this service stores about one member. Safe to repeat.</summary>
+public interface IMemberDataEraser
+{
+    Task EraseAsync(Guid memberId, CancellationToken cancellationToken);
+}

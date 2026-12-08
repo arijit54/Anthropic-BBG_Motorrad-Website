@@ -8,6 +8,7 @@ public interface IRegistrationRepository
     Task<RideRegistration?> GetAsync(Guid registrationId, CancellationToken cancellationToken);
     Task<bool> HasActiveRegistrationAsync(Guid rideId, Guid memberId, CancellationToken cancellationToken);
     Task<IReadOnlyList<RideRegistration>> ListActiveForRideAsync(Guid rideId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<RideRegistration>> ListActiveForMemberAsync(Guid memberId, CancellationToken cancellationToken);
     void Add(RideRegistration registration);
 }
 

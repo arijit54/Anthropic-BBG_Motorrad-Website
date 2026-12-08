@@ -16,5 +16,9 @@ internal sealed class InternalRegistrationEndpoints : IEndpointModule
         group.MapGet("/rides/{rideId:guid}/confirmed-members", async (Guid rideId,
                 IQueryHandler<ListConfirmedRidersQuery, IReadOnlyList<Guid>> handler, CancellationToken ct) =>
             (await handler.HandleAsync(new ListConfirmedRidersQuery(rideId), ct)).ToHttpResult(ids => Results.Ok(ids)));
+
+        // Account deletion: Identity calls this before it deletes the login.
+        group.MapDelete("/members/{memberId:guid}", async (Guid memberId, ICommandHandler<EraseMemberDataCommand> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(new EraseMemberDataCommand(memberId), ct)).ToHttpResult(() => Results.NoContent()));
     }
 }

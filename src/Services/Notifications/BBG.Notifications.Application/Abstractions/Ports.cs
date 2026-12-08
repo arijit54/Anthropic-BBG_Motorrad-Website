@@ -86,3 +86,9 @@ public interface IPushConfiguration
 {
     PushConfigDto Describe();
 }
+
+/// <summary>Deletes everything this service stores about one member. Safe to repeat.</summary>
+public interface IMemberDataEraser
+{
+    Task EraseAsync(Guid memberId, CancellationToken cancellationToken);
+}

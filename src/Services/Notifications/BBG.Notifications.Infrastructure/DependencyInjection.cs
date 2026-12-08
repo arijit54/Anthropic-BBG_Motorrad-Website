@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddDbContext<NotificationsDbContext>(o => o.UseNpgsql(
             configuration.GetConnectionString("NotificationsDb"),
             npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", "notifications")));
+        services.AddScoped<IMemberDataEraser, MemberDataEraser>();
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<NotificationsDbContext>());
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<INotificationReadModel, NotificationReadModel>();

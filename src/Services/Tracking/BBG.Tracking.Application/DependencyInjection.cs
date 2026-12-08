@@ -9,6 +9,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddTrackingApplication(this IServiceCollection services)
     {
+        services.AddScoped<ICommandHandler<EraseMemberDataCommand>, EraseMemberDataHandler>();
         services.AddScoped<ICommandHandler<StartLiveSessionCommand, RideSessionDto>, StartLiveSessionHandler>();
         services.AddScoped<ICommandHandler<EndLiveSessionCommand, RideSessionDto>, EndLiveSessionHandler>();
         services.AddScoped<ICommandHandler<ReportPositionsCommand, PositionsAccepted>, ReportPositionsHandler>();

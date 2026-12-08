@@ -17,5 +17,8 @@ internal sealed class RegistrationRepository(RegistrationsDbContext db) : IRegis
     public async Task<IReadOnlyList<RideRegistration>> ListActiveForRideAsync(Guid rideId, CancellationToken cancellationToken) =>
         await db.Registrations.Where(r => r.RideId == rideId && ActiveStatuses.Contains(r.Status)).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<RideRegistration>> ListActiveForMemberAsync(Guid memberId, CancellationToken cancellationToken) =>
+        await db.Registrations.Where(r => r.MemberId == memberId && ActiveStatuses.Contains(r.Status)).ToListAsync(cancellationToken);
+
     public void Add(RideRegistration registration) => db.Registrations.Add(registration);
 }

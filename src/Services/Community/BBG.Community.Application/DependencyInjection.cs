@@ -9,6 +9,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddCommunityApplication(this IServiceCollection services)
     {
+        services.AddScoped<ICommandHandler<EraseMemberDataCommand>, EraseMemberDataHandler>();
         services.AddScoped<ICommandHandler<SharePhotoCommand, PhotoDto>, SharePhotoHandler>();
         services.AddScoped<ICommandHandler<PublishPhotoCommand>, PublishPhotoHandler>();
         services.AddScoped<ICommandHandler<RemovePhotoCommand>, RemovePhotoHandler>();
