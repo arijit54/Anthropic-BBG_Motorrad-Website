@@ -41,7 +41,7 @@ jobs:
       - run: xcodebuild -version && dotnet --info | head -20
       - name: Build (no signing needed for the simulator)
         run: >
-          dotnet build src/Mobile/BBG.Mobile/BBG.Mobile.csproj -c Debug -f net10.0-ios
+          dotnet build src/Mobile/BBG.Mobile/BBG.Mobile.csproj -c Debug -f net10.0-ios -p:TargetFrameworks=net10.0-ios
           -p:RuntimeIdentifier=iossimulator-arm64
           -p:GatewayUrl=https://bbgmotorrad-gateway.onrender.com/
       - name: Check the app bundle
@@ -91,7 +91,7 @@ jobs:
 
       - name: Build the signed app (.ipa)
         run: >
-          dotnet publish src/Mobile/BBG.Mobile/BBG.Mobile.csproj -c Release -f net10.0-ios
+          dotnet publish src/Mobile/BBG.Mobile/BBG.Mobile.csproj -c Release -f net10.0-ios -p:TargetFrameworks=net10.0-ios
           -p:RuntimeIdentifier=ios-arm64 -p:ArchiveOnBuild=true
           -p:CodesignKey="Apple Distribution" -p:CodesignProvision="$PROFILE_UUID"
           -p:ApplicationVersion=${{ github.run_number }}

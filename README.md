@@ -37,7 +37,7 @@ src/
     BBG.Web.UI      Razor class library: pages, styles + API clients (shared by website and app)
     BBG.Web         Blazor WebAssembly host (the website)
   Mobile/
-    BBG.Mobile      .NET MAUI Blazor Hybrid app (Android; iOS when built on a Mac)
+    BBG.Mobile      .NET MAUI Blazor Hybrid app (Android and iPhone/iPad)
 tests/
   BBG.<Service>.UnitTests    domain and use-case tests
   BBG.Web.UI.UnitTests       live-map state, position sharing, rider handles, contact links, waking services
@@ -115,11 +115,15 @@ dotnet build src/Mobile/BBG.Mobile -f net10.0-android -t:Run   # runs on a conne
 ```
 
 The live ride map asks for location permission the first time a rider shares their position or
-raises an SOS. iOS builds also need `NSLocationWhenInUseUsageDescription` in `Info.plist`.
+raises an SOS.
 
 Debug builds call the gateway at `http://10.0.2.2:5100/`, which is your machine as seen from the Android
 emulator. For a real phone or a release build, pass the gateway's public HTTPS address:
-`-p:GatewayUrl=https://api.your-domain/`. CI builds the Android app on every push.
+`-p:GatewayUrl=https://api.your-domain/`. CI builds the Android app on every push, and the iPhone app
+on a Mac whenever the app or its pages change on `main`.
+
+**iPhone and iPad:** see [docs/IOS.md](docs/IOS.md): building on a Mac, Apple's one-time set-up, and
+sending builds to TestFlight straight from GitHub Actions (no Mac needed).
 
 ### SOS push alerts
 
@@ -134,6 +138,8 @@ Development needs nothing more: the website uses the development VAPID key in
    `-p:FirebaseProjectId=… -p:FirebaseAppId=… -p:FirebaseApiKey=… -p:FirebaseSenderId=…`.
    For the server, create a service account key with the *Firebase Cloud Messaging API Admin* role and
    set `FCM_PROJECT_ID` and `FCM_SERVICE_ACCOUNT_JSON`.
+3. **iPhone app (Apple).** No Firebase: the server sends straight to Apple with an APNs key
+   (`Push__Apns__KeyId`, `Push__Apns__TeamId`, `Push__Apns__PrivateKey`). See [docs/IOS.md](docs/IOS.md).
 
 ### Ride routes
 
@@ -182,7 +188,7 @@ dotnet ef migrations add <Name> \
 
 ## Roadmap
 
-- 📱 Publish the app: signing keys, store listings; iOS push (APNs via Firebase)
+- 📱 Publish the app: Play Store listing; App Store listing after TestFlight (see docs/IOS.md)
 - 🖼️ Photos in object storage (S3/R2) instead of the database, once the gallery outgrows Neon's free 0.5 GB
 - 🔔 SMS (emergency contact) and WhatsApp notification channels (new `INotificationChannel` implementations)
 - 🔭 OpenTelemetry tracing and central logging

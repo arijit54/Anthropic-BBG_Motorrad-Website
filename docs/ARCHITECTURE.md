@@ -151,7 +151,8 @@ sequenceDiagram
 Push is one more `INotificationChannel` in the Notifications service, so the broker rule is unchanged:
 `SosRaised` and `SosResolved` arrive as before, and the push channel is registered first.
 
-- **Opt-in per device.** The website (Web Push, VAPID) and the app (Firebase Cloud Messaging)
+- **Opt-in per device.** The website (Web Push, VAPID), the Android app (Firebase Cloud Messaging) and the
+  iPhone app (APNs, directly)
   register at `PUT /api/notifications/push/devices`. Tokens travel only in request bodies. A token
   registered by someone else moves to them (a shared phone), each member keeps at most 10 devices,
   and signing out removes the device first.
@@ -160,9 +161,10 @@ Push is one more `INotificationChannel` in the Notifications service, so the bro
   tag, Web Push `Topic`), so "Asha is safe" replaces "Asha needs help" on the phone.
 - **Fast and loud.** The dispatcher works channel by channel across all recipients, so every phone
   buzzes before e-mail starts. FCM messages are high priority on the app's `sos` channel (heads-up,
-  sound, lock screen), and time-sensitive on iOS. Web Push uses urgency `high`, and the service
+  sound, lock screen); APNs alerts are time-sensitive (through Focus), signed with an ES256 token from
+  the team's .p8 key and reused for 40 minutes, over HTTP/2. Web Push uses urgency `high`, and the service
   worker keeps an SOS on screen until it is dismissed.
-- **Self-cleaning.** A device the push service reports as gone (FCM `UNREGISTERED`, Web Push 404/410)
+- **Self-cleaning.** A device the push service reports as gone (FCM `UNREGISTERED`, APNs 410 or `BadDeviceToken`, Web Push 404/410)
   is deleted. Other failures are logged; the inbox and e-mail still carry the alert.
 - **No SSRF.** A Web Push "token" is a URL the server POSTs to, so only the browsers' push services
   (Google, Mozilla, Apple, Microsoft) are accepted.
@@ -318,7 +320,7 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
   emergency contact is the next channel (one `INotificationChannel`); emergency contacts would live in Members.
 - **Push needs set-up per deployment.** The website needs a VAPID key pair, and the app needs a Firebase
   project (build settings in the app, a service account in Notifications). Without them, that platform
-  shows "not set up" and everything else still works. iOS push (APNs through Firebase) is not wired yet.
+  shows "not set up" and everything else still works. The iPhone app needs an APNs key (docs/IOS.md).
 - **FCM token rotation.** A rotated FCM token is re-registered the next time the app starts with the rider
   signed in; until then, pushes to the old token fail and the inbox and e-mail still deliver.
 - **Account e-mails.** Identity queues them through its outbox; Notifications sends them straight to the account's
