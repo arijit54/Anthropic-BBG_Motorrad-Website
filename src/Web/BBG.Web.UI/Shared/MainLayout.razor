@@ -21,7 +21,7 @@
         <NavLink href="" Match="NavLinkMatch.All">Home</NavLink>
         <NavLink href="rides">Expeditions</NavLink>
         <NavLink href="community">Community</NavLink>
-        <NavLink href="riders">Riders</NavLink>
+        <AuthorizeView><NavLink href="riders">Riders</NavLink></AuthorizeView>
         <NavLink href="gallery">Gallery</NavLink>
         <NavLink href="gear">Gear</NavLink>
         <NavLink href="about">About</NavLink>
@@ -64,10 +64,10 @@
         <NavLink href="" Match="NavLinkMatch.All">Home <small>01</small></NavLink>
         <NavLink href="rides">Expeditions <small>02</small></NavLink>
         <NavLink href="community">Community <small>03</small></NavLink>
-        <NavLink href="riders">Riders <small>04</small></NavLink>
-        <NavLink href="gallery">Gallery <small>05</small></NavLink>
-        <NavLink href="gear">Gear exchange <small>06</small></NavLink>
-        <NavLink href="about">About <small>07</small></NavLink>
+        <NavLink href="gallery">Gallery <small>04</small></NavLink>
+        <NavLink href="gear">Gear exchange <small>05</small></NavLink>
+        <NavLink href="about">About <small>06</small></NavLink>
+        <AuthorizeView><NavLink href="riders">Riders <small>07</small></NavLink></AuthorizeView>
     </nav>
     <AuthorizeView>
         <Authorized>

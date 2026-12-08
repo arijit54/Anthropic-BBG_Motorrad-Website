@@ -239,7 +239,8 @@
         // The rides matter most; the rest of the page fills in as it arrives and stays hidden on failure.
         var photos = Community.ListPhotosAsync(take: 5);
         var stories = Community.ListStoriesAsync(take: 3);
-        var riders = Members.ListRidersAsync(pageSize: 4);
+        // The riders are for members only.
+        var riders = await SignedInAsync() ? Members.ListRidersAsync(pageSize: 4) : null;
 
         _ = NoteSlowStartAsync();
         var result = await Rides.ListUpcomingAsync();
@@ -248,8 +249,12 @@
 
         _photos = (await photos).Value;
         _stories = (await stories).Value;
-        _riders = (await riders).Value?.Items;
+        _riders = riders is null ? null : (await riders).Value?.Items;
     }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private async Task<bool> SignedInAsync() => AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true;
 
     /// <summary>If the rides take more than a few seconds, the servers are waking from sleep: say so.</summary>
     private async Task NoteSlowStartAsync()

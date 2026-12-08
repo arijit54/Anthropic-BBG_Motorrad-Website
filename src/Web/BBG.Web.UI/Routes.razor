@@ -1,3 +1,4 @@
+@inject NavigationManager Nav
 <CascadingAuthenticationState>
 <ErrorBoundary @ref="_boundary">
     <ChildContent>
@@ -9,8 +10,8 @@
                         <div class="card raised narrow auth-card">
                             <LogoPatch Size="72" Decorative="true" />
                             <h1 style="font-size:28px">Members only</h1>
-                            <p class="muted">You need to sign in to see this page.</p>
-                            <a class="btn primary block" href="login">Sign in</a>
+                            <p class="muted">This page is for BBG members. Sign in to see it, or <a href="join">join the brotherhood</a>.</p>
+                            <a class="btn primary block" href="@LoginHere">Sign in</a>
                         </div>
                     </div>
                 </NotAuthorized>
@@ -47,6 +48,9 @@
 
 @code {
     private ErrorBoundary? _boundary;
+
+    /// <summary>Sign in, then come back to the page that asked for it.</summary>
+    private string LoginHere => "login?returnUrl=" + Uri.EscapeDataString(Nav.ToBaseRelativePath(Nav.Uri));
 
     private void Recover() => _boundary?.Recover();
 

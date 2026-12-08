@@ -112,10 +112,14 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var riders = Members.ListRidersAsync(pageSize: 4);
+        // The riders are for members only.
+        var signedIn = AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true;
+        var riders = signedIn ? Members.ListRidersAsync(pageSize: 4) : null;
         await LoadAsync();
-        _riders = (await riders).Value?.Items;
+        _riders = riders is null ? null : (await riders).Value?.Items;
     }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private Task Filter(string? kind)
     {
