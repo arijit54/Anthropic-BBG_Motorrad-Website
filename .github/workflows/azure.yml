@@ -1,8 +1,8 @@
 name: Azure
 
 # Puts BBG Motorrad online on Azure (docs/DEPLOY-AZURE.md): builds one image per service, pushes them to
-# GitHub's container registry (ghcr.io), deploys deploy/azure/main.bicep (Container Apps and the website's
-# Static Web App), then uploads the website. Runs on every push to main once deploy/azure/setup.sh has
+# GitHub's container registry (ghcr.io), deploys deploy/azure/main.bicep (Container Apps, PostgreSQL,
+# Service Bus and the website's Static Web App), then uploads the website. Runs on every push to main once deploy/azure/setup.sh has
 # been run and its five variables are added in GitHub; before that it skips.
 on:
   push:
@@ -75,7 +75,7 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Deploy the gateway, the services and the website's Static Web App
+      - name: Deploy the gateway, the services, the database, the broker and the website's Static Web App
         id: deploy
         env:
           RG: ${{ vars.AZURE_RESOURCE_GROUP }}

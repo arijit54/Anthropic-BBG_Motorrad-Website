@@ -1,0 +1,74 @@
+name: Azure – copy the data in
+
+# Moving day (docs/DEPLOY-AZURE.md): copies the club's data from the previous database (the
+# import-database-url secret in the Key Vault, e.g. Neon) into the Azure database, replacing what the
+# services there hold, then restarts the services. The previous database is only read.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type COPY to replace the data in the Azure database with the previous database's
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: azure
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    if: vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+      JOB: bbgmotorrad-import
+    steps:
+      - name: Check the confirmation
+        if: inputs.confirm != 'COPY'
+        run: |
+          echo "::error::Type COPY (capitals) to run the copy."
+          exit 1
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Copy the data
+        run: |
+          set -euo pipefail
+          az config set extension.use_dynamic_install=yes_without_prompt >/dev/null
+          if ! az containerapp job show -g "$RG" -n "$JOB" --query name -o tsv >/dev/null 2>&1; then
+            echo "::error::The copy job doesn't exist yet. Set import-database-url in the Key Vault (setup.sh asks for it), run the Azure workflow, then this one."
+            exit 1
+          fi
+          execution="$(az containerapp job start -g "$RG" -n "$JOB" --query name -o tsv)"
+          echo "Started $execution"
+          for _ in $(seq 1 120); do
+            status="$(az containerapp job execution show -g "$RG" -n "$JOB" --job-execution-name "$execution" --query properties.status -o tsv)"
+            echo "$(date +%H:%M:%S) $status"
+            case "$status" in Succeeded|Failed|Stopped|Degraded) break;; esac
+            sleep 30
+          done
+          echo "--- Copy log (it can take a few minutes to arrive) ---"
+          az containerapp job logs show -g "$RG" -n "$JOB" --execution "$execution" --container import --format text 2>/dev/null || true
+          if [ "$status" != "Succeeded" ]; then
+            echo "::error::The copy ended with status $status. Its log is in the Azure portal: bbgmotorrad-import → Execution history."
+            exit 1
+          fi
+      - name: Restart the services so they reconnect
+        run: |
+          set -euo pipefail
+          for app in identity members rides registrations notifications tracking community gear; do
+            name="bbgmotorrad-$app"
+            revision="$(az containerapp show -g "$RG" -n "$name" --query properties.latestRevisionName -o tsv)"
+            # A service stopped while idle has nothing to restart; it connects afresh on its next start.
+            if az containerapp revision restart -g "$RG" -n "$name" --revision "$revision" --output none 2>/dev/null; then
+              echo "Restarted $name"
+            else
+              echo "$name is not running; it starts fresh when next needed"
+            fi
+          done

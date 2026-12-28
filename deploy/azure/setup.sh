@@ -6,18 +6,20 @@
 #   bash setup.sh
 #
 # It makes, in one resource group:
-#   - a Key Vault with the secrets. It asks for the ones only you know (the database, the broker, e-mail,
-#     push keys) and makes the service secrets itself. Nothing you type is shown or saved anywhere else.
-#   - the identity the services read the vault with
+#   - a Key Vault with the secrets. It asks for the ones only you know (the sign-in key, e-mail, push keys,
+#     and the old database's address to copy the data from) and makes the rest itself: the database
+#     password and the service secrets. Nothing you type is shown or saved anywhere else.
+#   - the identity the services use: it reads the vault and sends and receives on Service Bus (no broker
+#     password exists)
 #   - a sign-in for GitHub Actions (no password: GitHub proves it is this repository's main branch)
 # and prints the five GitHub variables to add. Safe to run again: secrets already set are kept unless you
 # type a new value, and what exists already is reused.
 #
-# Settings (optional): RG (default bbgmotorrad), LOCATION (default southeastasia), REPO (owner/name).
+# Settings (optional): RG (default bbgmotorrad), LOCATION (default centralindia), REPO (owner/name).
 set -euo pipefail
 
 RG="${RG:-bbgmotorrad}"
-LOCATION="${LOCATION:-southeastasia}"
+LOCATION="${LOCATION:-centralindia}"
 REPO="${REPO:-arijit54/Anthropic-BBG_Motorrad-Website}"
 PREFIX=bbgmotorrad
 
@@ -29,10 +31,14 @@ tenant="$(az account show --query tenantId -o tsv)"
 say "Subscription: $(az account show --query name -o tsv) ($subscription)"
 
 say "Registering the Azure services this needs (first time takes a few minutes)"
-for ns in Microsoft.App Microsoft.OperationalInsights Microsoft.Web Microsoft.KeyVault Microsoft.ManagedIdentity; do
+for ns in Microsoft.App Microsoft.OperationalInsights Microsoft.Web Microsoft.KeyVault Microsoft.ManagedIdentity \
+  Microsoft.DBforPostgreSQL Microsoft.ServiceBus; do
   az provider register --namespace "$ns" --wait >/dev/null
 done
 
+# A resource group made by an earlier run keeps its region.
+existing_location="$(az group show --name "$RG" --query location -o tsv 2>/dev/null || true)"
+LOCATION="${existing_location:-$LOCATION}"
 say "Resource group $RG in $LOCATION"
 az group create --name "$RG" --location "$LOCATION" --output none
 rg_id="$(az group show --name "$RG" --query id -o tsv)"
@@ -42,8 +48,10 @@ vault="${PREFIX}-kv-${subscription:0:6}"
 say "Key Vault $vault"
 if ! az keyvault show --name "$vault" --resource-group "$RG" >/dev/null 2>&1; then
   az keyvault create --name "$vault" --resource-group "$RG" --location "$LOCATION" \
-    --enable-rbac-authorization true --output none
+    --enable-rbac-authorization true --enabled-for-template-deployment true --output none
 fi
+# The deployment hands the database password from the vault to the database without GitHub seeing it.
+az keyvault update --name "$vault" --resource-group "$RG" --enabled-for-template-deployment true --output none
 vault_id="$(az keyvault show --name "$vault" --query id -o tsv)"
 
 # Role assignments may already exist on a second run; that is fine.
@@ -56,6 +64,8 @@ say "Identity the services read the vault with"
 az identity create --name "${PREFIX}-apps" --resource-group "$RG" --location "$LOCATION" --output none
 apps_principal="$(az identity show --name "${PREFIX}-apps" --resource-group "$RG" --query principalId -o tsv)"
 grant "$apps_principal" ServicePrincipal "Key Vault Secrets User" "$vault_id"
+# Send, receive and keep its own subscription's rules up to date; the namespace is made by the deployment.
+grant "$apps_principal" ServicePrincipal "Azure Service Bus Data Owner" "$rg_id"
 
 say "Sign-in for GitHub Actions"
 app_id="$(az ad app list --display-name "${PREFIX}-github" --query '[0].appId' -o tsv)"
@@ -116,14 +126,16 @@ require() { while ! has "$1"; do echo "This one is needed."; ask "$@"; done; }
 # generate NAME: a new random value, kept on later runs.
 generate() { has "$1" || put "$1" --value "$(openssl rand -hex 32)"; }
 
-say "Secrets. Copy them from the Render dashboard (environment group bbgmotorrad-secrets) or from Neon and CloudAMQP"
-ask database-url "Database URL (DATABASE_URL, postgresql://...)"; require database-url "Database URL (DATABASE_URL)"
-ask rabbitmq-uri "Broker URL (RabbitMq__Uri, amqps://...)"; require rabbitmq-uri "Broker URL (RabbitMq__Uri)"
+say "Secrets. Copy them from the Render dashboard (environment group bbgmotorrad-secrets)"
+echo "To copy the club's data into Azure on moving day: the current database URL (DATABASE_URL on Render, postgresql://...)."
+ask import-database-url "Current database URL"
 ask admin-email "E-mail of the first admin (Bootstrap__AdminEmails__0)" visible; require admin-email "E-mail of the first admin" visible
 echo "Sign-in key (Jwt__SigningKey): copy Render's value to keep everyone signed in; Enter makes a new one (everyone signs in once more)."
 ask jwt-signing-key "Sign-in key"
 generate jwt-signing-key
 for s in registrations notifications tracking gear; do generate "client-secret-$s"; done
+# Azure wants upper and lower case letters and digits in the database password; this has all three, URL-safe.
+has postgres-admin-password || put postgres-admin-password --value "Bbg$(openssl rand -hex 24)Z"
 
 say "SOS alerts on the website and iPhone (Push__WebPush__*; Enter to skip)"
 ask webpush-public-key "Public key" visible
