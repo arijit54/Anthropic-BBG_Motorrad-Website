@@ -87,8 +87,19 @@ enforce the structural ones, so a violation fails the build.
 5. **Database per service.** Each service has its own PostgreSQL server (separate containers in
    `docker-compose.yml`) and schema. No service reads another's tables.
 6. **Shared code is infrastructure only.** `src/BuildingBlocks` contains plumbing (results, HTTP defaults,
-   RabbitMQ adapter, outbox). `src/Contracts` contains only integration-event *schemas*: the published
+   broker adapters, outbox). `src/Contracts` contains only integration-event *schemas*: the published
    language between services. Nothing domain-specific is shared.
+7. **One broker port, two adapters.** Services call `AddMessaging(configuration)`
+   (`BuildingBlocks.Messaging.Hosting`). It picks **Azure Service Bus** when `ServiceBus:FullyQualifiedNamespace`
+   is set, as on Azure:
+   - topic `bbg.events`, with the message subject as the event name
+   - one subscription per consuming service, whose correlation rules the service keeps in step with its
+     handlers at start
+   - sign-in with the service's managed identity
+
+   Otherwise it picks **RabbitMQ** (docker compose, the server setup): topic exchange `bbg.events` and one
+   queue per service. Publishing (`IMessagePublisher`) and handling (`IIntegrationEventHandler<T>`) are the
+   same either way.
 
 ### A note on synchronous REST
 
@@ -240,11 +251,11 @@ sequenceDiagram
 | Concern | Mechanism | Where |
 |---|---|---|
 | State change and event never diverge | Transactional outbox | `BuildingBlocks.Messaging.Outbox.EntityFrameworkCore` |
-| Broker down while riders register | Outbox keeps events; relay retries; RabbitMQ client auto-recovers | `OutboxDispatcher`, `RabbitMqConnection` |
+| Broker down while riders register | Outbox keeps events; relay retries; the RabbitMQ and Service Bus clients reconnect | `OutboxDispatcher`, `RabbitMqConnection`, `ServiceBusConnection` |
 | Message delivered twice (at-least-once) | Idempotent handlers: `ReserveSeat` is idempotent per registration id; state transitions are no-ops when repeated; inbox rows are unique per `(SourceEventId, RecipientId)` | Domain models, `InAppNotificationChannel` |
 | Two consumers grab the last seat | Optimistic concurrency on the `Ride` row (PostgreSQL `xmin`). `ReservedSeats` is a column, so *every* reservation updates the row; the loser retries with fresh state and is rejected | `Ride.ReservedSeats`, `RidesDbContext` |
 | A member double-books | Domain check, plus a unique `(RideId, MemberId)` index on reservations and a filtered unique index on active registrations | `Ride.ReserveSeat`, both DbContexts |
-| Poison message | 3 in-process attempts (each in a fresh DI scope), then dead-letter queue `<queue>.dlq` | `RabbitMqConsumerService` |
+| Poison message | 3 in-process attempts (each in a fresh DI scope), then dead-letter: queue `<queue>.dlq` on RabbitMQ, the subscription's dead-letter queue on Service Bus | `RabbitMqConsumerService`, `ServiceBusConsumerService` |
 
 ## 5. Inside a service (Clean Architecture)
 

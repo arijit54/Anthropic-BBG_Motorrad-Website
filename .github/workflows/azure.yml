@@ -84,6 +84,7 @@ jobs:
           GATEWAY_DOMAIN: ${{ vars.GATEWAY_DOMAIN }}           # e.g. api.bbgmotorrad.com
           GATEWAY_CERTIFICATE: ${{ vars.GATEWAY_CERTIFICATE }} # its managed certificate's name
           MAPS_COUNTRY_CODES: ${{ vars.MAPS_COUNTRY_CODES || 'in' }}
+          DATABASE_LOCATION: ${{ vars.AZURE_DATABASE_LOCATION }}  # only if the database's region must differ
         run: |
           set -euo pipefail
           # Only the names: settings whose secret is missing are left out.
@@ -102,6 +103,7 @@ jobs:
               gatewayDomain="$GATEWAY_DOMAIN" \
               gatewayCertificateName="$GATEWAY_CERTIFICATE" \
               mapsCountryCodes="$MAPS_COUNTRY_CODES" \
+              ${DATABASE_LOCATION:+databaseLocation="$DATABASE_LOCATION"} \
             --query properties.outputs -o json > outputs.json
           gateway="$(jq -r .gatewayUrl.value outputs.json)"
           echo "gateway-url=$gateway" >> "$GITHUB_OUTPUT"
