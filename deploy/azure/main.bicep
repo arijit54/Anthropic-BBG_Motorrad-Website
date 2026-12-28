@@ -34,6 +34,9 @@ param presentSecrets array
 @description('The website\'s own domains, e.g. [\'bbgmotorrad.com\', \'www.bbgmotorrad.com\']. Empty: only the Azure address.')
 param websiteDomains array = []
 
+@description('Other addresses the website is still served from, allowed to call the gateway (the Render static site, so the Home Screen apps and links people already have keep working).')
+param otherWebsiteOrigins array = ['https://bbgmotorrad.onrender.com']
+
 @description('Optional own domain for the gateway, e.g. api.bbgmotorrad.com, once bound with a managed certificate (guide: "Your own domain").')
 param gatewayDomain string = ''
 
@@ -94,7 +97,7 @@ var internal = {
 }
 var tokenEndpoint = '${internal.identity}internal/identity/token'
 
-var websiteOrigins = concat(map(websiteDomains, d => 'https://${d}'), ['https://${website.properties.defaultHostname}'])
+var websiteOrigins = concat(map(websiteDomains, d => 'https://${d}'), ['https://${website.properties.defaultHostname}'], otherWebsiteOrigins)
 var websiteUrl = empty(websiteDomains) ? 'https://${website.properties.defaultHostname}' : 'https://${websiteDomains[0]}'
 
 var shared = [

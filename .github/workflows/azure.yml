@@ -1,0 +1,156 @@
+name: Azure
+
+# Puts BBG Motorrad online on Azure (docs/DEPLOY-AZURE.md): builds one image per service, pushes them to
+# GitHub's container registry (ghcr.io), deploys deploy/azure/main.bicep (Container Apps and the website's
+# Static Web App), then uploads the website. Runs on every push to main once deploy/azure/setup.sh has
+# been run and its five variables are added in GitHub; before that it skips.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write   # push the images
+  id-token: write   # sign in to Azure without a stored password
+
+concurrency:
+  group: azure
+  cancel-in-progress: false
+
+env:
+  IMAGE_REPOSITORY: ghcr.io/${{ github.repository_owner }}
+  PREFIX: bbgmotorrad
+
+jobs:
+  images:
+    if: vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: gateway, project: src/Gateway/BBG.Gateway/BBG.Gateway.csproj, assembly: BBG.Gateway.dll }
+          - { name: identity, project: src/Services/Identity/BBG.Identity.Api/BBG.Identity.Api.csproj, assembly: BBG.Identity.Api.dll }
+          - { name: members, project: src/Services/Members/BBG.Members.Api/BBG.Members.Api.csproj, assembly: BBG.Members.Api.dll }
+          - { name: rides, project: src/Services/Rides/BBG.Rides.Api/BBG.Rides.Api.csproj, assembly: BBG.Rides.Api.dll }
+          - { name: registrations, project: src/Services/Registrations/BBG.Registrations.Api/BBG.Registrations.Api.csproj, assembly: BBG.Registrations.Api.dll }
+          - { name: notifications, project: src/Services/Notifications/BBG.Notifications.Api/BBG.Notifications.Api.csproj, assembly: BBG.Notifications.Api.dll }
+          - { name: tracking, project: src/Services/Tracking/BBG.Tracking.Api/BBG.Tracking.Api.csproj, assembly: BBG.Tracking.Api.dll }
+          - { name: community, project: src/Services/Community/BBG.Community.Api/BBG.Community.Api.csproj, assembly: BBG.Community.Api.dll }
+          - { name: gear, project: src/Services/Gear/BBG.Gear.Api/BBG.Gear.Api.csproj, assembly: BBG.Gear.Api.dll }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/service.Dockerfile
+          push: true
+          build-args: |
+            PROJECT=${{ matrix.project }}
+            ASSEMBLY=${{ matrix.assembly }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          tags: |
+            ${{ env.IMAGE_REPOSITORY }}/${{ env.PREFIX }}-${{ matrix.name }}:${{ github.sha }}
+            ${{ env.IMAGE_REPOSITORY }}/${{ env.PREFIX }}-${{ matrix.name }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  services:
+    needs: images
+    runs-on: ubuntu-latest
+    outputs:
+      gateway-url: ${{ steps.deploy.outputs.gateway-url }}
+      website-name: ${{ steps.deploy.outputs.website-name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy the gateway, the services and the website's Static Web App
+        id: deploy
+        env:
+          RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+          VAULT: ${{ vars.AZURE_KEY_VAULT }}
+          WEBSITE_DOMAINS: ${{ vars.WEBSITE_DOMAINS }}         # e.g. bbgmotorrad.com,www.bbgmotorrad.com
+          GATEWAY_DOMAIN: ${{ vars.GATEWAY_DOMAIN }}           # e.g. api.bbgmotorrad.com
+          GATEWAY_CERTIFICATE: ${{ vars.GATEWAY_CERTIFICATE }} # its managed certificate's name
+          MAPS_COUNTRY_CODES: ${{ vars.MAPS_COUNTRY_CODES || 'in' }}
+        run: |
+          set -euo pipefail
+          # Only the names: settings whose secret is missing are left out.
+          secrets="$(az keyvault secret list --vault-name "$VAULT" --query '[?attributes.enabled].name' -o json | jq -c .)"
+          domains="$(jq -cn --arg d "$WEBSITE_DOMAINS" '$d | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0))')"
+          az deployment group create \
+            --resource-group "$RG" \
+            --name "bbgmotorrad-${GITHUB_RUN_NUMBER}" \
+            --template-file deploy/azure/main.bicep \
+            --parameters \
+              imageRepository="$IMAGE_REPOSITORY" \
+              imageTag="$GITHUB_SHA" \
+              keyVaultName="$VAULT" \
+              presentSecrets="$secrets" \
+              websiteDomains="$domains" \
+              gatewayDomain="$GATEWAY_DOMAIN" \
+              gatewayCertificateName="$GATEWAY_CERTIFICATE" \
+              mapsCountryCodes="$MAPS_COUNTRY_CODES" \
+            --query properties.outputs -o json > outputs.json
+          gateway="$(jq -r .gatewayUrl.value outputs.json)"
+          echo "gateway-url=$gateway" >> "$GITHUB_OUTPUT"
+          echo "website-name=$(jq -r .websiteName.value outputs.json)" >> "$GITHUB_OUTPUT"
+          {
+            echo "### BBG Motorrad on Azure"
+            echo "- Website: $(jq -r .websiteUrl.value outputs.json) (Azure address https://$(jq -r .websiteAzureHost.value outputs.json))"
+            echo "- Gateway: $gateway (Azure address https://$(jq -r .gatewayAzureHost.value outputs.json))"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  website:
+    needs: services
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build the website
+        env:
+          GATEWAY_URL: ${{ needs.services.outputs.gateway-url }}
+          ACCOUNT_EMAILS: ${{ vars.ACCOUNT_EMAILS }}
+          ANDROID_APP_URL: ${{ github.server_url }}/${{ github.repository }}/releases/latest/download/BBG-Motorrad.apk
+          ANDROID_RELEASES_URL: ${{ github.server_url }}/${{ github.repository }}/releases
+          CLUB_EMAIL: ${{ vars.CLUB_EMAIL }}
+          CLUB_PHONE: ${{ vars.CLUB_PHONE }}
+          CLUB_WHATSAPP: ${{ vars.CLUB_WHATSAPP }}
+          CLUB_INSTAGRAM: ${{ vars.CLUB_INSTAGRAM }}
+          CLUB_FACEBOOK: ${{ vars.CLUB_FACEBOOK }}
+          CLUB_YOUTUBE: ${{ vars.CLUB_YOUTUBE }}
+        run: |
+          ./deploy/render/build-website.sh
+          cp deploy/azure/staticwebapp.config.json publish/web/wwwroot/
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Get the website's upload key
+        id: key
+        run: |
+          key="$(az staticwebapp secrets list --name "${{ needs.services.outputs.website-name }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --query properties.apiKey -o tsv)"
+          echo "::add-mask::$key"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.key.outputs.key }}
+          action: upload
+          app_location: publish/web/wwwroot
+          skip_app_build: true
+          skip_api_build: true

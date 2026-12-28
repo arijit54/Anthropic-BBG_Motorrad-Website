@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds the website for a Render static site (render.yaml). Render's static-site machines have no .NET,
-# so this installs the SDK into the build folder first, then publishes the Blazor app.
+# Builds the website as static files into publish/web/wwwroot: for Render's static site (render.yaml) and for
+# Azure Static Web Apps (.github/workflows/azure.yml). Where no .NET 10 SDK is installed (Render's static-site
+# machines) it installs one into the build folder first.
 #   GATEWAY_URL   public address of the API gateway, e.g. https://bbgmotorrad-gateway.onrender.com/
 #   CLUB_EMAIL, CLUB_PHONE, CLUB_WHATSAPP, CLUB_INSTAGRAM, CLUB_FACEBOOK, CLUB_YOUTUBE
 #                 optional contact details and social page links for the footer; empty ones are not shown
@@ -14,12 +15,17 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 dotnet_dir="$root/.dotnet"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
-if [ ! -x "$dotnet_dir/dotnet" ]; then
-  curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$root/dotnet-install.sh"
-  bash "$root/dotnet-install.sh" --channel 10.0 --install-dir "$dotnet_dir"
+dotnet="$dotnet_dir/dotnet"
+if [ ! -x "$dotnet" ]; then
+  if command -v dotnet >/dev/null && dotnet --list-sdks | grep -q '^10\.'; then
+    dotnet=dotnet
+  else
+    curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$root/dotnet-install.sh"
+    bash "$root/dotnet-install.sh" --channel 10.0 --install-dir "$dotnet_dir"
+  fi
 fi
 
-"$dotnet_dir/dotnet" publish "$root/src/Web/BBG.Web/BBG.Web.csproj" -c Release -o "$root/publish/web"
+"$dotnet" publish "$root/src/Web/BBG.Web/BBG.Web.csproj" -c Release -o "$root/publish/web"
 
 cd "$root/publish/web/wwwroot"
 rm -f appsettings.json.br appsettings.json.gz
