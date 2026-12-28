@@ -1,4 +1,4 @@
-using BBG.BuildingBlocks.Messaging.RabbitMQ;
+using BBG.BuildingBlocks.Messaging.Hosting;
 using BBG.BuildingBlocks.Web;
 using BBG.Contracts.Registrations;
 using BBG.Rides.Application;
@@ -14,7 +14,7 @@ builder.Services.AddRidesApplication();
 builder.Services.AddRidesInfrastructure(builder.Configuration);
 builder.Services.AddHealthChecks().AddDbContextCheck<RidesDbContext>();
 
-builder.Services.AddRabbitMqMessaging(builder.Configuration)
+builder.Services.AddMessaging(builder.Configuration)
     .Subscribe<RideRegistrationSubmitted, RideRegistrationSubmittedHandler>()
     .Subscribe<RideRegistrationCancelled, RideRegistrationCancelledHandler>();
 

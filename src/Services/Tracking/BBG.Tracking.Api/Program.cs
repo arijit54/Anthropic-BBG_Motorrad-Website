@@ -1,4 +1,4 @@
-using BBG.BuildingBlocks.Messaging.RabbitMQ;
+using BBG.BuildingBlocks.Messaging.Hosting;
 using BBG.BuildingBlocks.Web;
 using BBG.Tracking.Api.Realtime;
 using BBG.Tracking.Application;
@@ -16,7 +16,7 @@ builder.Services.AddTrackingInfrastructure(builder.Configuration);
 builder.Services.AddHealthChecks().AddDbContextCheck<TrackingDbContext>();
 
 // Publishes SosRaised / SosResolved (via the outbox). Tracking consumes no events.
-builder.Services.AddRabbitMqMessaging(builder.Configuration);
+builder.Services.AddMessaging(builder.Configuration);
 
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<ILiveRideFeed, SignalRLiveRideFeed>();

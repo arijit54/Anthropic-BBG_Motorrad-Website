@@ -46,8 +46,9 @@ public class ServiceBoundaryTests
     {
         string[] forbidden =
         [
-            "Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Npgsql", "RabbitMQ",
-            "BBG.BuildingBlocks.Messaging.RabbitMQ", "BBG.BuildingBlocks.Messaging.Outbox", "BBG.BuildingBlocks.Http",
+            "Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Npgsql", "RabbitMQ", "Azure.",
+            "BBG.BuildingBlocks.Messaging.RabbitMQ", "BBG.BuildingBlocks.Messaging.AzureServiceBus", "BBG.BuildingBlocks.Messaging.Hosting",
+            "BBG.BuildingBlocks.Messaging.Outbox", "BBG.BuildingBlocks.Http",
             $"BBG.{service}.Infrastructure", $"BBG.{service}.Api"
         ];
         var violations = ReferencesOf(service, "Application").Where(r => forbidden.Any(r.StartsWith)).ToList();

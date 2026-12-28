@@ -6,6 +6,6 @@
   <ItemGroup>
     <ProjectReference Include="../BBG.Gear.Infrastructure/BBG.Gear.Infrastructure.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/BBG.BuildingBlocks.Web/BBG.BuildingBlocks.Web.csproj" />
-    <ProjectReference Include="../../../BuildingBlocks/BBG.BuildingBlocks.Messaging.RabbitMQ/BBG.BuildingBlocks.Messaging.RabbitMQ.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/BBG.BuildingBlocks.Messaging.Hosting/BBG.BuildingBlocks.Messaging.Hosting.csproj" />
   </ItemGroup>
 </Project>

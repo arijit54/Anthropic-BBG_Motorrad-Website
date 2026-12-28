@@ -1,4 +1,4 @@
-using BBG.BuildingBlocks.Messaging.RabbitMQ;
+using BBG.BuildingBlocks.Messaging.Hosting;
 using BBG.BuildingBlocks.Web;
 using BBG.Gear.Application;
 using BBG.Gear.Infrastructure;
@@ -11,7 +11,7 @@ builder.AddServiceDefaults(typeof(Program).Assembly);
 builder.Services.AddGearApplication();
 builder.Services.AddGearInfrastructure(builder.Configuration);
 builder.Services.AddHealthChecks().AddDbContextCheck<GearDbContext>();
-builder.Services.AddRabbitMqMessaging(builder.Configuration); // publishes only (approval, rejection, interest → Notifications)
+builder.Services.AddMessaging(builder.Configuration); // publishes only (approval, rejection, interest → Notifications)
 
 var app = builder.Build();
 

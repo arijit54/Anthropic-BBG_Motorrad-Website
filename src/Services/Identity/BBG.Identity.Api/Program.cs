@@ -1,4 +1,4 @@
-using BBG.BuildingBlocks.Messaging.RabbitMQ;
+using BBG.BuildingBlocks.Messaging.Hosting;
 using BBG.BuildingBlocks.Web;
 using BBG.Identity.Application;
 using BBG.Identity.Infrastructure;
@@ -13,7 +13,7 @@ builder.Services.AddIdentityInfrastructure(builder.Configuration);
 builder.Services.AddHealthChecks().AddDbContextCheck<IdentityDbContext>();
 
 // Publishes only (the outbox hands account e-mails to the broker for Notifications); subscribes to nothing.
-builder.Services.AddRabbitMqMessaging(builder.Configuration);
+builder.Services.AddMessaging(builder.Configuration);
 
 var app = builder.Build();
 

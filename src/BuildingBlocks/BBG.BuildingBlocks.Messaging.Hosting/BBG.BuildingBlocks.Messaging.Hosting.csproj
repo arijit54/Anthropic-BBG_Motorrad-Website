@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\BBG.BuildingBlocks.Messaging.RabbitMQ\BBG.BuildingBlocks.Messaging.RabbitMQ.csproj" />
+    <ProjectReference Include="..\BBG.BuildingBlocks.Messaging.AzureServiceBus\BBG.BuildingBlocks.Messaging.AzureServiceBus.csproj" />
+  </ItemGroup>
+</Project>

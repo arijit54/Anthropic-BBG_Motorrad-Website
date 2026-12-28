@@ -15,5 +15,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/BuildingBlocks/BBG.BuildingBlocks.Web/BBG.BuildingBlocks.Web.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/BBG.BuildingBlocks.Http/BBG.BuildingBlocks.Http.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/BBG.BuildingBlocks.Messaging.Hosting/BBG.BuildingBlocks.Messaging.Hosting.csproj" />
   </ItemGroup>
 </Project>
