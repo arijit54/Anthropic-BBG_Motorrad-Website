@@ -42,7 +42,7 @@ tests/
   BBG.<Service>.UnitTests    domain and use-case tests
   BBG.Web.UI.UnitTests       live-map state, position sharing, rider handles, contact links, waking services
   BBG.ArchitectureTests      enforces service boundaries and layering
-deploy/                      Dockerfiles, nginx config, Render website build
+deploy/                      Dockerfiles, nginx config, website build, Azure (deploy/azure/)
 tools/photos/prepare.sh      turns a club photo into the site's photo-slot files (see "Club photos")
 docker-compose.yml           everything, with one PostgreSQL per service
 ```
@@ -70,6 +70,10 @@ instead of sent: `docker compose logs notifications-api` shows them with their l
 
 ### Put it online for free
 
+- **Azure:** [docs/DEPLOY-AZURE.md](docs/DEPLOY-AZURE.md) runs each service as its own Azure Container App
+  (only the gateway is public) and the website as a free Static Web App, deployed by the `Azure` workflow on
+  every push to `main` (`deploy/azure/`). Idle services stop and start again in seconds, and a monthly free
+  allowance covers light use. It keeps the Neon database and the CloudAMQP broker.
 - **No card, no computer:** [docs/DEPLOY-RENDER.md](docs/DEPLOY-RENDER.md) uses Render's free plan
   (`render.yaml`) with a free Neon database and a free CloudAMQP broker, all set up from a phone browser.
   Services sleep when idle, so the first visit after a quiet spell takes a minute or two.

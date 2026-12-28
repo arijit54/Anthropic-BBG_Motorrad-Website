@@ -1,5 +1,7 @@
 # Putting BBG Motorrad online with Render's free plan
 
+> Moving to Azure? See [DEPLOY-AZURE.md](DEPLOY-AZURE.md). It keeps the same Neon database and CloudAMQP broker.
+
 This puts the website online at `https://bbgmotorrad.onrender.com` (and at your own domain, see
 *Your own domain*) so you can share it with friends. It
 costs nothing and needs no credit card or computer: every step works in a phone browser.
