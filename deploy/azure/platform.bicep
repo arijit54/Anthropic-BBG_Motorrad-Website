@@ -501,7 +501,7 @@ resource importJob 'Microsoft.App/jobs@2025-01-01' = if (hasImportSource) {
       containers: [
         {
           name: 'import'
-          image: 'docker.io/library/postgres:17'
+          image: 'docker.io/library/postgres:18' // pg_dump must be at least as new as the source (Neon runs 18)
           resources: { cpu: json('0.5'), memory: '1Gi' }
           env: [
             { name: 'SOURCE_URL', secretRef: 'source' }

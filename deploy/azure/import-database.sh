@@ -21,12 +21,21 @@ done
 if [ -z "$found" ]; then echo "The source database has none of the schemas:$schemas"; exit 1; fi
 echo "Copying:$found"
 
-for s in $found; do psql "$TARGET_URL" -v ON_ERROR_STOP=1 -qc "set client_min_messages = warning; drop schema if exists \"$s\" cascade"; done
-
+# Read everything first; the Azure tables are only touched once the whole copy is in hand.
+work="$(mktemp -d)"
 args=""
 for s in $found; do args="$args --schema=$s"; done
 # shellcheck disable=SC2086
-pg_dump "$SOURCE_URL" --no-owner --no-privileges $args | psql "$TARGET_URL" -v ON_ERROR_STOP=1 -q >/dev/null
+pg_dump "$SOURCE_URL" --no-owner --no-privileges $args --file="$work/data.sql"
+echo "Read $(du -h "$work/data.sql" | cut -f1) from the source"
+
+# Replace in one transaction: either all of it succeeds, or the Azure database stays as it was.
+{
+  echo "set client_min_messages = warning;"
+  for s in $found; do echo "drop schema if exists \"$s\" cascade;"; done
+} >"$work/clear.sql"
+psql "$TARGET_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f "$work/clear.sql" -f "$work/data.sql" >/dev/null
+rm -rf "$work"
 
 # Compare every table's row count.
 different=0
