@@ -48,7 +48,8 @@ so nothing surprises you.
 
 ## What changes compared with Render
 
-- **Waking up is faster:** about 10–30 seconds for an idle service, instead of 1–2 minutes.
+- **Waking up is somewhat faster:** about 30–60 seconds for an idle service, instead of 1–2 minutes. An SOS sent
+  while everything sleeps is stored at once and goes out when the services are awake.
 - **SOS and registrations don't wait for a visitor.** A message waiting in a service's subscription starts
   that service, even when nobody has the site open.
 - **No sleeping database.** Neon's free database also paused when idle.

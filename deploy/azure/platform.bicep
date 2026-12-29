@@ -123,9 +123,9 @@ var shared = [
   { name: 'PORT', value: '8080' }
   { name: 'DOTNET_gcServer', value: '0' } // small memory footprint on 0.5 GB replicas
   { name: 'Database__MigrateOnStartup', value: 'true' }
-  // A service starting from zero takes a few seconds; calls wait for it instead of failing after 5.
-  { name: 'ServiceCalls__AttemptTimeoutSeconds', value: '45' }
-  { name: 'ServiceCalls__TotalTimeoutSeconds', value: '60' }
+  // A service starting from zero takes up to a minute (measured 28 to 55 seconds); calls wait for it.
+  { name: 'ServiceCalls__AttemptTimeoutSeconds', value: '75' }
+  { name: 'ServiceCalls__TotalTimeoutSeconds', value: '100' }
 ]
 
 var services = [
