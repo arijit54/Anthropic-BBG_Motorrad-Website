@@ -215,9 +215,31 @@ themselves. A setting that was skipped before, such as e-mail, takes effect only
 |---|---|
 | The Azure workflow is skipped | The `AZURE_CLIENT_ID` variable is missing (step 4) |
 | "AADSTS700213" or "AADSTS70021: No matching federated identity record" | The run wasn't from `main`, the repository was renamed, or the sign-in was made by an older version of the setup: download `setup.sh` again (step 3) and run it. After a rename, use `REPO=owner/name bash setup.sh` |
-| The deployment fails on the database with "location is restricted" or "no capacity" | Free subscriptions can't create databases in some regions. Add the variable `AZURE_DATABASE_LOCATION` (e.g. `southindia` or `southeastasia`) and run the workflow again |
+| The deployment fails on the database with "SkuNotAvailable", "location is restricted" or "no capacity" | Your subscription can't get this database size in that region; see *Choosing another region for the database* below |
 | A service shows "ImagePullBackOff" or "unauthorized" | The `ghcr-token` is missing or expired: make a new one (step 2), set it, then run the workflow |
 | A log says "Unauthorized" or "Manage,EntityRead claims required" for Service Bus | The services' identity lacks its role: run `bash setup.sh` again, wait 10 minutes, then restart the service |
 | The website loads but nothing signs in | Open the gateway's address with `health/live` added. If that fails, look at the gateway's logs |
 | The copy workflow says the job doesn't exist | `import-database-url` was skipped in the setup: run `bash setup.sh` again, then the Azure workflow, then the copy |
 | Any service's logs | Azure portal → the Container App → **Log stream**, or in Cloud Shell: `az containerapp logs show -g bbgmotorrad -n bbgmotorrad-identity --follow` |
+
+### Choosing another region for the database
+
+1. In Cloud Shell, see which nearby regions offer the database size to your subscription:
+
+   ```bash
+   for r in southindia westindia southeastasia eastasia uaenorth centralindia; do
+     az postgres flexible-server list-skus -l $r -o json 2>/dev/null | jq -r --arg r $r '.[0] | "\($r)  B1ms: \(any(.supportedServerEditions[]?.supportedServerSkus[]?; (.name|ascii_downcase) == "standard_b1ms"))  restricted: \([.supportedFeatures[]? | select(.name == "OfferRestricted") | .status][0] // "unknown")"' || echo "$r  not available"
+   done
+   ```
+
+   Pick the first one with `B1ms: true` and `restricted: Disabled`. The list starts with the regions nearest to
+   Central India, where the services run.
+2. If the failed attempt left a server behind, remove it. Its name can't be used in another region until then.
+   **Only do this before moving day**, while the Azure database is still empty:
+
+   ```bash
+   az postgres flexible-server list -g bbgmotorrad --query '[].{name:name, region:location, state:state}' -o table
+   az postgres flexible-server delete -g bbgmotorrad -n <name>
+   ```
+
+3. Add the repository variable `AZURE_DATABASE_LOCATION` with the region, and run the **Azure** workflow again.
