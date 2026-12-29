@@ -224,16 +224,18 @@ themselves. A setting that was skipped before, such as e-mail, takes effect only
 
 ### Choosing another region
 
-1. In Cloud Shell, see which nearby regions offer the database size to your subscription:
+1. In Cloud Shell, find a region that really gives your subscription the database. Azure's own list
+   (`az postgres flexible-server list-skus`) shows sizes it then refuses, so this script tries several regions at
+   once with empty test servers, and removes them again:
 
    ```bash
-   for r in southindia westindia southeastasia eastasia uaenorth centralindia; do
-     az postgres flexible-server list-skus -l $r -o json 2>/dev/null | jq -r --arg r $r '.[0] | "\($r)  B1ms: \(any(.supportedServerEditions[]?.supportedServerSkus[]?; (.name|ascii_downcase) == "standard_b1ms"))  restricted: \([.supportedFeatures[]? | select(.name == "OfferRestricted") | .status][0] // "unknown")"' || echo "$r  not available"
-   done
+   curl -fsSLO https://raw.githubusercontent.com/arijit54/Anthropic-BBG_Motorrad-Website/main/deploy/azure/find-database-region.sh
+   bash find-database-region.sh
    ```
 
-   Pick the first one with `B1ms: true` and `restricted: Disabled`, other than the one that failed: the list is
-   not a guarantee. Move everything there, not just the database, so the services stay next to it.
+   Move everything to the region it names, not just the database, so the services stay next to it. If none
+   works, ask Azure for access: portal → **Help + support → Create a support request**, issue type **Service and
+   subscription limits (quotas)**, quota type **Azure Database for PostgreSQL flexible server**.
 2. Remove what the failed attempt made in the old region. **Only do this before moving day**, while the Azure
    database is still empty. The Key Vault (your secrets), the services' identity and the website stay.
 
@@ -248,5 +250,5 @@ themselves. A setting that was skipped before, such as e-mail, takes effect only
    az resource list -g $G --query '[].{name:name, type:type, region:location}' -o table
    ```
 
-3. Add the repository variable `AZURE_LOCATION` with the region (e.g. `southeastasia`), and run the **Azure**
+3. Add the repository variable `AZURE_LOCATION` with the region the script named, and run the **Azure**
    workflow again.
