@@ -73,13 +73,21 @@ if [ -z "$app_id" ]; then
   app_id="$(az ad app create --display-name "${PREFIX}-github" --query appId -o tsv)"
 fi
 sp_id="$(az ad sp show --id "$app_id" --query id -o tsv 2>/dev/null || az ad sp create --id "$app_id" --query id -o tsv)"
-if ! az ad app federated-credential list --id "$app_id" --query "[?name=='main']" -o tsv | grep -q .; then
-  az ad app federated-credential create --id "$app_id" --output none --parameters "{
-    \"name\": \"main\",
-    \"issuer\": \"https://token.actions.githubusercontent.com\",
-    \"subject\": \"repo:${REPO}:ref:refs/heads/main\",
-    \"audiences\": [\"api://AzureADTokenExchange\"]
-  }"
+# GitHub names the repository with its permanent ids (owner@id/name@id), so nobody who later takes over the
+# name can sign in. A sign-in made by an earlier run is corrected.
+repo_subject="$(curl -fsSL "https://api.github.com/repos/${REPO}" |
+  jq -er '"\(.owner.login)@\(.owner.id)/\(.name)@\(.id)"')" ||
+  { echo "Could not look up $REPO on GitHub. Check the name (REPO=owner/name) and run this again."; exit 1; }
+credential="{
+  \"name\": \"main\",
+  \"issuer\": \"https://token.actions.githubusercontent.com\",
+  \"subject\": \"repo:${repo_subject}:ref:refs/heads/main\",
+  \"audiences\": [\"api://AzureADTokenExchange\"]
+}"
+if az ad app federated-credential list --id "$app_id" --query "[?name=='main'].name" -o tsv | grep -q .; then
+  az ad app federated-credential update --id "$app_id" --federated-credential-id main --output none --parameters "$credential"
+else
+  az ad app federated-credential create --id "$app_id" --output none --parameters "$credential"
 fi
 grant "$sp_id" ServicePrincipal "Contributor" "$rg_id"         # deploy the apps and the website
 grant "$sp_id" ServicePrincipal "Key Vault Reader" "$vault_id" # see which secrets exist (not their values)

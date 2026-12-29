@@ -214,7 +214,7 @@ themselves. A setting that was skipped before, such as e-mail, takes effect only
 | What you see | What to do |
 |---|---|
 | The Azure workflow is skipped | The `AZURE_CLIENT_ID` variable is missing (step 4) |
-| "AADSTS70021: No matching federated identity record" | The run wasn't from `main`, or the repository was renamed: run the setup again with `REPO=owner/name bash setup.sh` |
+| "AADSTS700213" or "AADSTS70021: No matching federated identity record" | The run wasn't from `main`, the repository was renamed, or the sign-in was made by an older version of the setup: download `setup.sh` again (step 3) and run it. After a rename, use `REPO=owner/name bash setup.sh` |
 | The deployment fails on the database with "location is restricted" or "no capacity" | Free subscriptions can't create databases in some regions. Add the variable `AZURE_DATABASE_LOCATION` (e.g. `southindia` or `southeastasia`) and run the workflow again |
 | A service shows "ImagePullBackOff" or "unauthorized" | The `ghcr-token` is missing or expired: make a new one (step 2), set it, then run the workflow |
 | A log says "Unauthorized" or "Manage,EntityRead claims required" for Service Bus | The services' identity lacks its role: run `bash setup.sh` again, wait 10 minutes, then restart the service |
