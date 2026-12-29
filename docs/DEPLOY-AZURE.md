@@ -84,7 +84,7 @@ The images go to GitHub's registry. Azure needs a read-only token to download th
 2. Have these ready from the Render dashboard (environment group **bbgmotorrad-secrets**, plus the
    **bbgmotorrad-notifications** service for e-mail):
    - `DATABASE_URL`: the current (Neon) database. It's only used to copy the data on moving day.
-   - `Bootstrap__AdminEmails__0`
+   - `Bootstrap__AdminEmails__0`, and `__1`, `__2`... if you have several admins: enter them together, separated by commas
    - `Jwt__SigningKey`, from any service's **Environment** page
    - `Push__WebPush__PublicKey`, `Push__WebPush__PrivateKey` and `Push__WebPush__Subject`
    - The `Email__*` settings, `Push__Fcm__ProjectId` and the `Push__Apns__*` settings, if you set them.
@@ -200,7 +200,7 @@ themselves. A setting that was skipped before, such as e-mail, takes effect only
 
 | Key Vault secret | Setting |
 |---|---|
-| `jwt-signing-key`, `admin-email` | `Jwt__SigningKey`, `Bootstrap__AdminEmails__0` |
+| `jwt-signing-key`, `admin-email` | `Jwt__SigningKey`, `Bootstrap__AdminEmails__0` (several admins separated by commas) |
 | `postgres-admin-password` | the database password (made by the setup; the deployment hands it to the database and the services) |
 | `client-secret-registrations`, `-notifications`, `-tracking`, `-gear` | each service's `ServiceAuth__ClientSecret` (made by the setup) |
 | `email-provider`, `email-smtp-host`, `email-smtp-port`, `email-smtp-username`, `email-smtp-password`, `email-from-address` | `Email__*` |

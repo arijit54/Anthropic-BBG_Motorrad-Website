@@ -137,7 +137,7 @@ generate() { has "$1" || put "$1" --value "$(openssl rand -hex 32)"; }
 say "Secrets. Copy them from the Render dashboard (environment group bbgmotorrad-secrets)"
 echo "To copy the club's data into Azure on moving day: the current database URL (DATABASE_URL on Render, postgresql://...)."
 ask import-database-url "Current database URL"
-ask admin-email "E-mail of the first admin (Bootstrap__AdminEmails__0)" visible; require admin-email "E-mail of the first admin" visible
+ask admin-email "Admin e-mails, separated by commas (all of Bootstrap__AdminEmails__0, __1, ...)" visible; require admin-email "Admin e-mails, separated by commas" visible
 echo "Sign-in key (Jwt__SigningKey): copy Render's value to keep everyone signed in; Enter makes a new one (everyone signs in once more)."
 ask jwt-signing-key "Sign-in key"
 generate jwt-signing-key
