@@ -90,6 +90,8 @@ var stored = ['jwt-signing-key']
 
 // Names that must be unique across Azure get a suffix made from this resource group.
 var suffix = uniqueString(resourceGroup().id)
+// The broker's name also depends on the region: Azure can hold a deleted namespace's name for a while.
+var busName = '${prefix}-bus-${uniqueString(resourceGroup().id, location)}'
 var databaseName = 'bbgmotorrad'
 var databaseAdmin = 'bbgadmin'
 var topicName = 'bbg.events'
@@ -328,7 +330,7 @@ resource database 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
 // ---- Broker --------------------------------------------------------------------------------------------
 
 resource bus 'Microsoft.ServiceBus/namespaces@2024-01-01' = {
-  name: '${prefix}-bus-${suffix}'
+  name: busName
   location: location
   sku: { name: 'Standard', tier: 'Standard' } // topics need Standard
   properties: {
