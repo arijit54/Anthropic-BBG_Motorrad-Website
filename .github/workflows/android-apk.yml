@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      GATEWAY_URL: ${{ vars.GATEWAY_URL || 'https://bbgmotorrad-gateway.onrender.com/' }}
+      GATEWAY_URL: ${{ vars.GATEWAY_URL || 'https://bbgmotorrad-gateway.ambitiousmeadow-bdaba95c.uaenorth.azurecontainerapps.io/' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

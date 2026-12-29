@@ -375,8 +375,8 @@ services:
         - Directory.Build.props
         - Directory.Packages.props
     envVars:
-      - key: GATEWAY_URL
-        value: "https://bbgmotorrad-gateway.onrender.com/"
+      - key: GATEWAY_URL                # the services run on Azure (docs/DEPLOY-AZURE.md); this keeps the old address working
+        value: "https://bbgmotorrad-gateway.ambitiousmeadow-bdaba95c.uaenorth.azurecontainerapps.io/"
       - key: ACCOUNT_EMAILS             # "true" once e-mail is set up (docs/DEPLOY-RENDER.md "Sending e-mail")
         sync: false
       - key: ANDROID_APP_URL            # the latest APK from GitHub Releases (docs/ANDROID-APK.md)

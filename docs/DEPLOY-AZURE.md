@@ -143,9 +143,12 @@ Pick a quiet hour. Then:
    `bbgmotorrad.onrender.com`. Render's static site is free and never sleeps, so keep it and point it at Azure:
    - In Render open the **bbgmotorrad** static site → **Environment**.
    - Set `GATEWAY_URL` to the Azure gateway address, with the trailing `/`, and save. It redeploys by itself.
+   - Set the same address in `render.yaml`, or a later Blueprint sync puts the old one back.
    - The Azure gateway already accepts calls from that address.
-5. **The Android app.** Add the repository variable `GATEWAY_URL` with the Azure gateway address. Then run
-   **Actions → android-apk** with a new version (for example 1.13). Riders get it through the in-app update.
+5. **The Android app.** `.github/workflows/android-apk.yml` builds for the Azure gateway unless a repository
+   variable `GATEWAY_URL` says otherwise, so if you have that variable, change it too. Then run
+   **Actions → android-apk** with a version higher than the latest release. Riders get it through the in-app
+   update, which comes from GitHub and so works while Render is off.
 
 If something is wrong, resume Render's services and set the static site's `GATEWAY_URL` back. Neon still has
 everything as it was before moving day. Once a week or two has gone well:
