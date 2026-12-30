@@ -151,17 +151,11 @@
                 }
             }
         </ol>
-        @if (Stops.Count >= MaxStops)
-        {
-            <p class="small muted" style="margin:12px 0 0">That's the most stops a route can have (@MaxStops).</p>
-        }
         <ErrorAlert Message="@_error" />
     </section>
 </div>
 
 @code {
-    public const int MaxStops = 15;
-
     /// <summary>The stops being planned. The planner changes this list in place.</summary>
     [Parameter, EditorRequired] public List<PlannedStop> Stops { get; set; } = [];
 
@@ -214,13 +208,6 @@
     [JSInvokable]
     public async Task MapTapped(double latitude, double longitude)
     {
-        if (Stops.Count >= MaxStops)
-        {
-            _error = $"A route can have at most {MaxStops} stops. Remove one to add another.";
-            if (_map is not null) await _module!.InvokeVoidAsync("cancelPending", _map);
-            StateHasChanged();
-            return;
-        }
         var stop = new PlannedStop { Name = Coordinates(latitude, longitude), Latitude = latitude, Longitude = longitude, NameIsSuggested = true };
         await AddAsync(stop, focus: false);
         await NameAsync(stop);
@@ -252,11 +239,6 @@
         _showResults = false;
         _query = string.Empty;
         _results = [];
-        if (Stops.Count >= MaxStops)
-        {
-            _error = $"A route can have at most {MaxStops} stops. Remove one to add another.";
-            return;
-        }
         await AddAsync(new PlannedStop { Name = place.Name, Latitude = place.Latitude, Longitude = place.Longitude }, focus: true);
     }
 

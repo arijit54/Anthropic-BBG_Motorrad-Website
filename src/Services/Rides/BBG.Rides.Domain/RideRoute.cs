@@ -81,7 +81,6 @@ public sealed record RideRoute(
     RouteSource Source)
 {
     public const int MinStops = 2;
-    public const int MaxStops = 15;
     public const int MaxGeometryLength = 200_000;
 }
 

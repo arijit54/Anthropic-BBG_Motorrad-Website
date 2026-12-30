@@ -165,4 +165,43 @@ public class RoadRouterTests
         await router.RouteAsync([other[1], Stops[1]], CancellationToken.None);
         Assert.StartsWith(Osrm, servers.Asked[0]);                        // and is first again after its rest
     }
+
+    [Fact]
+    public async Task A_route_with_many_stops_is_measured_in_sections_and_joined()
+    {
+        // 32 stops due north, 0.1° apart. The server answers each section with a straight road through its own stops.
+        var stops = Enumerable.Range(0, 32).Select(i => RouteStop.Create($"S{i}", 20 + i * 0.1, 88).Value).ToList();
+        var sizes = new List<int>();
+        var http = new HttpClient(new Sections(points =>
+        {
+            sizes.Add(points.Count);
+            var legs = string.Join(',', Enumerable.Repeat("{\"distance\":11000}", points.Count - 1));
+            return Json($$"""{"code":"Ok","routes":[{"distance":{{(points.Count - 1) * 11000}},"duration":{{(points.Count - 1) * 600}},"geometry":"{{Escape(Polyline.Encode(points))}}","legs":[{{legs}}]}]}""");
+        }));
+        FallbackRoadRouter.ForgetFailures();
+        var cache = new MemoryCache(new MemoryCacheOptions());
+        var router = new FallbackRoadRouter(new OsrmRoadRouter(http, cache, NullLogger<OsrmRoadRouter>.Instance),
+            new ValhallaRoadRouter(http, cache, NullLogger<ValhallaRoadRouter>.Instance),
+            Options.Create(new MapsOptions { OsrmBaseUrl = Osrm, OsrmFallbackBaseUrls = "", ValhallaBaseUrl = "" }), new FakeTimeProvider(DateTimeOffset.UnixEpoch));
+
+        var road = (await router.RouteAsync(stops, CancellationToken.None))!;
+
+        Assert.Equal([15, 15, 4], sizes); // 14 + 14 + 3 legs
+        Assert.Equal(341, road.DistanceKm, 3);
+        Assert.Equal(310, road.DurationMinutes);
+        Assert.Equal(31, road.LegsKm.Count);
+        Assert.Equal(stops.Select(s => (s.Latitude, s.Longitude)), Polyline.Decode(road.Geometry!, 5)); // every stop once, in order
+
+        // Moving the last stop asks about the last section only.
+        stops[^1] = RouteStop.Create("Elsewhere", 23.2, 88.1).Value;
+        await router.RouteAsync(stops, CancellationToken.None);
+        Assert.Equal([15, 15, 4, 4], sizes);
+    }
+
+    private sealed class Sections(Func<List<(double Lat, double Lon)>, HttpResponseMessage> answer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(answer(request.RequestUri!.AbsolutePath.Split('/')[^1].Split(';').Select(p => p.Split(','))
+                .Select(p => (double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), double.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture))).ToList()));
+    }
 }

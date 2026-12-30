@@ -182,10 +182,10 @@ public sealed class Ride
         if (details.EndsAt is { } end && (end < details.StartsAt || end - details.StartsAt > TimeSpan.FromDays(MaxDays))) return RideErrors.InvalidEnd;
         if (details.Category != RideCategory.DayRide && details.EndsAt is null) return RideErrors.EndRequired;
 
-        if (route.Stops is null || route.Stops.Count is < RideRoute.MinStops or > RideRoute.MaxStops) return RideErrors.InvalidStopCount;
+        if (route.Stops is null || route.Stops.Count < RideRoute.MinStops) return RideErrors.InvalidStopCount;
         if (route.Geometry is { Length: > RideRoute.MaxGeometryLength }) return RideErrors.InvalidRoute;
         if (route.DurationMinutes is < 0) return RideErrors.InvalidRoute;
-        if (!double.IsFinite(route.DistanceKm) || RoundKm(route.DistanceKm) is < 1 or > 5000) return RideErrors.InvalidDistance;
+        if (!double.IsFinite(route.DistanceKm) || RoundKm(route.DistanceKm) < 1) return RideErrors.InvalidDistance;
         return Result.Success();
     }
 

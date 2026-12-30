@@ -235,14 +235,20 @@ public class RideTests
         var oneStop = Route(10, Stop("Only here", 22.5, 88.3));
         Assert.Equal(RideErrors.InvalidStopCount, Ride.Schedule(Details(Clock.Now.AddDays(1)), oneStop, Guid.NewGuid(), Clock.Now).Error);
 
-        var tooMany = Route(100, Enumerable.Range(0, RideRoute.MaxStops + 1).Select(i => Stop($"Stop {i}", 22 + i * 0.01, 88)).ToArray());
-        Assert.Equal(RideErrors.InvalidStopCount, Ride.Schedule(Details(Clock.Now.AddDays(1)), tooMany, Guid.NewGuid(), Clock.Now).Error);
+    }
+
+    [Fact]
+    public void An_expedition_may_have_any_number_of_stops_and_kilometres()
+    {
+        var allIndia = Route(18_250, Enumerable.Range(0, 120).Select(i => Stop($"Stop {i}", 10 + i * 0.1, 78)).ToArray());
+        var ride = Ride.Schedule(Details(Clock.Now.AddDays(1)), allIndia, Guid.NewGuid(), Clock.Now).Value;
+        Assert.Equal((120, 18_250), (ride.Stops.Count, ride.DistanceKm));
     }
 
     [Theory]
     [InlineData(0.4)]
-    [InlineData(5001)]
-    public void Schedule_rejects_a_route_that_is_too_short_or_too_long(double km)
+    [InlineData(double.PositiveInfinity)]
+    public void Schedule_rejects_a_route_with_no_real_length(double km)
     {
         Assert.Equal(RideErrors.InvalidDistance, Ride.Schedule(Details(Clock.Now.AddDays(1)), Route(km), Guid.NewGuid(), Clock.Now).Error);
     }

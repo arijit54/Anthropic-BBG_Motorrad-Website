@@ -6,7 +6,7 @@ public static class RideErrors
 {
     public static readonly Error NotFound = Error.NotFound("rides.not_found", "Ride not found.");
     public static readonly Error InvalidTitle = Error.Validation("rides.invalid_title", "Title must be 3-120 characters.");
-    public static readonly Error InvalidStopCount = Error.Validation("rides.invalid_stop_count", $"A route needs a start and a finish, and at most {RideRoute.MaxStops} stops in all.");
+    public static readonly Error InvalidStopCount = Error.Validation("rides.invalid_stop_count", "A route needs a start and a finish.");
     public static readonly Error InvalidStopName = Error.Validation("rides.invalid_stop_name", $"Every stop needs a name of at most {RouteStop.MaxNameLength} characters.");
     public static readonly Error InvalidStopPosition = Error.Validation("rides.invalid_stop_position", "A stop's position is not on the map.");
     public static readonly Error InvalidStopKind = Error.Validation("rides.invalid_stop_kind", "Choose what happens at the stop: fuel, food, a break, a viewpoint, a regroup or the night's stay.");
@@ -17,7 +17,7 @@ public static class RideErrors
     public static readonly Error InvalidCategory = Error.Validation("rides.invalid_category", "Choose a day ride, a weekend ride or an expedition.");
     public static readonly Error EndRequired = Error.Validation("rides.end_required", "Weekend rides and expeditions need the date riders are back.");
     public static readonly Error InvalidEnd = Error.Validation("rides.invalid_end", $"A ride must end after it starts, and within {Ride.MaxDays} days.");
-    public static readonly Error InvalidDistance = Error.Validation("rides.invalid_distance", "The route must be between 1 and 5000 km long.");
+    public static readonly Error InvalidDistance = Error.Validation("rides.invalid_distance", "The route must be at least 1 km long.");
     public static readonly Error Full = Error.Conflict("rides.full", "The ride is full.");
     public static readonly Error WaitlistFull = Error.Conflict("rides.waitlist_full", $"The ride is full and so is its waitlist ({Ride.MaxWaitlist} riders).");
     public static readonly Error Cancelled = Error.Conflict("rides.cancelled", "The ride has been cancelled.");

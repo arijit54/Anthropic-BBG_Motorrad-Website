@@ -24,7 +24,7 @@ internal sealed class RoutePlanning(IRoadRouter router) : IRoutePlanning
     public async Task<Result<(RideRoute Route, IReadOnlyList<double> LegsKm)>> PlanAsync(
         IReadOnlyList<RouteStopDto> stops, CancellationToken cancellationToken)
     {
-        if (stops is null || stops.Count is < RideRoute.MinStops or > RideRoute.MaxStops) return RideErrors.InvalidStopCount;
+        if (stops is null || stops.Count < RideRoute.MinStops) return RideErrors.InvalidStopCount;
 
         var routeStops = new List<RouteStop>(stops.Count);
         foreach (var s in stops)
