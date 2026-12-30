@@ -24,6 +24,13 @@ jobs:
       GATEWAY_URL: ${{ vars.GATEWAY_URL || 'https://bbgmotorrad-gateway.ambitiousmeadow-bdaba95c.uaenorth.azurecontainerapps.io/' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check the Firebase settings (SOS alerts)
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
+        run: bash deploy/check-firebase.sh
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json

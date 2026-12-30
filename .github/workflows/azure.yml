@@ -7,7 +7,7 @@ name: Azure
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '**/*.md', 'deploy/azure/setup.sh', 'deploy/azure/find-database-region.sh']
+    paths-ignore: ['docs/**', '**/*.md', 'deploy/azure/setup.sh', 'deploy/azure/find-database-region.sh', 'deploy/check-firebase.sh']
   workflow_dispatch:
 
 permissions:

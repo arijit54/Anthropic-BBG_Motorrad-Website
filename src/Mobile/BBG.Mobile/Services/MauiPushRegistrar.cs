@@ -44,7 +44,7 @@ internal sealed class MauiPushRegistrar : IPushRegistrar
     public async Task<PushRegistration?> GetCurrentAsync()
     {
         if (!FirebaseSetup.IsConfigured || !Preferences.Default.Get(EnabledKey, false)) return null;
-        var token = await TokenAsync();
+        var (token, _) = await TokenAsync();
         return token is null ? null : new PushRegistration(Platform, token, null, null);
     }
 
@@ -63,8 +63,8 @@ internal sealed class MauiPushRegistrar : IPushRegistrar
         }
 
         FirebaseMessaging.Instance.AutoInitEnabled = true;
-        var token = await TokenAsync();
-        if (token is null) return new(null, "Couldn't reach Google's push service. Check your connection and try again.");
+        var (token, problem) = await TokenAsync();
+        if (token is null) return new(null, $"Google's push service didn't accept this phone. Check your connection and try again. If it keeps happening, send the club this: {problem}");
 
         Preferences.Default.Set(EnabledKey, true);
         return new(new PushRegistration(Platform, token, null, null), null);
@@ -80,11 +80,20 @@ internal sealed class MauiPushRegistrar : IPushRegistrar
     }
 
     // The binding marks GetToken/DeleteToken deprecated and binds no replacement; they are still how an FCM token is obtained.
-    private static async Task<string?> TokenAsync()
+    private static async Task<(string? Token, string? Problem)> TokenAsync()
     {
 #pragma warning disable CS0618
-        try { return (await FirebaseMessaging.Instance.GetToken().AsAsync<Java.Lang.String>())?.ToString(); }
-        catch (Exception) { return null; }
+        try
+        {
+            var token = (await FirebaseMessaging.Instance.GetToken().AsAsync<Java.Lang.String>())?.ToString();
+            return string.IsNullOrEmpty(token) ? (null, "no token") : (token, null);
+        }
+        catch (Exception e)
+        {
+            // Google's own reason, e.g. "API key not valid" or SERVICE_NOT_AVAILABLE (no connection).
+            var problem = e.GetBaseException().Message;
+            return (null, problem.Length > 200 ? problem[..200] : problem);
+        }
 #pragma warning restore CS0618
     }
 #elif IOS
