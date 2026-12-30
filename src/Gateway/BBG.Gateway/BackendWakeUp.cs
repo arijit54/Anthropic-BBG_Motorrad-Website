@@ -7,7 +7,7 @@ public sealed class WakeUpOptions
 {
     public const string SectionName = "WakeUp";
 
-    /// <summary>Off by default. Turn on where the host stops idle services (e.g. Render's free plan).</summary>
+    /// <summary>Off by default. Turn on where the host stops idle services (Azure Container Apps at zero replicas, Render's free plan).</summary>
     public bool Enabled { get; set; }
 
     /// <summary>At most one wake-up round per interval; keep it below the host's idle timeout.</summary>
@@ -15,9 +15,8 @@ public sealed class WakeUpOptions
 }
 
 /// <summary>
-/// On hosts that stop idle services, a service wakes only when it gets an HTTP request. Services that mostly
-/// consume broker messages (Rides, Notifications) would then sleep through a registration or an SOS waiting in
-/// their queue. While people use the site, this pings every backend's /health/live so they all wake together
+/// On hosts that stop idle services, each service would wake only when something calls it, one after another, and a
+/// page that needs three of them would wait three times. While people use the site, this pings every backend's /health/live so they all wake together
 /// and stay awake. It carries no business data: services still talk REST and messages still go via the broker.
 /// </summary>
 public sealed class BackendWakeUp(

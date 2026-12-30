@@ -13,6 +13,7 @@ public static class DependencyInjection
     {
         services.Configure<OutboxOptions>(configuration.GetSection(OutboxOptions.SectionName));
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<OutboxSignal>();
         services.AddScoped<IIntegrationEventOutbox, EfCoreOutbox<TContext>>();
         services.AddHostedService<OutboxDispatcher<TContext>>();
         return services;

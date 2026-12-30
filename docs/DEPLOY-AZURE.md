@@ -38,7 +38,7 @@ when `ServiceBus__FullyQualifiedNamespace` is set, as it is on Azure.
 | Part | Cost |
 |---|---|
 | Website (Static Web Apps Free) | free |
-| Gateway and services (Container Apps) | free up to about 200 service-hours a month: 180,000 vCPU-seconds and 360,000 GiB-seconds. Each service runs only while it's being used and stops 5 minutes after its last request. Past that, roughly 2–3 US cents per busy service per hour |
+| Gateway and services (Container Apps) | free up to about 200 service-hours a month: 180,000 vCPU-seconds and 360,000 GiB-seconds. All nine wake together, run while anyone uses the site, and stop about 5 minutes after the last request (Notifications after 15). Past that, roughly 2–3 US cents per busy service per hour |
 | Database (PostgreSQL B1ms, 32 GB) | free for the first 12 months on a new Azure free account. After that, about 15–20 US dollars a month |
 | Broker (Service Bus Standard) | about 10 US dollars a month. Topics, which give each service its own subscription, need Standard; Basic has only queues |
 | Key Vault, logs | a few cents |
@@ -48,7 +48,8 @@ so nothing surprises you.
 
 ## What changes compared with Render
 
-- **Waking up is somewhat faster:** about 30–60 seconds for an idle service, instead of 1–2 minutes. An SOS sent
+- **Waking up is somewhat faster:** about 30–60 seconds, instead of 1–2 minutes. The first visit after a quiet
+  spell starts every service at once, and they stay awake together while anyone uses the site. An SOS sent
   while everything sleeps is stored at once and goes out when the services are awake.
 - **SOS and registrations don't wait for a visitor.** A message waiting in a service's subscription starts
   that service, even when nobody has the site open.

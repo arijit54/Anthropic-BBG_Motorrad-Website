@@ -79,5 +79,7 @@ app.Use((context, next) =>
 app.UseCors();
 app.UseRateLimiter();
 app.MapHealthChecks("/health/live");
+// The website calls this as soon as its page starts loading, so the services wake while it does.
+app.MapGet("/api/wake", () => Results.NoContent());
 app.MapReverseProxy();
 app.Run();

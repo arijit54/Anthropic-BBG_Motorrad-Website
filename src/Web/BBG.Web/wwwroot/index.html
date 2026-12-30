@@ -17,6 +17,12 @@
     </script>
     <title>BBG Motorrad</title>
     <base href="/" />
+    <!-- The club's services stop when nobody uses them. Start them all now, while the page itself is still loading. -->
+    <script>
+        fetch("appsettings.json").then(function (r) { return r.json(); }).then(function (s) {
+            if (s.GatewayUrl) return fetch(new URL("api/wake", s.GatewayUrl), { mode: "no-cors", cache: "no-store" });
+        }).catch(function () { });
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500..800&family=Inter:wght@400..700&display=swap" />

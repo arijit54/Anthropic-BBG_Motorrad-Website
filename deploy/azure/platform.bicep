@@ -135,9 +135,10 @@ var services = [
     consumes: false
     secrets: ['jwt-signing-key']
     env: [
-      // Container Apps wakes each service on its own requests and the broker wakes the consumers
-      // (scale rules below), so the gateway does not need to keep everything awake.
-      { name: 'WakeUp__Enabled', value: 'false' }
+      // The first request after a quiet spell starts every service at once, not one after another. While the club
+      // uses the site this repeats before the services' 5-minute cooldown (scale, below), so they stay awake together.
+      { name: 'WakeUp__Enabled', value: 'true' }
+      { name: 'WakeUp__IntervalMinutes', value: '3' }
       { name: 'ForwardedHeaders__TrustedNetworks__0', value: '0.0.0.0/0' }
       { name: 'ForwardedHeaders__TrustedNetworks__1', value: '::/0' }
       { name: 'ReverseProxy__Clusters__identity__Destinations__d1__Address', value: internal.identity }

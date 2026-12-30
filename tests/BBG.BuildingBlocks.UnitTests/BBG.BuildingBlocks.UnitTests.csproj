@@ -6,6 +6,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
   </ItemGroup>
@@ -15,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/BuildingBlocks/BBG.BuildingBlocks.Web/BBG.BuildingBlocks.Web.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/BBG.BuildingBlocks.Http/BBG.BuildingBlocks.Http.csproj" />
+    <ProjectReference Include="../../src/BuildingBlocks/BBG.BuildingBlocks.Messaging.Outbox.EntityFrameworkCore/BBG.BuildingBlocks.Messaging.Outbox.EntityFrameworkCore.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/BBG.BuildingBlocks.Messaging.Hosting/BBG.BuildingBlocks.Messaging.Hosting.csproj" />
   </ItemGroup>
 </Project>
