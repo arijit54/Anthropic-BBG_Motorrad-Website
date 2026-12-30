@@ -1,9 +1,11 @@
 @implements IDisposable
 @inject IAppUpdates Updates
+@inject NavigationManager Nav
 
 @* In the app only: a newer version has been published. Where the app can install it itself, "Update" downloads it
    with a progress bar and hands it to Android, which asks to confirm and reopens nothing by itself (the app shows
-   an "Updated" notification to tap). Otherwise it links to the APK. Hidden for the rest of the visit once closed. *@
+   an "Updated" notification to tap). Otherwise it links to the APK. Hidden for the rest of the visit once closed,
+   unless the rider taps the "Update available" notification, which opens /app?update=…. *@
 @if (_update is not null && !_hidden)
 {
     <div class="verify-banner update-banner" role="status" aria-live="polite">
@@ -57,7 +59,25 @@
     protected override async Task OnInitializedAsync()
     {
         if (!Updates.IsApp) return;
-        try { _update = await Updates.CheckAsync(_cts.Token); }
+        Nav.LocationChanged += OnLocationChanged;
+        await CheckAsync(refresh: false);
+    }
+
+    // The app may have been running since before this version came out: ask again.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (!e.Location.Contains("/app?update=", StringComparison.Ordinal) || _state is State.Downloading or State.Installing) return;
+        _hidden = false;
+        _ = InvokeAsync(async () =>
+        {
+            await CheckAsync(refresh: true);
+            StateHasChanged();
+        });
+    }
+
+    private async Task CheckAsync(bool refresh)
+    {
+        try { _update = await Updates.CheckAsync(refresh, _cts.Token); }
         catch { _update = null; } // an update notice is never worth an error
     }
 
@@ -93,6 +113,7 @@
 
     public void Dispose()
     {
+        Nav.LocationChanged -= OnLocationChanged;
         _cts.Cancel();
         _cts.Dispose();
     }

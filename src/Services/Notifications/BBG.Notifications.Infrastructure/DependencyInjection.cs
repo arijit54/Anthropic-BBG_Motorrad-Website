@@ -41,6 +41,11 @@ public static class DependencyInjection
             services.AddSingleton<IEmailSender, LoggingEmailSender>();
         }
 
+        services.AddScoped<IAppReleaseRepository, AppReleaseRepository>();
+        services.Configure<AppReleaseOptions>(configuration.GetSection(AppReleaseOptions.SectionName));
+        services.AddHttpClient<IAppReleaseSource, GitHubAppReleaseSource>(c => c.Timeout = TimeSpan.FromSeconds(15))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+
         AddPush(services, configuration);
         return services;
     }

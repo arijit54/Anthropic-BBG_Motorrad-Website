@@ -24,7 +24,8 @@ public sealed class BbgMessagingService : FirebaseMessagingService
         var body = notification?.Body ?? (data.TryGetValue("body", out var b) ? b : "");
         data.TryGetValue("link", out var link);
         data.TryGetValue("collapseKey", out var tag);
-        Show(this, title, body, link, tag, ring: data.TryGetValue("ring", out var ring) && ring == "true");
+        Show(this, title, body, link, tag, ring: data.TryGetValue("ring", out var ring) && ring == "true",
+            update: data.TryGetValue("category", out var category) && category == "AppUpdate");
     }
 
     /// <summary>
@@ -36,7 +37,7 @@ public sealed class BbgMessagingService : FirebaseMessagingService
     public override void OnNewToken(string token) { }
 #pragma warning restore CS0672
 
-    internal static void Show(Context context, string? title, string? body, string? link, string? tag, bool ring)
+    internal static void Show(Context context, string? title, string? body, string? link, string? tag, bool ring, bool update)
     {
         var open = new Intent(context, typeof(MainActivity))
             .SetFlags(ActivityFlags.SingleTop | ActivityFlags.ClearTop)
@@ -44,13 +45,13 @@ public sealed class BbgMessagingService : FirebaseMessagingService
         var pending = PendingIntent.GetActivity(context, (tag ?? "").GetHashCode(), open,
             PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
 
-        var notification = new NotificationCompat.Builder(context, ring ? FirebaseSetup.SosAlarmChannelId : FirebaseSetup.SosChannelId)
+        var notification = new NotificationCompat.Builder(context, ring ? FirebaseSetup.SosAlarmChannelId : update ? FirebaseSetup.UpdatesChannelId : FirebaseSetup.SosChannelId)
             .SetSmallIcon(Resource.Drawable.ic_stat_sos)!
             .SetContentTitle(title)!
             .SetContentText(body)!
             .SetStyle(new NotificationCompat.BigTextStyle().BigText(body))!
-            .SetPriority(NotificationCompat.PriorityMax)!
-            .SetCategory(NotificationCompat.CategoryAlarm)!
+            .SetPriority(update ? NotificationCompat.PriorityHigh : NotificationCompat.PriorityMax)!
+            .SetCategory(update ? NotificationCompat.CategoryRecommendation : NotificationCompat.CategoryAlarm)!
             .SetVisibility(NotificationCompat.VisibilityPublic)!
             .SetAutoCancel(true)!
             .SetContentIntent(pending)!

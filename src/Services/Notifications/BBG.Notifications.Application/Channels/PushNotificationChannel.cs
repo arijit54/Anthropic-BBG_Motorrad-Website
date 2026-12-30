@@ -29,9 +29,21 @@ internal sealed class PushNotificationChannel(
         Guid memberId, string title, PushContent push, NotificationCategory category, Func<PushPlatform, bool> to, CancellationToken cancellationToken)
     {
         var targets = (await devices.ListForMemberAsync(memberId, cancellationToken)).Where(d => to(d.Platform)).ToList();
-        if (targets.Count == 0) return;
+        await PushAsync(targets, new PushPayload(title, push.Body, push.Link, push.CollapseKey, category, push.Ring), cancellationToken);
+    }
 
-        var payload = new PushPayload(title, push.Body, push.Link, push.CollapseKey, category, push.Ring);
+    /// <summary>Pushes to every device on one platform, whoever it belongs to.</summary>
+    public async Task<(int Sent, int Delivered)> PushToPlatformAsync(
+        PushPlatform platform, string title, PushContent push, NotificationCategory category, CancellationToken cancellationToken)
+    {
+        var targets = await devices.ListForPlatformAsync(platform, cancellationToken);
+        return (targets.Count, await PushAsync(targets, new PushPayload(title, push.Body, push.Link, push.CollapseKey, category, push.Ring), cancellationToken));
+    }
+
+    private async Task<int> PushAsync(IReadOnlyList<PushDevice> targets, PushPayload payload, CancellationToken cancellationToken)
+    {
+        if (targets.Count == 0) return 0;
+
         var outcomes = await Task.WhenAll(targets.Select(async device =>
         {
             var sender = _senders.FirstOrDefault(s => s.Platform == device.Platform);
@@ -42,16 +54,18 @@ internal sealed class PushNotificationChannel(
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogWarning(ex, "{Platform} push to a device of member {MemberId} failed", device.Platform, memberId);
+                logger.LogWarning(ex, "{Platform} push to a device of member {MemberId} failed", device.Platform, device.MemberId);
                 return (device, PushOutcome.Failed);
             }
         }));
 
         var gone = outcomes.Where(o => o.Item2 == PushOutcome.DeviceGone).Select(o => o.device).ToList();
-        if (gone.Count == 0) return;
+        var delivered = outcomes.Count(o => o.Item2 == PushOutcome.Delivered);
+        if (gone.Count == 0) return delivered;
 
         foreach (var device in gone) devices.Remove(device);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        logger.LogInformation("Forgot {Count} push device(s) of member {MemberId} that are no longer reachable", gone.Count, memberId);
+        logger.LogInformation("Forgot {Count} push device(s) that are no longer reachable (members {MemberIds})", gone.Count, gone.Select(d => d.MemberId).Distinct());
+        return delivered;
     }
 }

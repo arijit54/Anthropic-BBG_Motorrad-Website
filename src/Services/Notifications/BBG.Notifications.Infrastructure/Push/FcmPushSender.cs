@@ -80,6 +80,6 @@ internal sealed class FcmPushSender(HttpClient http, IFcmAccessTokenSource token
             ["collapseKey"] = p.CollapseKey,
             ["ring"] = p.Ring ? "true" : "false"
         },
-        android = new { priority = "HIGH", collapse_key = p.CollapseKey, ttl = "3600s" }
+        android = new { priority = "HIGH", collapse_key = p.CollapseKey, ttl = p.Category == NotificationCategory.AppUpdate ? "604800s" : "3600s" } // an update still matters when the phone is back on a week later
     };
 }

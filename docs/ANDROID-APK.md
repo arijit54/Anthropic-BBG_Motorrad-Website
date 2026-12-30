@@ -112,6 +112,7 @@ walks through them:
 | The workflow | `.github/workflows/android-apk.yml` |
 | Download page | `src/Web/BBG.Web.UI/Pages/GetTheApp.razor` (`/app`, also `/android`) |
 | Update notice | `src/Web/BBG.Web.UI/Components/AppUpdateBanner.razor`, checked and downloaded by `src/Mobile/BBG.Mobile/Services/GitHubAppUpdates.cs` |
+| "Update available" on phones | the workflow's last step asks the Notifications service (`UseCases/AnnounceAppRelease.cs`) to push it to every Android phone with SOS alerts on |
 | In-app install | `src/Mobile/BBG.Mobile/Platforms/Android/Updates/ApkInstaller.cs` (install session, Android's answers, the "Updated" notification) |
 | Download link on the website | `ANDROID_APP_URL` and `ANDROID_RELEASES_URL` on the Render static site (`render.yaml`); empty hides the page's button and the menu link |
 

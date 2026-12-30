@@ -21,6 +21,8 @@ public class SosRingerTests
         public Task<PushDevice?> FindByTokenAsync(string token, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(d => d.Token == token));
         public Task<IReadOnlyList<PushDevice>> ListForMemberAsync(Guid memberId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<PushDevice>>(Items.Where(d => d.MemberId == memberId).ToList());
+        public Task<IReadOnlyList<PushDevice>> ListForPlatformAsync(PushPlatform platform, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<PushDevice>>(Items.Where(d => d.Platform == platform).ToList());
         public void Add(PushDevice device) => Items.Add(device);
         public void Remove(PushDevice device) => Items.Remove(device);
     }

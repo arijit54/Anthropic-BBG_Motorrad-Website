@@ -34,6 +34,9 @@ internal sealed class PushDeviceRepository(NotificationsDbContext db) : IPushDev
     public async Task<IReadOnlyList<PushDevice>> ListForMemberAsync(Guid memberId, CancellationToken cancellationToken) =>
         await db.PushDevices.Where(d => d.MemberId == memberId).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<PushDevice>> ListForPlatformAsync(PushPlatform platform, CancellationToken cancellationToken) =>
+        await db.PushDevices.Where(d => d.Platform == platform).ToListAsync(cancellationToken);
+
     public void Add(PushDevice device) => db.PushDevices.Add(device);
 
     public void Remove(PushDevice device) => db.PushDevices.Remove(device);

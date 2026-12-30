@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<ICommandHandler<MarkNotificationReadCommand>, MarkNotificationReadHandler>();
         services.AddScoped<ICommandHandler<RegisterPushDeviceCommand>, RegisterPushDeviceHandler>();
         services.AddScoped<ICommandHandler<UnregisterPushDeviceCommand>, UnregisterPushDeviceHandler>();
+        services.AddScoped<ICommandHandler<AnnounceAppReleaseCommand>, AnnounceAppReleaseHandler>();
         services.AddScoped<IQueryHandler<GetPushConfigQuery, PushConfigDto>, GetPushConfigHandler>();
         return services;
     }

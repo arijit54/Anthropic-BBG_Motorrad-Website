@@ -57,6 +57,7 @@ public interface IPushDeviceRepository
 {
     Task<PushDevice?> FindByTokenAsync(string token, CancellationToken cancellationToken);
     Task<IReadOnlyList<PushDevice>> ListForMemberAsync(Guid memberId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PushDevice>> ListForPlatformAsync(PushPlatform platform, CancellationToken cancellationToken);
     void Add(PushDevice device);
     void Remove(PushDevice device);
 }
@@ -92,4 +93,21 @@ public interface IPushConfiguration
 public interface IMemberDataEraser
 {
     Task EraseAsync(Guid memberId, CancellationToken cancellationToken);
+}
+
+// ---------- App releases ----------
+
+public interface IAppReleaseRepository
+{
+    /// <returns>False when this build, or a newer one, was announced before (also by a request running at the same time).</returns>
+    Task<bool> TryClaimAsync(AppRelease release, CancellationToken cancellationToken);
+
+    /// <summary>Forgets a claim whose announcement reached nobody, so it can be tried again.</summary>
+    Task ReleaseClaimAsync(AppRelease release, CancellationToken cancellationToken);
+}
+
+/// <summary>Where the app's versions are published (the repository's GitHub Releases).</summary>
+public interface IAppReleaseSource
+{
+    Task<bool> IsPublishedAsync(long build, CancellationToken cancellationToken);
 }

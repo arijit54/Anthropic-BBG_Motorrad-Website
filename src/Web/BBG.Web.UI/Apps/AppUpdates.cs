@@ -13,7 +13,8 @@ public interface IAppUpdates
     bool IsApp { get; }
 
     /// <summary>A newer release, or null when this is the latest (or it couldn't be checked).</summary>
-    Task<AppUpdate?> CheckAsync(CancellationToken cancellationToken = default);
+    /// <param name="refresh">Ask again, instead of using the answer from when the app started.</param>
+    Task<AppUpdate?> CheckAsync(bool refresh = false, CancellationToken cancellationToken = default);
 
     /// <summary>True when the app can download and install an update itself; otherwise riders download the APK.</summary>
     bool CanInstall { get; }
@@ -40,7 +41,7 @@ internal sealed class NoAppUpdates : IAppUpdates
 {
     public bool IsApp => false;
     public bool CanInstall => false;
-    public Task<AppUpdate?> CheckAsync(CancellationToken cancellationToken = default) => Task.FromResult<AppUpdate?>(null);
+    public Task<AppUpdate?> CheckAsync(bool refresh = false, CancellationToken cancellationToken = default) => Task.FromResult<AppUpdate?>(null);
     public Task<UpdateInstallResult> InstallAsync(AppUpdate update, IProgress<double>? progress = null, CancellationToken cancellationToken = default) =>
         Task.FromResult(UpdateInstallResult.Failed("Updates are installed from the app."));
 }

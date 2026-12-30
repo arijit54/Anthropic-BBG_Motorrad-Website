@@ -15,7 +15,8 @@ public enum NotificationCategory
     GearListingApproved,
     GearListingRejected,
     GearInterest,
-    SosAcknowledged
+    SosAcknowledged,
+    AppUpdate
 }
 
 /// <summary>An in-app notification in a member's inbox.</summary>

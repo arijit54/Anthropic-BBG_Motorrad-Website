@@ -22,6 +22,8 @@ public class PushTests
         public Task<PushDevice?> FindByTokenAsync(string token, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(d => d.Token == token));
         public Task<IReadOnlyList<PushDevice>> ListForMemberAsync(Guid memberId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<PushDevice>>(Items.Where(d => d.MemberId == memberId).ToList());
+        public Task<IReadOnlyList<PushDevice>> ListForPlatformAsync(PushPlatform platform, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<PushDevice>>(Items.Where(d => d.Platform == platform).ToList());
         public void Add(PushDevice device) => Items.Add(device);
         public void Remove(PushDevice device) => Items.Remove(device);
     }
@@ -159,5 +161,72 @@ public class PushTests
         Assert.Equal("rides/r/live", data.GetProperty("link").GetString());
         Assert.Equal("alert-key", data.GetProperty("collapseKey").GetString());
         Assert.Equal(expected, data.GetProperty("ring").GetString());
+    }
+
+    // ---------- "Update available" ----------
+
+    private sealed class Releases(params long[] published) : IAppReleaseSource, IAppReleaseRepository
+    {
+        public List<long> Announced { get; } = [];
+        public Task<bool> IsPublishedAsync(long build, CancellationToken ct) => Task.FromResult(published.Contains(build));
+        public Task<bool> TryClaimAsync(AppRelease release, CancellationToken ct)
+        {
+            if (Announced.Any(b => b >= release.Build)) return Task.FromResult(false);
+            Announced.Add(release.Build);
+            return Task.FromResult(true);
+        }
+        public Task ReleaseClaimAsync(AppRelease release, CancellationToken ct) { Announced.Remove(release.Build); return Task.CompletedTask; }
+    }
+
+    private static readonly long FreshBuild = (Now.ToUnixTimeSeconds() - 1767225600) / 60 - 30; // built half an hour ago
+
+    private static Task<BBG.BuildingBlocks.Common.Results.Result> Announce(Releases releases, FakeSender sender, long build, string version = "1.08")
+    {
+        var devices = new Devices();
+        devices.Add(PushDevice.Register(Asha, PushPlatform.Fcm, "ashas-android", null, null, Now).Value);
+        devices.Add(PushDevice.Register(Vikram, PushPlatform.Fcm, "vikrams-android", null, null, Now).Value);
+        devices.Add(PushDevice.Register(Vikram, PushPlatform.WebPush, ChromeEndpoint, "k", "a", Now).Value);
+        var push = new PushNotificationChannel(devices, [sender], new CountingUnitOfWork(), Microsoft.Extensions.Logging.Abstractions.NullLogger<PushNotificationChannel>.Instance);
+        return new AnnounceAppReleaseHandler(releases, releases, push, new FixedClock(Now), Microsoft.Extensions.Logging.Abstractions.NullLogger<AnnounceAppReleaseHandler>.Instance)
+            .HandleAsync(new AnnounceAppReleaseCommand(build, version), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task A_new_app_version_is_announced_once_to_android_phones_only()
+    {
+        var releases = new Releases(FreshBuild, FreshBuild - 1);
+        var sender = new FakeSender(PushPlatform.Fcm, PushOutcome.Delivered);
+
+        Assert.True((await Announce(releases, sender, FreshBuild)).IsSuccess);
+        Assert.Equal(["ashas-android", "vikrams-android"], sender.Sent.Select(s => s.Device.Token).Order());
+        var payload = sender.Sent[0].Payload;
+        Assert.Equal(("Update available", $"/app?update={FreshBuild}", false), (payload.Title, payload.Link, payload.Ring));
+        Assert.Contains("1.08", payload.Body);
+
+        Assert.True((await Announce(releases, sender, FreshBuild)).IsSuccess);     // again
+        Assert.True((await Announce(releases, sender, FreshBuild - 1)).IsSuccess); // an older one afterwards
+        Assert.Equal(2, sender.Sent.Count);
+    }
+
+    [Fact]
+    public async Task Nobody_can_announce_anything_but_a_fresh_published_release()
+    {
+        var old = FreshBuild - 60 * 24;
+        var releases = new Releases(old, FreshBuild);
+        var sender = new FakeSender(PushPlatform.Fcm, PushOutcome.Delivered);
+
+        Assert.Equal(AppReleaseErrors.NotPublished, (await Announce(releases, sender, FreshBuild + 5)).Error);
+        Assert.Equal(AppReleaseErrors.NotNew, (await Announce(releases, sender, old)).Error);
+        Assert.Equal(AppReleaseErrors.NotNew, (await Announce(releases, sender, long.MaxValue)).Error);
+        Assert.Equal(AppReleaseErrors.InvalidVersion, (await Announce(releases, sender, FreshBuild, "1.08 visit evil.example")).Error);
+        Assert.Empty(sender.Sent);
+    }
+
+    [Fact]
+    public async Task An_announcement_that_reached_no_phone_can_be_tried_again()
+    {
+        var releases = new Releases(FreshBuild);
+        Assert.Equal(AppReleaseErrors.NotDelivered, (await Announce(releases, new FakeSender(PushPlatform.Fcm, PushOutcome.Failed), FreshBuild)).Error);
+        Assert.Empty(releases.Announced);
     }
 }

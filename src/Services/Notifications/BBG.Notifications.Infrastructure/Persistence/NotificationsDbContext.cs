@@ -8,6 +8,7 @@ public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbConte
 {
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();
+    public DbSet<AppRelease> AppReleases => Set<AppRelease>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -34,6 +35,13 @@ public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbConte
             b.Property(x => x.Auth).HasMaxLength(100);
             b.HasIndex(x => x.Token).IsUnique();
             b.HasIndex(x => x.MemberId);
+        });
+        modelBuilder.Entity<AppRelease>(b =>
+        {
+            b.ToTable("app_releases");
+            b.HasKey(x => x.Build);
+            b.Property(x => x.Build).ValueGeneratedNever();
+            b.Property(x => x.Version).HasMaxLength(AppRelease.MaxVersionLength).IsRequired();
         });
     }
 

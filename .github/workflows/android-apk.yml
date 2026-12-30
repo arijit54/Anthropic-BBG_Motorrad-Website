@@ -99,6 +99,20 @@ jobs:
             --notes "$NOTES"$'\n\n'"$install" \
             --latest
 
+      # Riders' phones get "Update available". The release is out either way, so a problem here is only a warning.
+      - name: Tell riders' phones
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            status=$(curl -sS -m 120 -o answer.txt -w '%{http_code}' -X POST "${GATEWAY_URL%/}/api/notifications/app-releases" \
+              -H 'content-type: application/json' -d "$(jq -nc --arg v "$VERSION" --argjson b "$VERSION_CODE" '{build: $b, version: $v}')" || true)
+            if [ "$status" = 204 ]; then echo "Riders' phones have been told about $VERSION."; exit 0; fi
+            echo "Attempt $attempt: $status $(cat answer.txt 2>/dev/null)"
+            sleep 20
+          done
+          echo "::warning::The release is published, but riders' phones could not be told ($status). They still see the update when they open the app."
+
       - name: Remove the keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/app.keystore"

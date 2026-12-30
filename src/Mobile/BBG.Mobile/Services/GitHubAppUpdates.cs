@@ -5,13 +5,13 @@ using BBG.Web.UI.Apps;
 namespace BBG.Mobile.Services;
 
 /// <summary>
-/// Checks the repository's latest GitHub Release (published by the android-apk workflow) once per start.
+/// Checks the repository's latest GitHub Release (published by the android-apk workflow) once per start, and again when a rider taps the "Update available" notification.
 /// Its tag is "android-{versionCode}": newer than this app's version code means an update is waiting.
 /// Builds without -p:UpdateRepository=owner/name (local and Play Store builds) never check.
 /// </summary>
 internal sealed class GitHubAppUpdates : IAppUpdates
 {
-    private readonly Lazy<Task<AppUpdate?>> _check = new(LatestAsync);
+    private Task<AppUpdate?>? _check;
 
     public bool IsApp => true;
 
@@ -41,7 +41,11 @@ internal sealed class GitHubAppUpdates : IAppUpdates
 #endif
     }
 
-    public Task<AppUpdate?> CheckAsync(CancellationToken cancellationToken = default) => _check.Value.WaitAsync(cancellationToken);
+    public Task<AppUpdate?> CheckAsync(bool refresh = false, CancellationToken cancellationToken = default)
+    {
+        if (refresh || _check is null) _check = LatestAsync();
+        return _check.WaitAsync(cancellationToken);
+    }
 
     private static async Task<AppUpdate?> LatestAsync()
     {

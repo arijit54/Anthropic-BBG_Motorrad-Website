@@ -18,10 +18,28 @@ namespace BBG.Notifications.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("notifications")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("BBG.Notifications.Domain.AppRelease", b =>
+                {
+                    b.Property<long>("Build")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("AnnouncedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Build");
+
+                    b.ToTable("app_releases", "notifications");
+                });
 
             modelBuilder.Entity("BBG.Notifications.Domain.Notification", b =>
                 {

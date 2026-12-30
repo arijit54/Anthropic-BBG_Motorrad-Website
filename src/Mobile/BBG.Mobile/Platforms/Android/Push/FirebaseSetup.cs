@@ -14,12 +14,13 @@ internal static class FirebaseSetup
 {
     public const string SosChannelId = "sos";
     public const string SosAlarmChannelId = "sos-alarm";
+    public const string UpdatesChannelId = "app-new-version";
 
     public static bool IsConfigured { get; private set; }
 
     public static void Initialize(Context context)
     {
-        CreateSosChannels(context);
+        CreateChannels(context);
 
         var projectId = MauiProgram.BuildSetting("FirebaseProjectId");
         var appId = MauiProgram.BuildSetting("FirebaseAppId");
@@ -43,7 +44,7 @@ internal static class FirebaseSetup
     internal static global::Android.Net.Uri AlarmSound(Context context) =>
         global::Android.Net.Uri.Parse($"android.resource://{context.PackageName}/{Resource.Raw.sos_alarm}")!;
 
-    private static void CreateSosChannels(Context context)
+    private static void CreateChannels(Context context)
     {
         if (!OperatingSystem.IsAndroidVersionAtLeast(26)) return;
 
@@ -72,5 +73,11 @@ internal static class FirebaseSetup
         alarm.SetSound(AlarmSound(context),
             new AudioAttributes.Builder().SetUsage(AudioUsageKind.Alarm)!.SetContentType(AudioContentType.Sonification)!.Build());
         manager.CreateNotificationChannel(alarm);
+
+        // Its own channel, so riders can silence it without touching the SOS ones.
+        manager.CreateNotificationChannel(new NotificationChannel(UpdatesChannelId, "New app version", NotificationImportance.High)
+        {
+            Description = "A new version of BBG Motorrad is ready to install."
+        });
     }
 }
