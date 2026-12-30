@@ -3,7 +3,7 @@
 The app is published as a signed APK on this repository's **GitHub Releases**, which cost nothing and need no
 store account. Riders get it from the website:
 
-- **`https://bbgmotorrad.onrender.com/app`**: the link to share (WhatsApp, posters). On a phone it shows a
+- **`https://www.bbgmotorrad.com/app`**: the link to share (WhatsApp, posters). On a phone it shows a
   *Download for Android* button and the install steps; on a computer, a QR code to scan with the phone.
 - The download itself is always the newest release:
   `https://github.com/arijit54/Anthropic-BBG_Motorrad-Website/releases/latest/download/BBG-Motorrad.apk`
@@ -48,7 +48,7 @@ GitHub → the repository → Settings → Secrets and variables → Actions →
 | `ANDROID_KEY_ALIAS` | `bbg` |
 
 Optional repository **variables** (same page, *Variables* tab), all public values: `GATEWAY_URL` (default
-`https://bbgmotorrad-gateway.onrender.com/`), `ACCOUNT_EMAILS` (`true` once e-mail is set up), and
+`the Azure gateway`), `ACCOUNT_EMAILS` (`true` once e-mail is set up), and
 `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`, `FIREBASE_API_KEY`, `FIREBASE_SENDER_ID` for SOS alerts.
 
 The same secrets sign the Google Play bundle (docs/PLAY-STORE.md), if the club ever goes to Play.

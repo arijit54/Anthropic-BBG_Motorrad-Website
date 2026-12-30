@@ -162,11 +162,17 @@ everything as it was before moving day. Once a week or two has gone well:
 
 **The website.**
 
-1. In the Azure portal open the **bbgmotorrad** Static Web App → **Custom domains → Add**. Follow its steps:
-   - a `CNAME` record for `www`
-   - a `TXT` record, then an `ALIAS` or `A` record, for the bare domain
-2. Add the repository variable `WEBSITE_DOMAINS`, e.g. `bbgmotorrad.com,www.bbgmotorrad.com`. The first is
-   used in e-mail links, and the gateway accepts calls from all of them.
+1. Add the repository variable `WEBSITE_DOMAINS` = `www.bbgmotorrad.com,bbgmotorrad.com` and run **Actions →
+   Azure**. The first is used in links the services send; the gateway accepts calls from all of them.
+2. At the domain's DNS (GoDaddy), add a `CNAME` record named `www` with the Static Web App's Azure address
+   (`<name>.azurestaticapps.net`).
+3. A few minutes later, in Cloud Shell (the certificate is free and automatic):
+
+   ```bash
+   az staticwebapp hostname set -g bbgmotorrad -n bbgmotorrad --hostname www.bbgmotorrad.com
+   ```
+
+4. In GoDaddy, forward the bare `bbgmotorrad.com` to `https://www.bbgmotorrad.com` (permanent, no masking).
 
 **The gateway (`api.bbgmotorrad.com`), in Cloud Shell.**
 
