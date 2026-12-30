@@ -45,6 +45,20 @@ internal sealed class AuthEndpoints : IEndpointModule
         account.MapPost("/me/delete", async (DeleteAccountRequest body, ClaimsPrincipal user, ICommandHandler<DeleteAccountCommand> handler, CancellationToken ct) =>
             (await handler.HandleAsync(new DeleteAccountCommand(user.GetUserId(), body.Password), ct)).ToHttpResult(() => Results.NoContent()));
 
+        // Captains only: every account, and removing a rider for good (the captain's password is asked again).
+        var riders = app.MapGroup("/api/identity/accounts").WithTags("Manage riders").RequireAuthorization(Policies.Admin);
+
+        riders.MapGet("/", async (string? q, int? page, int? pageSize, IQueryHandler<ListAccountsQuery, AccountPageDto> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(new ListAccountsQuery(q, page ?? 1, pageSize ?? 50), ct)).ToHttpResult(r => Results.Ok(r)));
+
+        riders.MapPost("/{riderId:guid}/remove", async (Guid riderId, RemoveRiderRequest body, ClaimsPrincipal user,
+            ICommandHandler<RemoveRiderCommand> handler, ILogger<AuthEndpoints> logger, CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new RemoveRiderCommand(user.GetUserId(), riderId, body.Password), ct);
+            if (result.IsSuccess) logger.LogInformation("Captain {CaptainId} removed rider {RiderId}", user.GetUserId(), riderId);
+            return result.ToHttpResult(() => Results.NoContent());
+        });
+
         // Service-to-service only: never exposed by the API gateway.
         app.MapPost("/internal/identity/token", async (IssueServiceTokenCommand command, ICommandHandler<IssueServiceTokenCommand, AccessToken> handler, CancellationToken ct) =>
                 (await handler.HandleAsync(command, ct)).ToHttpResult(t => Results.Ok(new { accessToken = t.Token, expiresAt = t.ExpiresAt })))
@@ -54,4 +68,5 @@ internal sealed class AuthEndpoints : IEndpointModule
 }
 
 internal sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+internal sealed record RemoveRiderRequest(string Password);
 internal sealed record DeleteAccountRequest(string Password);

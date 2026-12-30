@@ -24,6 +24,12 @@ public interface IIdentityApi
 
     /// <summary>Deletes the account and everything the club holds about the member. Asks for the password again.</summary>
     Task<ApiResult> DeleteAccountAsync(string password, CancellationToken ct = default);
+
+    /// <summary>Captains only: every account in the club.</summary>
+    Task<ApiResult<ClubAccountPage>> ListAccountsAsync(string? search = null, int page = 1, CancellationToken ct = default);
+
+    /// <summary>Captains only: erases a rider for good. Asks for the captain's own password.</summary>
+    Task<ApiResult> RemoveRiderAsync(Guid riderId, string captainPassword, CancellationToken ct = default);
 }
 
 public interface IRidesApi
@@ -114,6 +120,15 @@ internal sealed class IdentityApi(HttpClient http) : IIdentityApi
 
     public async Task<ApiResult> DeleteAccountAsync(string password, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync(await http.PostAsJsonAsync("api/identity/me/delete", new { password }, ct), ct);
+
+    public async Task<ApiResult<ClubAccountPage>> ListAccountsAsync(string? search = null, int page = 1, CancellationToken ct = default)
+    {
+        var url = $"api/identity/accounts?page={page}" + (string.IsNullOrWhiteSpace(search) ? "" : $"&q={Uri.EscapeDataString(search.Trim())}");
+        return await ApiResponseReader.ReadAsync<ClubAccountPage>(await http.GetAsync(url, ct), ct);
+    }
+
+    public async Task<ApiResult> RemoveRiderAsync(Guid riderId, string captainPassword, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync(await http.PostAsJsonAsync($"api/identity/accounts/{riderId}/remove", new { password = captainPassword }, ct), ct);
 }
 
 internal sealed class RidesApi(HttpClient http, IJSRuntime js) : IRidesApi

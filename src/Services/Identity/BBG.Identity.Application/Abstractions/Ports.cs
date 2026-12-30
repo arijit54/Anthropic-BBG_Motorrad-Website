@@ -8,6 +8,9 @@ public interface IUserAccountRepository
     Task<UserAccount?> FindByEmailAsync(EmailAddress email, CancellationToken cancellationToken);
     Task<UserAccount?> GetAsync(Guid userId, CancellationToken cancellationToken);
     Task<bool> ExistsAsync(EmailAddress email, CancellationToken cancellationToken);
+
+    /// <summary>Accounts in name order; <paramref name="search"/> matches part of the name or e-mail address.</summary>
+    Task<IReadOnlyList<UserAccount>> SearchAsync(string? search, int skip, int take, CancellationToken cancellationToken);
     void Add(UserAccount account);
     void Remove(UserAccount account);
 }

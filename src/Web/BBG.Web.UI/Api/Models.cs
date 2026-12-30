@@ -7,6 +7,14 @@ public sealed record AuthResponse(Guid UserId, string DisplayName, string Role, 
 
 public sealed record AccountInfo(Guid Id, string Email, string DisplayName, string Role, bool EmailVerified, DateTimeOffset? PasswordChangedAt);
 
+/// <summary>An account as captains see it on the "Manage riders" page.</summary>
+public sealed record ClubAccount(Guid Id, string DisplayName, string Email, string Role, DateTimeOffset CreatedAt)
+{
+    public bool IsCaptain => Role == "admin";
+}
+
+public sealed record ClubAccountPage(List<ClubAccount> Items, int PageNumber, int PageSize, bool HasMore);
+
 public sealed record RideSummary(
     Guid Id, string Title, string MeetingPoint, string Destination, DateTimeOffset StartsAt,
     int DistanceKm, string Difficulty, string Status, int Capacity, int SeatsAvailable,

@@ -179,6 +179,9 @@ in straight lines between the stops, and the planner says so. Settings (`Maps__â
 
 Riders holding seats are told when a captain changes a ride's time, route or name.
 
+Captains remove a rider under *Manage riders* in the account menu. It erases the rider from every service, like
+deleting one's own account; captains can't be removed there.
+
 ### Tests
 
 ```bash

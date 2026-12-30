@@ -36,7 +36,7 @@ public class DeleteAccountTests
     }
 
     private static DeleteAccountHandler Handler(InMemoryAccounts accounts, InMemoryAccountTokens tokens, IMemberDataErasure erasure) =>
-        new(accounts, tokens, new PlainHasher(), erasure, new CountingUnitOfWork());
+        new(accounts, new PlainHasher(), new AccountEraser(accounts, tokens, erasure, new CountingUnitOfWork()));
 
     [Fact]
     public async Task Erases_the_rider_everywhere_then_the_login()
@@ -79,6 +79,7 @@ public class DeleteAccountTests
     private sealed class FakeServices(Func<HttpRequestMessage, HttpStatusCode> answer) : HttpMessageHandler
     {
         public List<string> Calls { get; } = [];
+        public IEnumerable<string> Erasures => Calls.Where(c => c.StartsWith("DELETE", StringComparison.Ordinal));
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Calls.Add($"{request.Method} {request.RequestUri}");
@@ -109,7 +110,8 @@ public class DeleteAccountTests
             $"DELETE http://tracking/internal/tracking/members/{id}",
             $"DELETE http://notifications/internal/notifications/members/{id}",
             $"DELETE http://members/internal/members/{id}"
-        ], services.Calls);
+        ], services.Erasures);
+        Assert.Equal(6, services.Calls.TakeWhile(c => c.StartsWith("GET", StringComparison.Ordinal)).Count()); // all woken first
     }
 
     [Fact]
@@ -120,6 +122,6 @@ public class DeleteAccountTests
         var result = await new ServiceDataErasure(new Clients(services), NullLogger<ServiceDataErasure>.Instance).EraseEverywhereAsync(Guid.NewGuid(), CancellationToken.None);
 
         Assert.Equal(IdentityErrors.ErasureIncomplete, result.Error);
-        Assert.Equal(2, services.Calls.Count);
+        Assert.Equal(2, services.Erasures.Count());
     }
 }

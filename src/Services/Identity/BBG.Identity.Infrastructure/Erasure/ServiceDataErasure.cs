@@ -25,6 +25,7 @@ internal sealed class ServiceDataErasure(IHttpClientFactory clients, ILogger<Ser
 
     public async Task<Result> EraseEverywhereAsync(Guid memberId, CancellationToken cancellationToken)
     {
+        await WakeAllAsync(cancellationToken);
         foreach (var (service, path) in Targets)
         {
             try
@@ -47,6 +48,25 @@ internal sealed class ServiceDataErasure(IHttpClientFactory clients, ILogger<Ser
         }
         return Result.Success();
     }
+
+    /// <summary>
+    /// On hosts that stop idle services each one can take most of a minute to start. Waking them together keeps the
+    /// whole erasure within the time the browser waits. Best effort: the erasure itself reports any that stay away.
+    /// </summary>
+    private async Task WakeAllAsync(CancellationToken cancellationToken) =>
+        await Task.WhenAll(Targets.Select(async target =>
+        {
+            try
+            {
+                var client = clients.CreateClient(target.Service);
+                if (client.BaseAddress is null) return;
+                using var _ = await client.GetAsync("health/live", cancellationToken);
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or Polly.CircuitBreaker.BrokenCircuitException or Polly.Timeout.TimeoutRejectedException)
+            {
+                logger.LogDebug(e, "{Service} did not wake up", target.Service);
+            }
+        }));
 }
 
 /// <summary>

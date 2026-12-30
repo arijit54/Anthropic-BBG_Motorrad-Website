@@ -1431,3 +1431,9 @@ html.ios .get-app-qr, html.android .get-app-qr { display: none; }
 html.home-screen .get-app .on-home-screen { display: block; }
 html.home-screen .get-app-intro, html.home-screen .get-app-platform { display: none; }
 html.home-screen .get-app-link { display: none !important; }
+
+/* ================= Manage riders (captains) ================= */
+.manage-rider { border-top: 1px solid var(--bbg-border); }
+.manage-rider:first-child, .manage-rider .roster-rider { border-top: 0; }
+.manage-rider .security-form { margin: 0 0 16px; }
+.manage-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }

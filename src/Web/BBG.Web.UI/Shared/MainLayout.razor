@@ -45,6 +45,7 @@
                         <AuthorizeView Roles="admin" Context="admin">
                             <a href="admin/rides/new"><Icon Name="route" Size="18" /> Plan a ride</a>
                             <a href="gear/review"><Icon Name="shield" Size="18" /> Review gear</a>
+                            <a href="admin/riders"><Icon Name="users" Size="18" /> Manage riders</a>
                         </AuthorizeView>
                         <button type="button" @onclick="SignOut"><Icon Name="logout" Size="18" /> Sign out</button>
                     </div>
@@ -81,6 +82,7 @@
                 <AuthorizeView Roles="admin" Context="admin">
                     <a href="admin/rides/new">Plan a ride</a>
                     <a href="gear/review">Review gear</a>
+                    <a href="admin/riders">Manage riders</a>
                 </AuthorizeView>
                 <button type="button" @onclick="SignOut">Sign out</button>
             </div>

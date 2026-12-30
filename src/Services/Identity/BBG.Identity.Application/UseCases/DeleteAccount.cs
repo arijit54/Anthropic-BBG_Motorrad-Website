@@ -14,10 +14,8 @@ public sealed record DeleteAccountCommand(Guid UserId, string? Password) : IComm
 
 internal sealed class DeleteAccountHandler(
     IUserAccountRepository accounts,
-    IAccountTokenRepository tokens,
     IPasswordHasher hasher,
-    IMemberDataErasure erasure,
-    IUnitOfWork unitOfWork) : ICommandHandler<DeleteAccountCommand>
+    AccountEraser eraser) : ICommandHandler<DeleteAccountCommand>
 {
     public async Task<Result> HandleAsync(DeleteAccountCommand command, CancellationToken cancellationToken)
     {
@@ -25,6 +23,19 @@ internal sealed class DeleteAccountHandler(
         if (account is null) return IdentityErrors.AccountNotFound;
         if (!hasher.Verify(account.PasswordHash, command.Password ?? string.Empty)) return IdentityErrors.WrongPassword;
 
+        return await eraser.EraseAsync(account, cancellationToken);
+    }
+}
+
+/// <summary>Erases an account everywhere: every service's data first, the login last.</summary>
+internal sealed class AccountEraser(
+    IUserAccountRepository accounts,
+    IAccountTokenRepository tokens,
+    IMemberDataErasure erasure,
+    IUnitOfWork unitOfWork)
+{
+    public async Task<Result> EraseAsync(UserAccount account, CancellationToken cancellationToken)
+    {
         var erased = await erasure.EraseEverywhereAsync(account.Id, cancellationToken);
         if (erased.IsFailure) return erased;
 
