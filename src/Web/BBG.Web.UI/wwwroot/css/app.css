@@ -1393,12 +1393,16 @@ details.admin-tools.card textarea { margin: 12px 0; }
 .roster-who { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .roster-who a, .roster-who strong { font-weight: 600; color: var(--bbg-text); overflow-wrap: anywhere; }
 .roster-who a:hover { color: var(--bbg-yellow); }
-.roster-who .muted { flex-basis: 100%; }
+.roster-who .muted { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere; }
 .roster-who .badge { padding: 2px 8px; font-size: 11px; }
 .roster-actions { flex: none; display: flex; gap: 6px; }
 .roster-actions .btn { gap: 6px; }
 .roster-note { margin: 16px 0 0; }
-@media (max-width: 560px) { .roster-phone { display: none; } }
+@media (max-width: 560px) {
+    .roster-phone { display: none; }
+    .manage-rider .roster-rider { flex-wrap: wrap; }
+    .manage-rider .roster-actions { flex-basis: 100%; padding-left: 54px; } /* under the name, not over a long e-mail address */
+}
 
 /* ---------- Delete account ---------- */
 .delete-account .delete-list { margin: 0 0 14px; padding-left: 20px; color: var(--bbg-text-muted); display: grid; gap: 6px; }

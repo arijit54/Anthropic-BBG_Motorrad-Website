@@ -20,6 +20,6 @@ public sealed class ServiceClientsOptions
 public sealed class BootstrapOptions
 {
     public const string SectionName = "Bootstrap";
-    /// <summary>E-mails that receive the admin (ride captain) role on sign-up. One entry may hold several, separated by commas.</summary>
+    /// <summary>E-mails that receive the admin (ride captain) role: on sign-up, or for existing accounts when the service starts. One entry may hold several, separated by commas.</summary>
     public List<string> AdminEmails { get; set; } = [];
 }

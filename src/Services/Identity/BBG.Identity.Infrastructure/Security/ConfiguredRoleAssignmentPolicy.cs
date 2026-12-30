@@ -4,14 +4,17 @@ using Microsoft.Extensions.Options;
 
 namespace BBG.Identity.Infrastructure.Security;
 
-internal sealed class ConfiguredRoleAssignmentPolicy(IOptions<BootstrapOptions> options) : IRoleAssignmentPolicy
+internal sealed class ConfiguredRoleAssignmentPolicy(IOptions<BootstrapOptions> options) : IRoleAssignmentPolicy, ICaptainList
 {
-    private static readonly char[] Separators = [',', ';', ' '];
+    private static readonly char[] Separators = [',', ';', ' ', '\r', '\n', '\t'];
 
-    public UserRole RoleFor(EmailAddress email) =>
-        options.Value.AdminEmails
-            .SelectMany(entry => entry.Split(Separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            .Any(a => string.Equals(a, email.Value, StringComparison.OrdinalIgnoreCase))
-            ? UserRole.Admin
-            : UserRole.Member;
+    public IReadOnlyList<EmailAddress> Emails { get; } = options.Value.AdminEmails
+        .SelectMany(entry => entry.Split(Separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        .Select(EmailAddress.Create)
+        .Where(e => e.IsSuccess)
+        .Select(e => e.Value)
+        .Distinct()
+        .ToList();
+
+    public UserRole RoleFor(EmailAddress email) => Emails.Contains(email) ? UserRole.Admin : UserRole.Member;
 }

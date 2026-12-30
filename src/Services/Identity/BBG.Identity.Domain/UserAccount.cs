@@ -46,6 +46,8 @@ public sealed class UserAccount
         PasswordChangedAt = now;
     }
 
+    public void MakeCaptain() => Role = UserRole.Admin;
+
     public void MarkEmailVerified(DateTimeOffset now) => EmailVerifiedAt ??= now;
 }
 

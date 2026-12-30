@@ -35,7 +35,10 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
         services.AddSingleton<IServiceClientValidator, ConfiguredServiceClientValidator>();
-        services.AddSingleton<IRoleAssignmentPolicy, ConfiguredRoleAssignmentPolicy>();
+        services.AddSingleton<ConfiguredRoleAssignmentPolicy>();
+        services.AddSingleton<IRoleAssignmentPolicy>(sp => sp.GetRequiredService<ConfiguredRoleAssignmentPolicy>());
+        services.AddSingleton<ICaptainList>(sp => sp.GetRequiredService<ConfiguredRoleAssignmentPolicy>());
+        services.AddHostedService<CaptainPromotion>();
 
         // Account deletion: Identity asks every service to erase the member, with a service token it signs itself.
         services.TryAddSingleton(TimeProvider.System);

@@ -40,6 +40,12 @@ public interface IRoleAssignmentPolicy
     UserRole RoleFor(EmailAddress email);
 }
 
+/// <summary>The e-mail addresses the club has named as ride captains.</summary>
+public interface ICaptainList
+{
+    IReadOnlyList<EmailAddress> Emails { get; }
+}
+
 public interface IPasswordPolicy
 {
     bool IsSatisfiedBy(string password);

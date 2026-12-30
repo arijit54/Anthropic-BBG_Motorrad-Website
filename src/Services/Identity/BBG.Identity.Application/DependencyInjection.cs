@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<AccountEraser>();
         services.AddScoped<IQueryHandler<ListAccountsQuery, AccountPageDto>, ListAccountsHandler>();
         services.AddScoped<ICommandHandler<RemoveRiderCommand>, RemoveRiderHandler>();
+        services.AddScoped<ICommandHandler<PromoteCaptainsCommand, int>, PromoteCaptainsHandler>();
         services.AddScoped<ICommandHandler<DeleteAccountCommand>, DeleteAccountHandler>();
         services.AddScoped<ICommandHandler<RegisterUserCommand, AuthResult>, RegisterUserHandler>();
         services.AddScoped<ICommandHandler<LoginCommand, AuthResult>, LoginHandler>();
