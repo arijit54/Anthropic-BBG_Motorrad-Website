@@ -22,6 +22,16 @@ public static class MauiProgram
         builder.Services.AddBbgUi<SecureStorageTokenStore, MauiLocationSource, MauiPushRegistrar>(GatewayAddress());
         builder.Services.Configure<AccountEmailsOption>(o => o.Enabled = BuildSetting("AccountEmails") == "true");
 
+        builder.Services.Configure<ClubInfo>(club =>
+        {
+            club.Email = BuildSetting("ClubEmail");
+            club.Phone = BuildSetting("ClubPhone");
+            club.WhatsApp = BuildSetting("ClubWhatsApp");
+            club.Instagram = BuildSetting("ClubInstagram");
+            club.Facebook = BuildSetting("ClubFacebook");
+            club.YouTube = BuildSetting("ClubYouTube");
+        });
+
         if (ErrorReport.Enabled)
         {
             ErrorReport.Hook();
@@ -43,5 +53,5 @@ public static class MauiProgram
     /// <summary>A value set at build time with -p:Name=value (see the AssemblyMetadata items in the project file); null when empty.</summary>
     internal static string? BuildSetting(string name) =>
         typeof(MauiProgram).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .FirstOrDefault(a => a.Key == name)?.Value is { Length: > 0 } value ? value : null;
+            .FirstOrDefault(a => a.Key == name)?.Value?.Trim() is { Length: > 0 } value ? value : null;
 }

@@ -44,6 +44,14 @@
     <AssemblyMetadata Include="FirebaseAppId" Value="$(FirebaseAppId)" />
     <AssemblyMetadata Include="FirebaseApiKey" Value="$(FirebaseApiKey)" />
     <AssemblyMetadata Include="FirebaseSenderId" Value="$(FirebaseSenderId)" />
+    <!-- The club's contact details, from the same CLUB_* variables as the website: the release workflows pass them as
+         environment variables, which MSBuild reads as properties. Left out, the About page shows no contact links. -->
+    <AssemblyMetadata Include="ClubEmail" Value="$(CLUB_EMAIL)" />
+    <AssemblyMetadata Include="ClubPhone" Value="$(CLUB_PHONE)" />
+    <AssemblyMetadata Include="ClubWhatsApp" Value="$(CLUB_WHATSAPP)" />
+    <AssemblyMetadata Include="ClubInstagram" Value="$(CLUB_INSTAGRAM)" />
+    <AssemblyMetadata Include="ClubFacebook" Value="$(CLUB_FACEBOOK)" />
+    <AssemblyMetadata Include="ClubYouTube" Value="$(CLUB_YOUTUBE)" />
     <!-- Test builds: -p:ShowErrorDetails=true shows any error in a dialog (see Services/ErrorReport.cs). -->
     <AssemblyMetadata Include="ShowErrorDetails" Value="$(ShowErrorDetails)" />
     <!-- APK releases: -p:UpdateRepository=owner/name makes the app offer newer GitHub Releases (android-apk workflow). -->

@@ -94,6 +94,14 @@ jobs:
           echo "PROFILE_UUID=$uuid" >> "$GITHUB_ENV"
 
       - name: Build the signed app (.ipa)
+        env:
+          # The club's contact details (About page, footer): the same variables the website uses.
+          CLUB_EMAIL: ${{ vars.CLUB_EMAIL }}
+          CLUB_PHONE: ${{ vars.CLUB_PHONE }}
+          CLUB_WHATSAPP: ${{ vars.CLUB_WHATSAPP }}
+          CLUB_INSTAGRAM: ${{ vars.CLUB_INSTAGRAM }}
+          CLUB_FACEBOOK: ${{ vars.CLUB_FACEBOOK }}
+          CLUB_YOUTUBE: ${{ vars.CLUB_YOUTUBE }}
         run: >
           dotnet publish src/Mobile/BBG.Mobile/BBG.Mobile.csproj -c Release -f net10.0-ios -p:IosOnly=true
           -p:RuntimeIdentifier=ios-arm64 -p:ArchiveOnBuild=true
