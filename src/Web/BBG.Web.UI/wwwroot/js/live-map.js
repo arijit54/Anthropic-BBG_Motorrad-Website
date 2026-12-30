@@ -46,11 +46,28 @@ export async function create(element, options) {
     const map = L.map(element, { zoomControl: true, attributionControl: true })
         .setView([options.homeLatitude, options.homeLongitude], 11);
     L.tileLayer(options.tileUrl, { maxZoom: options.maxZoom, attribution: options.attribution }).addTo(map);
-    const state = { map, riders: new Map(), alerts: new Map(), userMoved: false, fitting: false };
+    const state = { map, riders: new Map(), alerts: new Map(), gaps: [], gapLayer: L.layerGroup().addTo(map), userMoved: false, fitting: false };
     // Once the rider pans or zooms, stop moving the map under their fingers (an SOS still overrides).
     map.on("dragstart", () => { state.userMoved = true; });
     map.on("zoomstart", () => { if (!state.fitting) state.userMoved = true; });
+    map.on("zoomend", () => drawGaps(state));
     return state;
+}
+
+// The distance between neighbouring riders. A label needs room, so riders close together on screen get only the line.
+function drawGaps(state) {
+    state.gapLayer.clearLayers();
+    for (const gap of state.gaps) {
+        L.polyline([gap.from, gap.to], { className: "gap-line" + (gap.isStale ? " stale" : ""), interactive: false }).addTo(state.gapLayer);
+        const a = state.map.latLngToLayerPoint(gap.from), b = state.map.latLngToLayerPoint(gap.to);
+        if (a.distanceTo(b) < 110) continue;
+        const label = document.createElement("span");
+        label.textContent = gap.text;
+        L.marker(state.map.layerPointToLatLng(a.add(b).divideBy(2)), {
+            icon: L.divIcon({ html: label, className: "gap-label" + (gap.isStale ? " stale" : ""), iconSize: [0, 0] }),
+            interactive: false, keyboard: false, zIndexOffset: -500
+        }).addTo(state.gapLayer);
+    }
 }
 
 // Returns true when a marker was added.
@@ -72,7 +89,8 @@ function sync(layer, items, key, make, update) {
 
 // riders: [{ memberId, displayName, isLeader, latitude, longitude, headingDegrees, isMe, isStale, hasSos }]
 // alerts: [{ id, memberName, latitude, longitude, status }]  (only alerts with a position)
-export function update(state, riders, alerts) {
+// gaps: [{ from: [lat, lng], to: [lat, lng], text, isStale }]
+export function update(state, riders, alerts, gaps) {
     const riderIcon = r => pin(
         [r.isLeader && "leader", r.isMe && "me", r.isStale && "stale", r.hasSos && "sos"].filter(Boolean).join(" "),
         initials(r.displayName), r.isStale ? null : r.headingDegrees);
@@ -88,6 +106,9 @@ export function update(state, riders, alerts) {
         a => L.marker([a.latitude, a.longitude], { icon: alertIcon(a), zIndexOffset: 1000, keyboard: false })
                 .bindTooltip("SOS · " + a.memberName, { direction: "top", offset: [0, -18], permanent: true, className: "sos-tip" }),
         (m, a) => { m.setLatLng([a.latitude, a.longitude]); m.setIcon(alertIcon(a)); });
+
+    state.gaps = gaps || [];
+    drawGaps(state);
 
     // Keep everyone in view as riders join, until the user takes over. A new SOS is always brought into view.
     if (newAlert) fit(state, true);

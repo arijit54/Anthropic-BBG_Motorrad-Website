@@ -3,6 +3,7 @@
 @using BBG.Web.UI.Tracking
 @implements IAsyncDisposable
 @inject ITrackingApi Tracking
+@inject IRidesApi Rides
 @inject ILocationSource Location
 @inject LiveRideFactory Live
 
@@ -45,7 +46,7 @@
     else
     {
         <div class="live-layout">
-            <LiveMap @ref="_map" Riders="_view.Riders" Alerts="_view.OpenAlerts" MeId="_me" Now="_now"
+            <LiveMap @ref="_map" Riders="_view.Riders" Gaps="_distances.Gaps(_view.Riders)" Alerts="_view.OpenAlerts" MeId="_me" Now="_now"
                      EmptyText="@(_view.IsLive ? "No one is sharing their position yet." : "The map comes alive when the ride leader starts live tracking.")" />
 
             <div class="live-side">
@@ -144,6 +145,19 @@
                     }
                     else
                     {
+                        var from = MeasureFrom;
+                        @if (_view.Riders.Count > 1)
+                        {
+                            <label class="distance-from">
+                                <span class="small muted">Distance from</span>
+                                <select value="@from!.MemberId" @onchange="e => _measureFrom = Guid.Parse((string)e.Value!)">
+                                    @foreach (var rider in _view.Riders)
+                                    {
+                                        <option value="@rider.MemberId">@(rider.MemberId == _me ? "You" : rider.DisplayName)</option>
+                                    }
+                                </select>
+                            </label>
+                        }
                         <ul class="rider-list">
                             @foreach (var rider in _view.Riders)
                             {
@@ -153,11 +167,12 @@
                                         <span class="mini-avatar @(rider.IsLeader ? "leader" : "")" aria-hidden="true">@Initials(rider.DisplayName)</span>
                                         <span class="grow">
                                             <span class="rider-name">@rider.DisplayName@(rider.MemberId == _me ? " (you)" : "")</span>
-                                            <span class="small muted">@(rider.IsLeader ? "Leader · " : "")@(stale ? $"last seen {Ago(rider.RecordedAt)}" : Ago(rider.RecordedAt))</span>
+                                            <span class="small muted">@(rider.IsLeader ? "Leader · " : "")@(stale ? $"last seen {Ago(rider.RecordedAt)}" : Ago(rider.RecordedAt))@(rider.SpeedKmh is { } speed && !stale ? $" · {Math.Round(speed)} km/h" : "")</span>
                                         </span>
-                                        @if (rider.SpeedKmh is { } speed && !stale)
+                                        @if (from is not null && rider.MemberId != from.MemberId)
                                         {
-                                            <span class="speed">@Math.Round(speed) <small>km/h</small></span>
+                                            var distance = _distances.Between(from, rider);
+                                            <span class="distance">@distance.Text<small>@(distance.ByRoad ? "by road" : "straight line")</small></span>
                                         }
                                     </button>
                                 </li>
@@ -177,6 +192,8 @@
     private LiveRideView? _view;
     private LiveMap? _map;
     private Guid? _me;
+    private Guid? _measureFrom;
+    private RiderDistances _distances = new();
     private DateTimeOffset _now = DateTimeOffset.UtcNow;
     private LiveConnectionState _connection = LiveConnectionState.Connecting;
     private string? _error, _loadError, _sosNote;
@@ -186,6 +203,12 @@
     private PositionSharer Sharer = null!;
 
     protected override void OnInitialized() => (Hub, Sharer) = (Live.CreateConnection(), Live.CreateSharer());
+
+    /// <summary>The rider distances are measured from: the one chosen, else you, else the first (the leader).</summary>
+    private LiveRider? MeasureFrom =>
+        _view!.Riders.FirstOrDefault(r => r.MemberId == _measureFrom)
+        ?? _view.Riders.FirstOrDefault(r => r.MemberId == _me)
+        ?? _view.Riders.FirstOrDefault();
 
     private SosAlert? MyAlert => _me is { } me ? _view?.OpenAlertOf(me) : null;
 
@@ -227,6 +250,14 @@
 
         await Hub.ConnectAsync(RideId, _life.Token);
         _ = TickAsync(_life.Token);
+        await LoadRouteAsync();
+    }
+
+    /// <summary>The planned road, to measure distances along. Without it they are straight lines.</summary>
+    private async Task LoadRouteAsync()
+    {
+        var ride = await Rides.GetAsync(RideId);
+        if (ride.Value?.RouteGeometry is { } road) _distances = new RiderDistances(road);
     }
 
     /// <summary>Keeps "x seconds ago" honest, and falls back to polling the snapshot while the hub is down.</summary>

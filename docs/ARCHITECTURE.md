@@ -186,6 +186,11 @@ Push is one more `INotificationChannel` in the Notifications service, so the bro
   (Google, Mozilla, Apple, Microsoft) are accepted.
 
 
+**Distances between riders** are worked out on each device from the positions it already has (`RiderDistances`),
+so they cost the server nothing: along the ride's planned road when both riders are within 200 m of it, otherwise
+in a straight line, and labelled as such. The map joins neighbouring riders by their shortest gaps; the rider list
+gives the distance from any one rider to all the others.
+
 The live page (`/rides/{id}/live`, in `BBG.Web.UI`) is shared by the website and the app. It opens
 from the ride page and from My rides for the ride's leader and confirmed riders.
 
