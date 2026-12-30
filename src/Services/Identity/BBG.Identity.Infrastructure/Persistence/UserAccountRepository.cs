@@ -15,6 +15,9 @@ internal sealed class UserAccountRepository(IdentityDbContext db) : IUserAccount
     public Task<bool> ExistsAsync(EmailAddress email, CancellationToken cancellationToken) =>
         db.UserAccounts.AnyAsync(x => x.Email == email, cancellationToken);
 
+    public Task<bool> AnyCaptainAsync(CancellationToken cancellationToken) =>
+        db.UserAccounts.AnyAsync(x => x.Role == UserRole.Admin, cancellationToken);
+
     public async Task<IReadOnlyList<UserAccount>> SearchAsync(string? search, int skip, int take, CancellationToken cancellationToken)
     {
         var accounts = db.UserAccounts.AsNoTracking();

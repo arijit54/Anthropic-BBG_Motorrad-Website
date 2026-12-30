@@ -30,6 +30,9 @@ public interface IIdentityApi
 
     /// <summary>Captains only: erases a rider for good. Asks for the captain's own password.</summary>
     Task<ApiResult> RemoveRiderAsync(Guid riderId, string captainPassword, CancellationToken ct = default);
+
+    /// <summary>Captains only: makes a rider captain, or takes the role away. Asks for the captain's own password.</summary>
+    Task<ApiResult> SetCaptainAsync(Guid riderId, bool isCaptain, string captainPassword, CancellationToken ct = default);
 }
 
 public interface IRidesApi
@@ -129,6 +132,9 @@ internal sealed class IdentityApi(HttpClient http) : IIdentityApi
 
     public async Task<ApiResult> RemoveRiderAsync(Guid riderId, string captainPassword, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync(await http.PostAsJsonAsync($"api/identity/accounts/{riderId}/remove", new { password = captainPassword }, ct), ct);
+
+    public async Task<ApiResult> SetCaptainAsync(Guid riderId, bool isCaptain, string captainPassword, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync(await http.PostAsJsonAsync($"api/identity/accounts/{riderId}/captain", new { isCaptain, password = captainPassword }, ct), ct);
 }
 
 internal sealed class RidesApi(HttpClient http, IJSRuntime js) : IRidesApi

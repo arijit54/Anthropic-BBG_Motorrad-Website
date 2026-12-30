@@ -1401,7 +1401,7 @@ details.admin-tools.card textarea { margin: 12px 0; }
 @media (max-width: 560px) {
     .roster-phone { display: none; }
     .manage-rider .roster-rider { flex-wrap: wrap; }
-    .manage-rider .roster-actions { flex-basis: 100%; padding-left: 54px; } /* under the name, not over a long e-mail address */
+    .manage-rider .roster-actions { flex-basis: 100%; flex-wrap: wrap; padding-left: 54px; } /* under the name, not over a long e-mail address */
 }
 
 /* ---------- Delete account ---------- */

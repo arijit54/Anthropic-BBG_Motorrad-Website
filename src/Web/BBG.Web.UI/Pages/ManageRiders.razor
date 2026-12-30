@@ -3,7 +3,7 @@
 @inject IIdentityApi Identity
 
 @* Every account in the club, for captains, including riders who never filled in a profile (they are not on /riders).
-   Removing a rider is the same complete erasure as deleting one's own account. *@
+   Removing a rider is the same complete erasure as deleting one's own account. Captains also name and remove captains. *@
 <PageTitle>Manage riders · BBG MOTORRAD</PageTitle>
 
 <div class="container">
@@ -11,7 +11,7 @@
         <div><p class="eyebrow">Captains</p><h1>Manage riders</h1></div>
         <a class="btn" href="riders">Rider pages</a>
     </div>
-    <p class="muted" style="max-width:60ch">Everyone with a BBG account. Removing a rider erases their account and everything the club holds about them.</p>
+    <p class="muted" style="max-width:60ch">Everyone with a BBG account. Captains plan rides and manage riders. Removing a rider erases their account and everything the club holds about them.</p>
 
     <div class="riders-toolbar">
         <label class="search-field">
@@ -22,7 +22,7 @@
     </div>
 
     <ErrorAlert Message="@_error" />
-    @if (_removed is not null) { <div class="alert success" role="status">@_removed has been removed.</div> }
+    @if (_done is not null) { <div class="alert success" role="status">@_done</div> }
 
     @if (_accounts is null && _error is null)
     {
@@ -46,19 +46,43 @@
                                 @if (account.IsCaptain) { <span class="badge y">Captain</span> }
                                 <span class="muted small">@account.Email · joined @account.CreatedAt.LocalDateTime.ToString("d MMM yyyy")</span>
                             </div>
-                            @if (!account.IsCaptain && _removing != account.Id)
+                            @if (account.Id != _me && _asked != account.Id)
                             {
                                 <div class="roster-actions">
-                                    <button type="button" class="btn small-btn" disabled="@_busy" @onclick="() => Ask(account)" aria-label="@($"Remove {account.DisplayName}")"><Icon Name="trash" Size="16" /> Remove</button>
+                                    @if (account.IsCaptain)
+                                    {
+                                        <button type="button" class="btn small-btn" disabled="@_busy" @onclick="() => Ask(account, Change.RemoveCaptain)" aria-label="@($"Remove {account.DisplayName} as captain")">Remove as captain</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn small-btn" disabled="@_busy" @onclick="() => Ask(account, Change.MakeCaptain)" aria-label="@($"Make {account.DisplayName} a captain")">Make captain</button>
+                                        <button type="button" class="btn small-btn" disabled="@_busy" @onclick="() => Ask(account, Change.RemoveRider)" aria-label="@($"Remove {account.DisplayName}")"><Icon Name="trash" Size="16" /> Remove</button>
+                                    }
                                 </div>
                             }
                         </div>
-                        @if (_removing == account.Id)
+                        @if (_asked == account.Id && _change != Change.RemoveRider)
+                        {
+                            var making = _change == Change.MakeCaptain;
+                            <form class="security-form" @onsubmit="() => SetCaptain(account, making)">
+                                <p style="margin-top:0"><strong>@(making ? $"Make {account.DisplayName} a captain?" : $"Remove {account.DisplayName} as captain?")</strong></p>
+                                <p class="muted small">@(making
+                                    ? "They will be able to plan, edit and cancel rides, and to manage and remove riders and captains. They see it after signing out and in again."
+                                    : "They stay in the club as a rider and keep everything of theirs. On a phone or computer where they're already signed in, it can take up to 8 hours to take effect.")</p>
+                                <ErrorAlert Message="@_changeError" />
+                                <label>Your own password <input type="password" @bind="_password" @bind:event="oninput" autocomplete="current-password" /></label>
+                                <div class="manage-actions">
+                                    <button class="btn @(making ? "primary" : "danger")" type="submit" disabled="@(_busy || _password.Length == 0)">@(_busy ? "Saving…" : making ? "Make captain" : "Remove as captain")</button>
+                                    <button class="btn" type="button" disabled="@_busy" @onclick="Cancel">Cancel</button>
+                                </div>
+                            </form>
+                        }
+                        @if (_asked == account.Id && _change == Change.RemoveRider)
                         {
                             <form class="security-form" @onsubmit="() => Remove(account)">
                                 <p style="margin-top:0"><strong>Remove @account.DisplayName for good?</strong></p>
                                 <p class="muted small">This erases their sign-in, profile, bikes, photos, stories, gear listings, notifications and live-ride data, and frees their seats on upcoming rides. It can't be undone.</p>
-                                <ErrorAlert Message="@_removeError" />
+                                <ErrorAlert Message="@_changeError" />
                                 <label>Your own password <input type="password" @bind="_password" @bind:event="oninput" autocomplete="current-password" /></label>
                                 <div class="manage-actions">
                                     <button class="btn danger" type="submit" disabled="@(_busy || _password.Length == 0)">@(_busy ? "Removing… this can take a minute" : "Remove this rider")</button>
@@ -79,14 +103,23 @@
 
 @code {
     private List<ClubAccount>? _accounts;
-    private string? _search, _error, _removeError, _removed;
+    private enum Change { RemoveRider, MakeCaptain, RemoveCaptain }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private string? _search, _error, _changeError, _done;
     private string _password = string.Empty;
-    private Guid? _removing;
+    private Guid? _asked, _me;
+    private Change _change;
     private bool _hasMore, _loading, _busy;
     private int _page = 1;
     private CancellationTokenSource? _typing;
 
-    protected override Task OnInitializedAsync() => LoadAsync(reset: true);
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null && Guid.TryParse((await AuthState).User.FindFirst("sub")?.Value, out var me)) _me = me;
+        await LoadAsync(reset: true);
+    }
 
     /// <summary>Waits for a pause in typing before searching.</summary>
     private async Task SearchChanged()
@@ -114,21 +147,36 @@
         _accounts = reset ? found.Items : [.. (_accounts ?? []).Concat(found.Items).DistinctBy(a => a.Id)];
     }
 
-    private void Ask(ClubAccount account) => (_removing, _password, _removeError, _removed) = (account.Id, string.Empty, null, null);
-    private void Cancel() => (_removing, _password, _removeError) = (null, string.Empty, null);
+    private void Ask(ClubAccount account, Change change) =>
+        (_asked, _change, _password, _changeError, _done) = (account.Id, change, string.Empty, null, null);
+    private void Cancel() => (_asked, _password, _changeError) = (null, string.Empty, null);
+
+    private async Task SetCaptain(ClubAccount account, bool isCaptain)
+    {
+        if (_busy || _password.Length == 0) return;
+        _busy = true;
+        _changeError = null;
+        var result = await Identity.SetCaptainAsync(account.Id, isCaptain, _password);
+        _busy = false;
+        if (!result.IsSuccess) { _changeError = result.Error; return; }
+
+        Cancel();
+        if (_accounts?.FindIndex(a => a.Id == account.Id) is { } i and >= 0) _accounts[i] = account with { Role = isCaptain ? "admin" : "member" };
+        _done = isCaptain ? $"{account.DisplayName} is now a captain." : $"{account.DisplayName} is no longer a captain.";
+    }
 
     private async Task Remove(ClubAccount account)
     {
         if (_busy || _password.Length == 0) return;
         _busy = true;
-        _removeError = null;
+        _changeError = null;
         var result = await Identity.RemoveRiderAsync(account.Id, _password);
         _busy = false;
         // Not found: another captain removed them first, or an earlier try got through after all.
-        if (!result.IsSuccess && result.Status != System.Net.HttpStatusCode.NotFound) { _removeError = result.Error; return; }
+        if (!result.IsSuccess && result.Status != System.Net.HttpStatusCode.NotFound) { _changeError = result.Error; return; }
 
         Cancel();
         _accounts?.RemoveAll(a => a.Id == account.Id);
-        _removed = account.DisplayName;
+        _done = $"{account.DisplayName} has been removed.";
     }
 }

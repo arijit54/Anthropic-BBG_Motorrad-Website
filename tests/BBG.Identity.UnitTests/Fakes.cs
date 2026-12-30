@@ -13,6 +13,7 @@ internal sealed class InMemoryAccounts : IUserAccountRepository
     public Task<UserAccount?> FindByEmailAsync(EmailAddress email, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(a => a.Email == email));
     public Task<UserAccount?> GetAsync(Guid userId, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(a => a.Id == userId));
     public Task<bool> ExistsAsync(EmailAddress email, CancellationToken ct) => Task.FromResult(Items.Any(a => a.Email == email));
+    public Task<bool> AnyCaptainAsync(CancellationToken ct) => Task.FromResult(Items.Any(a => a.Role == UserRole.Admin));
     public Task<IReadOnlyList<UserAccount>> SearchAsync(string? search, int skip, int take, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<UserAccount>>(Items
             .Where(a => search is null || a.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase) || a.Email.Value.Contains(search, StringComparison.OrdinalIgnoreCase))

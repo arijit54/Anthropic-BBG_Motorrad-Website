@@ -211,7 +211,7 @@ themselves. A setting that was skipped before, such as e-mail, takes effect only
 | Key Vault secret | Setting |
 |---|---|
 | `jwt-signing-key`, `admin-email` | `Jwt__SigningKey`, `Bootstrap__AdminEmails__0` (several admins separated by commas) |
-| | Riders added to `admin-email` after they signed up become captains when Identity next starts; they sign out and in again to see it. Taking an address off the list doesn't remove the role |
+| | Riders added to `admin-email` after they signed up become captains when Identity next starts; they sign out and in again to see it. To remove a captain, use **Manage riders** in the app; they stay a rider even while still on the list |
 | `postgres-admin-password` | the database password (made by the setup; the deployment hands it to the database and the services) |
 | `client-secret-registrations`, `-notifications`, `-tracking`, `-gear` | each service's `ServiceAuth__ClientSecret` (made by the setup) |
 | `email-provider`, `email-smtp-host`, `email-smtp-port`, `email-smtp-username`, `email-smtp-password`, `email-from-address` | `Email__*` |

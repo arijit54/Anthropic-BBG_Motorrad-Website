@@ -46,7 +46,12 @@ public sealed class UserAccount
         PasswordChangedAt = now;
     }
 
-    public void MakeCaptain() => Role = UserRole.Admin;
+    /// <summary>When a captain took the captain role away. The configured captain list then no longer gives it back by itself.</summary>
+    public DateTimeOffset? CaptainRemovedAt { get; private set; }
+
+    public void MakeCaptain() => (Role, CaptainRemovedAt) = (UserRole.Admin, null);
+
+    public void RemoveAsCaptain(DateTimeOffset now) => (Role, CaptainRemovedAt) = (UserRole.Member, now);
 
     public void MarkEmailVerified(DateTimeOffset now) => EmailVerifiedAt ??= now;
 }

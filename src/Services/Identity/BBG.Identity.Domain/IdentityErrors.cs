@@ -20,7 +20,8 @@ public static class IdentityErrors
     public static readonly Error RiderErasureIncomplete = Error.Unavailable("identity.rider_erasure_incomplete",
         "Part of the club's system couldn't be reached, so the rider's account is still here. Try again in a minute: what was already erased stays erased.");
     public static readonly Error CannotRemoveYourself = Error.Conflict("identity.cannot_remove_yourself", "To delete your own account, use Delete account on your profile.");
-    public static readonly Error CannotRemoveCaptain = Error.Conflict("identity.cannot_remove_captain", "Captains can't be removed here. A captain can delete their own account from their profile.");
+    public static readonly Error CannotRemoveCaptain = Error.Conflict("identity.cannot_remove_captain", "This rider is a captain. Remove them as captain first.");
+    public static readonly Error CannotDemoteYourself = Error.Conflict("identity.cannot_demote_yourself", "You can't change your own captain role. Ask another captain, so the club always has one.");
     public static readonly Error CaptainsOnly = Error.Forbidden("identity.captains_only", "Only ride captains can do this.");
     public static readonly Error InvalidClient = Error.Forbidden("identity.invalid_client", "Unknown service client or wrong secret.");
 }

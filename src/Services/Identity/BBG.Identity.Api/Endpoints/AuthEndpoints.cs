@@ -45,7 +45,7 @@ internal sealed class AuthEndpoints : IEndpointModule
         account.MapPost("/me/delete", async (DeleteAccountRequest body, ClaimsPrincipal user, ICommandHandler<DeleteAccountCommand> handler, CancellationToken ct) =>
             (await handler.HandleAsync(new DeleteAccountCommand(user.GetUserId(), body.Password), ct)).ToHttpResult(() => Results.NoContent()));
 
-        // Captains only: every account, and removing a rider for good (the captain's password is asked again).
+        // Captains only: every account, removing a rider for good and who is captain (the captain's password is asked again).
         var riders = app.MapGroup("/api/identity/accounts").WithTags("Manage riders").RequireAuthorization(Policies.Admin);
 
         riders.MapGet("/", async (string? q, int? page, int? pageSize, IQueryHandler<ListAccountsQuery, AccountPageDto> handler, CancellationToken ct) =>
@@ -59,6 +59,14 @@ internal sealed class AuthEndpoints : IEndpointModule
             return result.ToHttpResult(() => Results.NoContent());
         });
 
+        riders.MapPost("/{riderId:guid}/captain", async (Guid riderId, SetCaptainRequest body, ClaimsPrincipal user,
+            ICommandHandler<SetCaptainCommand> handler, ILogger<AuthEndpoints> logger, CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new SetCaptainCommand(user.GetUserId(), riderId, body.IsCaptain, body.Password), ct);
+            if (result.IsSuccess) logger.LogInformation("Captain {CaptainId} set captain = {IsCaptain} for {RiderId}", user.GetUserId(), body.IsCaptain, riderId);
+            return result.ToHttpResult(() => Results.NoContent());
+        });
+
         // Service-to-service only: never exposed by the API gateway.
         app.MapPost("/internal/identity/token", async (IssueServiceTokenCommand command, ICommandHandler<IssueServiceTokenCommand, AccessToken> handler, CancellationToken ct) =>
                 (await handler.HandleAsync(command, ct)).ToHttpResult(t => Results.Ok(new { accessToken = t.Token, expiresAt = t.ExpiresAt })))
@@ -69,4 +77,5 @@ internal sealed class AuthEndpoints : IEndpointModule
 
 internal sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 internal sealed record RemoveRiderRequest(string Password);
+internal sealed record SetCaptainRequest(bool IsCaptain, string Password);
 internal sealed record DeleteAccountRequest(string Password);

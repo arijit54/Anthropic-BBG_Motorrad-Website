@@ -5,7 +5,7 @@ using BBG.Identity.Domain;
 
 namespace BBG.Identity.Application.UseCases;
 
-// What ride captains (admins) can do with other people's accounts: list them all, and remove a rider.
+// What ride captains (admins) can do with other people's accounts: list them all, remove a rider, and make a rider captain or take that role away.
 
 public sealed record AccountSummaryDto(Guid Id, string DisplayName, string Email, string Role, DateTimeOffset CreatedAt);
 
@@ -60,5 +60,35 @@ internal sealed class RemoveRiderHandler(
 
         var erased = await eraser.EraseAsync(rider, cancellationToken);
         return erased.IsFailure && erased.Error == IdentityErrors.ErasureIncomplete ? IdentityErrors.RiderErasureIncomplete : erased;
+    }
+}
+
+/// <summary>
+/// A captain makes a rider captain, or takes the role away (they stay a rider). Asks the captain's own password.
+/// Nobody changes their own role, so whoever does this remains a captain. The rider sees it at their next sign-in.
+/// </summary>
+public sealed record SetCaptainCommand(Guid CaptainId, Guid RiderId, bool IsCaptain, string? CaptainPassword) : ICommand;
+
+internal sealed class SetCaptainHandler(
+    IUserAccountRepository accounts,
+    IPasswordHasher hasher,
+    IUnitOfWork unitOfWork,
+    TimeProvider clock) : ICommandHandler<SetCaptainCommand>
+{
+    public async Task<Result> HandleAsync(SetCaptainCommand command, CancellationToken cancellationToken)
+    {
+        var captain = await accounts.GetAsync(command.CaptainId, cancellationToken);
+        if (captain is not { Role: UserRole.Admin }) return IdentityErrors.CaptainsOnly;
+        if (!hasher.Verify(captain.PasswordHash, command.CaptainPassword ?? string.Empty)) return IdentityErrors.WrongPassword;
+        if (command.RiderId == command.CaptainId) return IdentityErrors.CannotDemoteYourself;
+
+        var rider = await accounts.GetAsync(command.RiderId, cancellationToken);
+        if (rider is null) return IdentityErrors.AccountNotFound;
+        if (command.IsCaptain == (rider.Role == UserRole.Admin)) return Result.Success();
+
+        if (command.IsCaptain) rider.MakeCaptain();
+        else rider.RemoveAsCaptain(clock.GetUtcNow());
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success();
     }
 }
