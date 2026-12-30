@@ -30,14 +30,11 @@ internal sealed class GoogleServiceAccountTokenSource(IOptions<PushOptions> opti
 }
 
 /// <summary>
-/// Firebase Cloud Messaging HTTP v1. SOS messages go out as high priority on the app's "sos" Android
-/// channel (sound, heads-up) and as time-sensitive on iOS, with the collapse key as notification tag
-/// so a resolution replaces the alert.
+/// Firebase Cloud Messaging HTTP v1, to the Android app. High priority, so a sleeping phone gets it at once;
+/// the app uses the collapse key as notification tag, so a later message replaces the alert.
 /// </summary>
 internal sealed class FcmPushSender(HttpClient http, IFcmAccessTokenSource tokens, IOptions<PushOptions> options, ILogger<FcmPushSender> logger) : IPushSender
 {
-    public const string SosChannelId = "sos";
-
     public PushPlatform Platform => PushPlatform.Fcm;
 
     public async Task<PushOutcome> SendAsync(PushDevice device, PushPayload payload, CancellationToken cancellationToken)
@@ -67,35 +64,22 @@ internal sealed class FcmPushSender(HttpClient http, IFcmAccessTokenSource token
         _ => false
     };
 
+    /// <summary>
+    /// Data only, so the app shows it itself (BbgMessagingService) even when it was closed: Android would show a
+    /// ready-made notification once, and only the app can keep the alarm ringing.
+    /// </summary>
     internal static object BuildMessage(string token, PushPayload p) => new
     {
         token,
-        notification = new { title = p.Title, body = p.Body },
         data = new Dictionary<string, string>
         {
+            ["title"] = p.Title,
+            ["body"] = p.Body,
             ["link"] = p.Link,
             ["category"] = p.Category.ToString(),
-            ["collapseKey"] = p.CollapseKey
+            ["collapseKey"] = p.CollapseKey,
+            ["ring"] = p.Ring ? "true" : "false"
         },
-        android = new
-        {
-            priority = "HIGH",
-            collapse_key = p.CollapseKey,
-            ttl = "3600s",
-            notification = new
-            {
-                channel_id = SosChannelId,
-                tag = p.CollapseKey,
-                sound = "default",
-                default_vibrate_timings = true,
-                notification_priority = "PRIORITY_MAX",
-                visibility = "PUBLIC"
-            }
-        },
-        apns = new
-        {
-            headers = new Dictionary<string, string> { ["apns-priority"] = "10", ["apns-collapse-id"] = p.CollapseKey },
-            payload = new { aps = new Dictionary<string, object> { ["sound"] = "default", ["interruption-level"] = "time-sensitive" } }
-        }
+        android = new { priority = "HIGH", collapse_key = p.CollapseKey, ttl = "3600s" }
     };
 }

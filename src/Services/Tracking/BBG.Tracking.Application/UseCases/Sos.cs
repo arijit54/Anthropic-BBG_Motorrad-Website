@@ -61,7 +61,8 @@ internal sealed class RaiseSosHandler(
 public sealed record AcknowledgeSosCommand(Guid AlertId, Caller Caller) : ICommand<SosAlertDto>;
 
 internal sealed class AcknowledgeSosHandler(
-    IRideRosterProvider rosters, ISosAlertRepository alerts, IUnitOfWork unitOfWork, ILiveRideFeed feed, TimeProvider clock)
+    IRideRosterProvider rosters, ISosAlertRepository alerts, IIntegrationEventOutbox outbox,
+    IUnitOfWork unitOfWork, ILiveRideFeed feed, TimeProvider clock)
     : ICommandHandler<AcknowledgeSosCommand, SosAlertDto>
 {
     public async Task<Result<SosAlertDto>> HandleAsync(AcknowledgeSosCommand command, CancellationToken cancellationToken)
@@ -72,8 +73,16 @@ internal sealed class AcknowledgeSosHandler(
         var roster = await rosters.RequireParticipantAsync(alert.RideId, command.Caller, cancellationToken);
         if (roster.IsFailure) return roster.Error.Type == ErrorType.Forbidden ? TrackingErrors.AlertNotFound : roster.Error;
 
+        var wasOpen = alert.Status == SosStatus.Open;
         var acknowledged = alert.Acknowledge(command.Caller.Id, command.Caller.Name, clock.GetUtcNow());
         if (acknowledged.IsFailure) return acknowledged.Error;
+
+        if (wasOpen)
+        {
+            var r = roster.Value;
+            outbox.Enqueue(new SosAcknowledged(alert.Id, r.RideId, r.Title, alert.MemberId, alert.MemberName,
+                command.Caller.Name, r.EveryoneExcept(alert.MemberId)));
+        }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await feed.SosChangedAsync(alert.ToDto(), cancellationToken);

@@ -13,6 +13,7 @@ const toRegistration = s => ({ platform: "webpush", token: s.endpoint, p256dh: b
 
 async function existingSubscription() {
     const registration = await navigator.serviceWorker.getRegistration(scope);
+    registration?.update().catch(() => { }); // phones that turned alerts on earlier get the newest worker
     return registration ? await registration.pushManager.getSubscription() : null;
 }
 

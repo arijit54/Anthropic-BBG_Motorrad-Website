@@ -160,7 +160,7 @@ sequenceDiagram
 ### SOS push alerts
 
 Push is one more `INotificationChannel` in the Notifications service, so the broker rule is unchanged:
-`SosRaised` and `SosResolved` arrive as before, and the push channel is registered first.
+`SosRaised`, `SosAcknowledged` and `SosResolved` arrive by the broker, and the push channel is registered first.
 
 - **Opt-in per device.** The website (Web Push, VAPID), the Android app (Firebase Cloud Messaging) and the
   iPhone app (APNs, directly)
@@ -171,10 +171,15 @@ Push is one more `INotificationChannel` in the Notifications service, so the bro
   `PushContent` (SOS today). `SosResolved` reuses the alert's collapse key (`apns-collapse-id`, Android
   tag, Web Push `Topic`), so "Asha is safe" replaces "Asha needs help" on the phone.
 - **Fast and loud.** The dispatcher works channel by channel across all recipients, so every phone
-  buzzes before e-mail starts. FCM messages are high priority on the app's `sos` channel (heads-up,
-  sound, lock screen); APNs alerts are time-sensitive (through Focus), signed with an ES256 token from
+  buzzes before e-mail starts. FCM messages are high priority and data-only, so the app shows them itself; APNs alerts are time-sensitive (through Focus), signed with an ES256 token from
   the team's .p8 key and reused for 40 minutes, over HTTP/2. Web Push uses urgency `high`, and the service
   worker keeps an SOS on screen until it is dismissed.
+- **Rings until someone responds.** The first "I'm on my way" publishes `SosAcknowledged`, which replaces the
+  alert on every phone and ends the ringing. The Android app loops the alarm itself (an insistent notification
+  on the `sos-alarm` channel: alarm volume, also on silent), so it needs one push. Browsers and iPhones make one sound
+  per push, so `SosRinger` pushes them again every 10 seconds and the service worker sounds each push every
+  2 seconds where the phone allows. After 10 minutes without a response every phone goes quiet and says so.
+  The repeats are kept in memory (one replica, `cooldownPeriod` 15 minutes); a restart ends only them.
 - **Self-cleaning.** A device the push service reports as gone (FCM `UNREGISTERED`, APNs 410 or `BadDeviceToken`, Web Push 404/410)
   is deleted. Other failures are logged; the inbox and e-mail still carry the alert.
 - **No SSRF.** A Web Push "token" is a URL the server POSTs to, so only the browsers' push services

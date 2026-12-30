@@ -92,31 +92,53 @@ public sealed class RideUpdatedNotifier(INotificationDispatcher dispatcher) : II
 }
 
 /// <summary>An emergency on a ride: tell the leader and every other confirmed rider, with where it is.</summary>
-public sealed class SosRaisedNotifier(INotificationDispatcher dispatcher) : IIntegrationEventHandler<SosRaised>
+public sealed class SosRaisedNotifier(INotificationDispatcher dispatcher, SosRinger ringer) : IIntegrationEventHandler<SosRaised>
 {
-    public Task HandleAsync(SosRaised e, CancellationToken cancellationToken)
+    public async Task HandleAsync(SosRaised e, CancellationToken cancellationToken)
     {
         var where = e is { Latitude: { } lat, Longitude: { } lon }
             ? $"Location: {Format.MapLink(lat, lon)}"
             : "Location: not available (no GPS fix). Check the live map for their last position.";
         var said = string.IsNullOrEmpty(e.Message) ? "" : $"\nMessage: \"{e.Message}\"";
 
-        return dispatcher.SendToMembersAsync(e.RecipientIds, new NotificationMessage(
+        var title = $"SOS: {e.MemberName} needs help";
+        var push = new PushContent(
+            $"{(string.IsNullOrEmpty(e.Message) ? "Needs help" : e.Message)} · {e.RideTitle}. " +
+            (e.Latitude is null ? "No position shared. Tap for the live map." : "Tap to see where."),
+            Links.LiveRide(e.RideId), Links.SosKey(e.AlertId), Ring: true);
+        var ring = await ringer.RingAsync(e.AlertId, e.RaisedAt, e.RecipientIds, title, push, cancellationToken);
+
+        await dispatcher.SendToMembersAsync(e.RecipientIds, new NotificationMessage(
             e.EventId, NotificationCategory.SosRaised,
-            $"SOS: {e.MemberName} needs help",
+            title,
             $"{e.MemberName} raised SOS on \"{e.RideTitle}\" at {Format.When(e.RaisedAt)}.\n{where}{said}\nOpen the live map to respond.",
-            new PushContent(
-                $"{(string.IsNullOrEmpty(e.Message) ? "Needs help" : e.Message)} · {e.RideTitle}. " +
-                (e.Latitude is null ? "No position shared. Tap for the live map." : "Tap to see where."),
-                Links.LiveRide(e.RideId), Links.SosKey(e.AlertId))),
+            push with { Ring = ring }),
             cancellationToken);
     }
 }
 
-public sealed class SosResolvedNotifier(INotificationDispatcher dispatcher) : IIntegrationEventHandler<SosResolved>
+/// <summary>Someone is on the way: every phone stops ringing and says who.</summary>
+public sealed class SosAcknowledgedNotifier(INotificationDispatcher dispatcher, SosRinger ringer) : IIntegrationEventHandler<SosAcknowledged>
 {
-    public Task HandleAsync(SosResolved e, CancellationToken cancellationToken) =>
-        dispatcher.SendToMembersAsync(e.RecipientIds, new NotificationMessage(
+    public async Task HandleAsync(SosAcknowledged e, CancellationToken cancellationToken)
+    {
+        await ringer.SilenceAsync(e.AlertId, cancellationToken);
+        await dispatcher.SendToMembersAsync(e.RecipientIds, new NotificationMessage(
+            e.EventId, NotificationCategory.SosAcknowledged,
+            $"{e.AcknowledgedByName} is helping {e.MemberName}",
+            $"{e.AcknowledgedByName} is responding to {e.MemberName}'s SOS on \"{e.RideTitle}\". Open the live map to follow or help too.",
+            // Same collapse key: replaces the ringing alert.
+            new PushContent($"Responding to the SOS on {e.RideTitle}. Tap for the live map.", Links.LiveRide(e.RideId), Links.SosKey(e.AlertId))),
+            cancellationToken);
+    }
+}
+
+public sealed class SosResolvedNotifier(INotificationDispatcher dispatcher, SosRinger ringer) : IIntegrationEventHandler<SosResolved>
+{
+    public async Task HandleAsync(SosResolved e, CancellationToken cancellationToken)
+    {
+        await ringer.SilenceAsync(e.AlertId, cancellationToken);
+        await dispatcher.SendToMembersAsync(e.RecipientIds, new NotificationMessage(
             e.EventId, NotificationCategory.SosResolved,
             e.ResolvedByRider ? $"{e.MemberName} is safe" : $"SOS closed: {e.MemberName}",
             e.ResolvedByRider
@@ -127,6 +149,7 @@ public sealed class SosResolvedNotifier(INotificationDispatcher dispatcher) : II
                 e.ResolvedByRider ? $"All clear on {e.RideTitle}." : $"Closed by {e.ResolvedByName} · {e.RideTitle}.",
                 Links.LiveRide(e.RideId), Links.SosKey(e.AlertId))),
             cancellationToken);
+    }
 }
 
 /// <summary>Paths in the website and app that a push notification opens.</summary>

@@ -12,8 +12,8 @@ internal sealed class LoggingPushSender(PushPlatform platform, ILogger<LoggingPu
 
     public Task<PushOutcome> SendAsync(PushDevice device, PushPayload payload, CancellationToken cancellationToken)
     {
-        logger.LogInformation("[push:{Platform}] to member {MemberId} device …{Token} | {Title} | {Body} | link={Link} key={Key}",
-            platform, device.MemberId, device.Token[^Math.Min(8, device.Token.Length)..], payload.Title, payload.Body, payload.Link, payload.CollapseKey);
+        logger.LogInformation("[push:{Platform}] to member {MemberId} device …{Token} | {Title} | {Body} | link={Link} key={Key} ring={Ring}",
+            platform, device.MemberId, device.Token[^Math.Min(8, device.Token.Length)..], payload.Title, payload.Body, payload.Link, payload.CollapseKey, payload.Ring);
         return Task.FromResult(PushOutcome.Delivered);
     }
 }

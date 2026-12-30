@@ -39,7 +39,8 @@ internal sealed class WebPushSender(HttpClient http, IOptions<PushOptions> optio
             body = payload.Body,
             link = payload.Link,
             tag = payload.CollapseKey,
-            category = payload.Category.ToString()
+            category = payload.Category.ToString(),
+            ring = payload.Ring
         }))
         {
             Topic = payload.CollapseKey,

@@ -11,6 +11,11 @@ public sealed record SosRaised(
     double? Latitude, double? Longitude, string? Message, DateTimeOffset RaisedAt,
     IReadOnlyList<Guid> RecipientIds) : IntegrationEvent;
 
+/// <summary>Tracking → Notifications: the first rider said they are responding to an SOS, so phones can stop ringing.</summary>
+public sealed record SosAcknowledged(
+    Guid AlertId, Guid RideId, string RideTitle, Guid MemberId, string MemberName,
+    string AcknowledgedByName, IReadOnlyList<Guid> RecipientIds) : IntegrationEvent;
+
 /// <summary>Tracking → Notifications: an SOS was closed (rider safe, or resolved by the leader).</summary>
 public sealed record SosResolved(
     Guid AlertId, Guid RideId, string RideTitle, Guid MemberId, string MemberName,

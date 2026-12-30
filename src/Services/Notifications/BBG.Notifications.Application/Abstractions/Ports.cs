@@ -11,7 +11,8 @@ public sealed record NotificationMessage(Guid SourceEventId, NotificationCategor
 /// The push version of a message: a short body, where tapping it leads (a path in the website and app),
 /// and a key that makes a later message replace this one on the device (e.g. "Asha is safe" replaces her SOS).
 /// </summary>
-public sealed record PushContent(string Body, string Link, string CollapseKey);
+/// <param name="Ring">Keep sounding until the rider reacts or a later message replaces it (an unanswered SOS).</param>
+public sealed record PushContent(string Body, string Link, string CollapseKey, bool Ring = false);
 
 /// <summary>
 /// One way of reaching a rider (in-app inbox, e-mail, later push/SMS/WhatsApp).
@@ -61,7 +62,7 @@ public interface IPushDeviceRepository
 }
 
 /// <summary>What a push service is asked to show.</summary>
-public sealed record PushPayload(string Title, string Body, string Link, string CollapseKey, NotificationCategory Category);
+public sealed record PushPayload(string Title, string Body, string Link, string CollapseKey, NotificationCategory Category, bool Ring = false);
 
 public enum PushOutcome
 {

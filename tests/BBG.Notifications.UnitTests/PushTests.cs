@@ -139,17 +139,25 @@ public class PushTests
     public void Fcm_errors_that_mean_the_device_is_gone(HttpStatusCode status, string body, bool gone) =>
         Assert.Equal(gone, FcmPushSender.IsDeviceGone(status, body));
 
-    [Fact]
-    public void Fcm_message_is_high_priority_on_the_sos_channel_and_collapses_by_alert()
+    [Theory]
+    [InlineData(true, "true")]
+    [InlineData(false, "false")]
+    public void Fcm_message_is_urgent_and_left_to_the_app_to_show(bool ring, string expected)
     {
         var json = JsonSerializer.SerializeToElement(FcmPushSender.BuildMessage("tok",
-            new PushPayload("SOS: Asha needs help", "Crash", "rides/r/live", "alert-key", NotificationCategory.SosRaised)));
+            new PushPayload("SOS: Asha needs help", "Crash", "rides/r/live", "alert-key", NotificationCategory.SosRaised, ring)));
 
         Assert.Equal("tok", json.GetProperty("token").GetString());
         Assert.Equal("HIGH", json.GetProperty("android").GetProperty("priority").GetString());
-        Assert.Equal("sos", json.GetProperty("android").GetProperty("notification").GetProperty("channel_id").GetString());
-        Assert.Equal("alert-key", json.GetProperty("android").GetProperty("notification").GetProperty("tag").GetString());
-        Assert.Equal("alert-key", json.GetProperty("apns").GetProperty("headers").GetProperty("apns-collapse-id").GetString());
-        Assert.Equal("rides/r/live", json.GetProperty("data").GetProperty("link").GetString());
+        Assert.Equal("alert-key", json.GetProperty("android").GetProperty("collapse_key").GetString());
+        // With a "notification" part Android would show it once by itself, and the app could not keep it ringing.
+        Assert.False(json.TryGetProperty("notification", out _));
+        Assert.False(json.GetProperty("android").TryGetProperty("notification", out _));
+        var data = json.GetProperty("data");
+        Assert.Equal("SOS: Asha needs help", data.GetProperty("title").GetString());
+        Assert.Equal("Crash", data.GetProperty("body").GetString());
+        Assert.Equal("rides/r/live", data.GetProperty("link").GetString());
+        Assert.Equal("alert-key", data.GetProperty("collapseKey").GetString());
+        Assert.Equal(expected, data.GetProperty("ring").GetString());
     }
 }

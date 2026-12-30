@@ -31,7 +31,7 @@ public class TrackingTests
     private EndLiveSessionHandler End() => new(_rosters, _sessions, _positions, _uow, _feed, _clock);
     private ReportPositionsHandler Report() => new(_rosters, _sessions, _positions, _uow, _feed, _clock);
     private RaiseSosHandler Raise() => new(_rosters, _alerts, _outbox, _uow, _feed, _clock);
-    private AcknowledgeSosHandler Ack() => new(_rosters, _alerts, _uow, _feed, _clock);
+    private AcknowledgeSosHandler Ack() => new(_rosters, _alerts, _outbox, _uow, _feed, _clock);
     private ResolveSosHandler Resolve() => new(_rosters, _alerts, _outbox, _uow, _feed, _clock);
 
     private PositionReport At(double lat, TimeSpan ago) => new(lat, 88.6, 40, 90, 8, _clock.Now - ago);
@@ -140,6 +140,12 @@ public class TrackingTests
         var acked = await Ack().HandleAsync(new AcknowledgeSosCommand(alert.Id, Vikram), default);
         Assert.Equal("Acknowledged", acked.Value.Status);
         Assert.Equal("Vikram", acked.Value.AcknowledgedByName);
+
+        // Everyone's phone stops ringing, once: a second responder changes nothing.
+        await Ack().HandleAsync(new AcknowledgeSosCommand(alert.Id, Leader), default);
+        var responding = _outbox.Single<SosAcknowledged>();
+        Assert.Equal("Vikram", responding.AcknowledgedByName);
+        Assert.Equal(new[] { Leader.Id, Vikram.Id }.Order(), responding.RecipientIds.Order());
 
         var safe = await Resolve().HandleAsync(new ResolveSosCommand(alert.Id, Asha), default);
         Assert.Equal("Resolved", safe.Value.Status);

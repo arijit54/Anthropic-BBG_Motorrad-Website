@@ -446,6 +446,7 @@ resource apps 'Microsoft.App/containerApps@2025-01-01' = [for s in services: {
       scale: {
         minReplicas: 0
         maxReplicas: 1
+        cooldownPeriod: s.name == 'notifications' ? 900 : 300 // it re-sends an unanswered SOS for 10 minutes (SosRinger)
         rules: concat(
           [{ name: 'http', http: { metadata: { concurrentRequests: '50' } } }],
           s.consumes

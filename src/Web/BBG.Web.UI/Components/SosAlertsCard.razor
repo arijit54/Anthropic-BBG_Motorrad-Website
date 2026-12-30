@@ -44,7 +44,7 @@
     private string Description => _state switch
     {
         PushAlertState.On => "On. If a rider on your ride raises SOS, this device rings even when the app is closed.",
-        PushAlertState.Off => "Get a loud alert when a rider on your ride raises SOS, even when the app is closed.",
+        PushAlertState.Off => "Your phone keeps ringing when a rider on your ride raises SOS, until someone responds. It works even when the app is closed.",
         _ => _note ?? ""
     };
 

@@ -1,5 +1,6 @@
 using BBG.BuildingBlocks.Common.Cqrs;
 using BBG.Notifications.Application.Abstractions;
+using BBG.Notifications.Domain;
 using Microsoft.Extensions.Logging;
 
 namespace BBG.Notifications.Application.Channels;
@@ -18,14 +19,19 @@ internal sealed class PushNotificationChannel(
 
     public string Name => "push";
 
-    public async Task DeliverAsync(RecipientContact recipient, NotificationMessage message, CancellationToken cancellationToken)
-    {
-        if (message.Push is not { } push) return;
+    public Task DeliverAsync(RecipientContact recipient, NotificationMessage message, CancellationToken cancellationToken) =>
+        message.Push is { } push
+            ? PushAsync(recipient.MemberId, message.Title, push, message.Category, _ => true, cancellationToken)
+            : Task.CompletedTask;
 
-        var targets = await devices.ListForMemberAsync(recipient.MemberId, cancellationToken);
+    /// <summary>Pushes to the member's devices on the platforms <paramref name="to"/> accepts.</summary>
+    public async Task PushAsync(
+        Guid memberId, string title, PushContent push, NotificationCategory category, Func<PushPlatform, bool> to, CancellationToken cancellationToken)
+    {
+        var targets = (await devices.ListForMemberAsync(memberId, cancellationToken)).Where(d => to(d.Platform)).ToList();
         if (targets.Count == 0) return;
 
-        var payload = new PushPayload(message.Title, push.Body, push.Link, push.CollapseKey, message.Category);
+        var payload = new PushPayload(title, push.Body, push.Link, push.CollapseKey, category, push.Ring);
         var outcomes = await Task.WhenAll(targets.Select(async device =>
         {
             var sender = _senders.FirstOrDefault(s => s.Platform == device.Platform);
@@ -36,7 +42,7 @@ internal sealed class PushNotificationChannel(
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogWarning(ex, "{Platform} push to a device of member {MemberId} failed", device.Platform, recipient.MemberId);
+                logger.LogWarning(ex, "{Platform} push to a device of member {MemberId} failed", device.Platform, memberId);
                 return (device, PushOutcome.Failed);
             }
         }));
@@ -46,6 +52,6 @@ internal sealed class PushNotificationChannel(
 
         foreach (var device in gone) devices.Remove(device);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        logger.LogInformation("Forgot {Count} push device(s) of member {MemberId} that are no longer reachable", gone.Count, recipient.MemberId);
+        logger.LogInformation("Forgot {Count} push device(s) of member {MemberId} that are no longer reachable", gone.Count, memberId);
     }
 }
