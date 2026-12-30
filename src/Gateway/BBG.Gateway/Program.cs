@@ -82,4 +82,6 @@ app.MapHealthChecks("/health/live");
 // The website calls this as soon as its page starts loading, so the services wake while it does.
 app.MapGet("/api/wake", () => Results.NoContent());
 app.MapReverseProxy();
+// A sleeping gateway only starts because someone needs it: wake the backends now, without waiting for that request to arrive.
+app.Lifetime.ApplicationStarted.Register(() => app.Services.GetRequiredService<BackendWakeUp>().OnActivity());
 app.Run();

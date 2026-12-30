@@ -20,7 +20,9 @@ var app = builder.Build();
 if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
 {
     await using var scope = app.Services.CreateAsyncScope();
-    await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.MigrateAsync();
+    var database = scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database;
+    // The check alone is quicker than MigrateAsync, which locks the history table at every start.
+    if ((await database.GetPendingMigrationsAsync()).Any()) await database.MigrateAsync();
 }
 
 app.MapServiceDefaults();

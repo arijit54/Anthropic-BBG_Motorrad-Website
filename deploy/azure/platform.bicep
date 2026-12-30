@@ -97,7 +97,7 @@ var databaseAdmin = 'bbgadmin'
 var topicName = 'bbg.events'
 
 // Keyword form (no URL escaping needed). B1ms allows about 50 connections, shared by eight services.
-var databaseConnection = 'Host=${database.properties.fullyQualifiedDomainName};Database=${databaseName};Username=${databaseAdmin};Password=${databasePassword};SSL Mode=Require;Maximum Pool Size=5'
+var databaseConnection = 'Host=${database.properties.fullyQualifiedDomainName};Database=${databaseName};Username=${databaseAdmin};Password=${databasePassword};SSL Mode=Require;GSS Encryption Mode=Disable;Maximum Pool Size=5'
 
 // Which services receive events (a subscription each); the others only publish or don't use the broker.
 var consumers = ['rides', 'registrations', 'notifications']
@@ -430,9 +430,11 @@ resource apps 'Microsoft.App/containerApps@2025-01-01' = [for s in services: {
             {
               type: 'Startup' // database migrations run at start; give them time
               httpGet: { path: '/health/live', port: 8080 }
-              initialDelaySeconds: 5
-              periodSeconds: 10
-              failureThreshold: 10
+              // Asked every second, so a service gets its first request as soon as it is ready; it has 4 minutes.
+              initialDelaySeconds: 1
+              periodSeconds: 1
+              timeoutSeconds: 3
+              failureThreshold: 240
             }
             {
               type: 'Liveness'
