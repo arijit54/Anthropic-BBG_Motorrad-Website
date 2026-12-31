@@ -149,13 +149,28 @@ sequenceDiagram
   offline queues. A client that loses signal can post its buffered fixes as one batch when the
   signal returns (the website and app simply keep the newest fix and send that). Only the newest usable fix is applied; older ones never move a rider backwards.
   Fixes more than 6 h old or over 2 min in the future are ignored.
-- **SOS never depends on a live session.** Pressing it again updates the open alert instead of
+- **SOS never depends on a live session.** Pressing it again updates the open alert (and rings again after 10 quiet minutes) instead of
   alerting everyone twice; a unique index backs that up. Another rider acknowledges the alert. The rider
   ("I'm safe") or the leader closes it.
 - **Privacy.** Only the latest fix per rider is stored, with no trail. Every position of a ride is deleted when the
   leader ends the session; a multi-day expedition is ended each evening and started again the next morning.
 - **Push is best effort.** The change is committed before it is pushed. A client that reconnects
   calls `JoinRide` (or `GET /api/tracking/rides/{id}`) to catch up.
+
+### Riding without signal
+
+- **SOS waits on the phone** (`Offline/SosOutbox.cs`): saved before anything else, then sent every 5-15 s, also after the
+  app was closed and opened. The phone chooses the alert's id, so a repeat after a lost reply is recognised (`RaiseSosHandler`).
+  `PressedAt` tells responders how old it is. After 24 h the rider is asked first. It sends only while the app is open.
+- **`WaitingSosBanner`** says "not sent yet" on every page, with an SMS (written by `EmergencyText`) and 112.
+- **Saved rides** (`Offline/SavedRides.cs`): the last 3 rides' plan and positions, in localStorage. `RiderDistances.Ahead` works
+  out the stretch of road a silent rider may be on, from the ride's planned pace.
+- **Silent riders** (`OverdueWatch`, setting `Overdue__After`, 30 min): `RidersOverdue` goes to the leader once per silence (to everyone
+  else if it is the leader), then `RiderBackInContact`. It runs while the Tracking service is awake, so at least one phone in
+  the group needs signal. A parked phone reports in every 2 min; switching sharing off (`POST .../positions/stop`) ends the watch.
+- **The website opens offline** (`wwwroot/offline-sw.js`): network first, with a copy of the last fully loaded release. The app has its files
+  built in. Map tiles are kept only for areas already viewed: OpenStreetMap does not allow bulk downloads.
+- **Sign-in** (`SessionKeeper`, `POST /api/identity/session/renew`): the 8-hour token is renewed while riding, up to 24 h after the password.
 
 ### SOS push alerts
 

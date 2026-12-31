@@ -13,12 +13,16 @@ public sealed class SavedRides(IDeviceStore store)
 {
     /// <summary>Room for today's ride and the next; long routes are large and the browser's store is small.</summary>
     public const int Keep = 3;
+    /// <summary>A phone that never heard the ride ended still forgets where everyone was.</summary>
+    private static readonly TimeSpan PositionsFor = TimeSpan.FromHours(24);
     private const string IndexKey = "bbg.rides.saved";
 
     private static string KeyOf(Guid rideId) => $"bbg.ride.{rideId}";
 
     public async Task<SavedRide?> GetAsync(Guid rideId, Guid? memberId) =>
-        memberId is { } me && await store.GetAsync<SavedRide>(KeyOf(rideId)) is { } saved && saved.MemberId == me ? saved : null;
+        memberId is { } me && await store.GetAsync<SavedRide>(KeyOf(rideId)) is { } saved && saved.MemberId == me
+            ? DateTimeOffset.UtcNow - saved.SavedAt > PositionsFor ? saved with { Live = saved.Live with { Riders = [] } } : saved
+            : null;
 
     public async Task<IReadOnlyList<SavedRide>> ListAsync(Guid? memberId)
     {

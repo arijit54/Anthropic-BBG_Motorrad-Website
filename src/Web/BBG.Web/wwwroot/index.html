@@ -16,6 +16,8 @@
         })();
     </script>
     <title>BBG Motorrad</title>
+    <!-- The page has more files than browsers list by default; the script at the end needs them all. -->
+    <script>performance.setResourceTimingBufferSize(2000);</script>
     <base href="/" />
     <!-- The club's services stop when nobody uses them. Start them all now, while the page itself is still loading. -->
     <script>
@@ -49,5 +51,22 @@
         Something went wrong. <a href="" class="reload">Reload</a>
     </div>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+    <!-- Opens without signal: once the site runs, a worker keeps a copy of every file it used (see offline-sw.js),
+         and of the scripts the live map and SOS load later. Added last so it never competes with the start. -->
+    <script type="module">
+        if ("serviceWorker" in navigator) {
+            const later = ["js/live-map.js", "js/route-map.js", "js/geolocation.js", "js/hold.js", "js/push.js"].map(f => import.meta.resolve("./_content/BBG.Web.UI/" + f))
+                .concat(["leaflet.js", "leaflet.css"].map(f => new URL("_content/BBG.Web.UI/lib/leaflet/" + f, document.baseURI).href));
+            const started = () => new Promise(done => {
+                const look = setInterval(() => { if (!document.querySelector("#app .boot")) { clearInterval(look); setTimeout(done, 3000); } }, 1000);
+            });
+            try {
+                await navigator.serviceWorker.register("offline-sw.js");
+                const [worker] = await Promise.all([navigator.serviceWorker.ready, started()]);
+                const files = performance.getEntriesByType("resource").map(e => e.name).filter(n => n.startsWith(location.origin));
+                if (navigator.onLine) worker.active.postMessage({ type: "bbg-keep-site", files: [...new Set([...files, ...later])] });
+            } catch { /* private browsing, or no signal: the site works as before */ }
+        }
+    </script>
 </body>
 </html>
