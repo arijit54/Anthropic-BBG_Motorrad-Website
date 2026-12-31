@@ -76,7 +76,7 @@ internal sealed class FcmPushSender(HttpClient http, IFcmAccessTokenSource token
             ["title"] = p.Title,
             ["body"] = p.Body,
             ["link"] = p.Link,
-            // Apps before 1.16 know only this category as an everyday message; any other sounds like an SOS there.
+            // Apps before 1.15 know only this category as an everyday message; any other sounds like an SOS there.
             ["category"] = p.Category == NotificationCategory.BikeReminder ? nameof(NotificationCategory.AppUpdate) : p.Category.ToString(),
             ["kind"] = p.Category.ToString(),
             ["collapseKey"] = p.CollapseKey,

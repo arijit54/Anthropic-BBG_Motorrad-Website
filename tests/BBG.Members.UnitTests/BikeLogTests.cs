@@ -52,6 +52,7 @@ public class BikeLogTests
 
         Assert.Equal("bikelog.odometer_out_of_order", _log.AddFill(Fill(4, 100_200, 10), Today).Error.Code);
         Assert.Equal("bikelog.odometer_out_of_order", _log.AddFill(Fill(8, 10_400, 10), Today).Error.Code);
+        Assert.Equal("bikelog.odometer_out_of_order", _log.AddFill(Fill(8, 105_000, 10), Today).Error.Code); // a digit too many
         Assert.True(_log.AddFill(Fill(4, 10_200, 10), Today).IsSuccess); // one from the past, added later
         Assert.Equal("bikelog.invalid_date", _log.AddFill(Fill(11, 10_800, 10), Today).Error.Code);
     }

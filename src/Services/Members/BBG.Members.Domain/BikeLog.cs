@@ -12,6 +12,9 @@ public sealed class BikeLog
     public const int MaxReminders = 30;
     public const int MaxOdometerKm = 999_999;
 
+    /// <summary>More than anyone rides: beyond this a digit was typed twice.</summary>
+    private const int MaxKmPerDay = 2_500;
+
     private readonly List<FuelFill> _fills = [];
     private readonly List<BikeReminder> _reminders = [];
 
@@ -115,8 +118,9 @@ public sealed class BikeLog
         if (f.Cost is < 0m or > 100_000m) return BikeLogErrors.InvalidCost;
 
         // One wrong digit would spoil the mileage on both sides of it, so the odometer has to go up with the dates.
-        var clash = _fills.Where(o => o.Id != except).FirstOrDefault(o => o.OdometerKm == f.OdometerKm
-            || (o.On < f.On && o.OdometerKm > f.OdometerKm) || (o.On > f.On && o.OdometerKm < f.OdometerKm));
+        var clash = _fills.Where(o => o.Id != except).OrderBy(o => Math.Abs(o.On.DayNumber - f.On.DayNumber)).FirstOrDefault(o => o.OdometerKm == f.OdometerKm
+            || (o.On < f.On && o.OdometerKm > f.OdometerKm) || (o.On > f.On && o.OdometerKm < f.OdometerKm)
+            || Math.Abs(o.OdometerKm - f.OdometerKm) > MaxKmPerDay * (Math.Abs(o.On.DayNumber - f.On.DayNumber) + 1));
         return clash is null ? Result.Success() : BikeLogErrors.OdometerOutOfOrder(clash);
     }
 

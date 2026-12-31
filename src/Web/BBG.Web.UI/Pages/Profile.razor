@@ -105,10 +105,20 @@
                                     {
                                         <button type="button" class="link small" @onclick="() => RemovePhoto(bike.Id)">Remove photo</button>
                                     }
-                                    <button type="button" class="link danger small" @onclick="() => RemoveBike(bike.Id)" aria-label="Remove @bike.Name">Remove</button>
+                                    <button type="button" class="link danger small" @onclick="() => _removing = _removing == bike.Id ? null : bike.Id" aria-label="Remove @bike.Name" aria-expanded="@(_removing == bike.Id ? "true" : "false")">Remove</button>
                                 </div>
                             </div>
                         </div>
+                        @if (_removing == bike.Id)
+                        {
+                            <div class="alert error" role="alert">
+                                <p style="margin:0 0 12px">Remove your @bike.Name? Its photo, fuel log and reminders are deleted too, for good.</p>
+                                <div class="actions" style="gap:8px">
+                                    <button type="button" class="btn" disabled="@_busy" @onclick="() => RemoveBike(bike.Id)">Remove for good</button>
+                                    <button type="button" class="btn" @onclick="() => _removing = null">Keep it</button>
+                                </div>
+                            </div>
+                        }
                         @if (_editing == bike.Id)
                         {
                             <EditForm Model="_edit" OnSubmit="() => SaveBike(bike.Id)" FormName="@($"edit-{bike.Id}")" class="bike-form">
@@ -179,7 +189,7 @@
     private MotorcycleForm _bike = new();
     private MotorcycleForm _edit = new();
     private ShowcaseForm _showcase = new();
-    private Guid? _editing, _uploading;
+    private Guid? _editing, _uploading, _removing;
     private IJSObjectReference? _photoPrep;
     private string? _error;
     private bool _loaded, _busy, _saved, _adding, _showcaseSaved;
@@ -285,8 +295,9 @@
 
     private async Task RemoveBike(Guid id)
     {
+        _busy = true;
         var result = await Members.RemoveMotorcycleAsync(id);
-        _error = result.Error;
+        (_busy, _removing, _error) = (false, null, result.Error);
         if (result.IsSuccess) await Load();
     }
 }

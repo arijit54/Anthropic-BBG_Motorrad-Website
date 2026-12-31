@@ -93,7 +93,7 @@
                                 <div class="garage-actions">
                                     <button type="button" class="link small" @onclick="() => Done(r)">@(BikeText.IsPaper(r.Kind) ? "Renewed" : "Mark done")</button>
                                     <button type="button" class="link small" @onclick="() => EditReminder(r)">Edit</button>
-                                    <button type="button" class="link danger small" disabled="@_busy" @onclick="() => Send(Logs.RemoveReminderAsync(bike.Id, r.Id))" aria-label="Remove @BikeText.Name(r)">Remove</button>
+                                    <button type="button" class="link danger small" disabled="@_busy" @onclick="() => Remove(r.Id, () => Logs.RemoveReminderAsync(bike.Id, r.Id))">@(_sure == r.Id ? "Tap again to remove" : "Remove")</button>
                                 </div>
                             </div>
                         </div>
@@ -155,7 +155,7 @@
                                 @if (!f.FullTank || f.MissedBefore) { <p class="muted small">@(!f.FullTank ? "Part fill" : "")@(!f.FullTank && f.MissedBefore ? " · " : "")@(f.MissedBefore ? "A fill-up before this is missing" : "")</p> }
                                 <div class="garage-actions">
                                     <button type="button" class="link small" @onclick="() => EditFill(f)">Edit</button>
-                                    <button type="button" class="link danger small" disabled="@_busy" @onclick="() => Send(Logs.RemoveFillAsync(bike.Id, f.Id))" aria-label="Remove the fill-up of @BikeText.Date(f.On)">Remove</button>
+                                    <button type="button" class="link danger small" disabled="@_busy" @onclick="() => Remove(f.Id, () => Logs.RemoveFillAsync(bike.Id, f.Id))">@(_sure == f.Id ? "Tap again to remove" : "Remove")</button>
                                 </div>
                             </div>
                             @if (f.KmPerLitre is { } kml) { <span class="log-kml">@BikeText.Number(kml) <small>km/l</small></span> }
@@ -183,6 +183,7 @@
     private Motorcycle? _bike;
     private string? _error, _formError, _open;
     private bool _busy, _all;
+    private Guid? _sure;
     private int? _odometer;
     private DateOnly? _doneOn;
     private FillForm _fill = new();
@@ -219,7 +220,15 @@
         Nav.NavigateTo($"garage?bike={bike.Id}", replace: true);
     }
 
-    private void Shut() => (_open, _formError) = (null, null);
+    private void Shut() => (_open, _formError, _sure) = (null, null, null);
+
+    /// <summary>The first tap asks, the second removes.</summary>
+    private Task Remove(Guid id, Func<Task<ApiResult<BikeLog>>> remove)
+    {
+        if (_sure == id) return Send(remove());
+        _sure = id;
+        return Task.CompletedTask;
+    }
 
     private void Open(string form)
     {
