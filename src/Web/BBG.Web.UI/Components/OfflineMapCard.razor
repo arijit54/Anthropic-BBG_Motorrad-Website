@@ -1,0 +1,104 @@
+@using BBG.Web.UI.Offline
+@implements IDisposable
+@inject OfflineMaps Maps
+@inject SavedRides Saved
+@inject ITrackingApi Tracking
+
+@* Downloads the map along this ride's route, with the plan itself, so everything opens without signal. *@
+@if (_saved is not null || _size > 0 || _progress is not null)
+{
+    <section class="card offline-map" aria-labelledby="offline-map-title">
+        <h2 id="offline-map-title" class="label" style="margin:0 0 12px">Offline map</h2>
+        @if (_progress is { } share)
+        {
+            <div class="download" role="progressbar" aria-label="Downloading the map" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Percent(share)"><span style="width:@Percent(share)%"></span></div>
+            <p class="small muted" style="margin:10px 0">Downloading… @Percent(share)%. Keep this page open.</p>
+            <button type="button" class="btn block" @onclick="CancelAsync">Cancel</button>
+        }
+        else if (_saved is { Complete: true } && !RouteChanged)
+        {
+            <p style="margin:0"><Icon Name="check" Size="18" StrokeWidth="2.2" /> <strong>Saved on this phone</strong> <span class="muted small">· @Size(_saved.Bytes)</span></p>
+            <p class="small muted" style="margin:6px 0 0">Roads, trails and villages along the route show without signal.</p>
+            <button type="button" class="link small" style="margin-top:10px" @onclick="RemoveAsync">Remove from this phone</button>
+        }
+        else
+        {
+            <p class="small muted" style="margin:0 0 12px">@Invitation</p>
+            <button type="button" class="btn primary block" @onclick="DownloadAsync">
+                <Icon Name="down" Size="18" StrokeWidth="2.2" /> @(_saved is { Complete: false } ? "Continue the download" : RouteChanged ? "Update the map" : "Download for offline")@(_size > 0 ? $" ({Size(_size.Value)})" : "")
+            </button>
+        }
+        @if (_error is not null)
+        {
+            <p class="small" role="alert" style="margin:10px 0 0;color:var(--bbg-warning)">@_error</p>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public RideDetails Ride { get; set; } = null!;
+    [Parameter] public Guid? MemberId { get; set; }
+    /// <summary>The saved map came or went.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private SavedMap? _saved;
+    private double? _size;
+    private double? _progress;
+    private string? _error, _route;
+    private bool _gone;
+
+    private bool RouteChanged => _saved is not null && _saved.Route != _route;
+
+    private string Invitation => _saved is { Complete: false }
+        ? "Part of the map is already on this phone."
+        : RouteChanged
+            ? "The route has changed since you downloaded the map."
+            : "Riding where there is no signal? Save the map along the route on this phone while you have Wi-Fi.";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var route = OfflineMaps.RouteKey(Ride);
+        if (route == _route) return;
+        _route = route;
+        _saved = await Maps.GetSavedAsync(Ride.Id);
+        if (Ride.HasRoute && (_saved is not { Complete: true } || RouteChanged)) _size = await Maps.MeasureAsync(Ride);
+    }
+
+    private async Task DownloadAsync()
+    {
+        (_error, _progress) = (null, 0);
+        _error = await Maps.DownloadAsync(Ride, share => InvokeAsync(() => { _progress = share; if (!_gone) StateHasChanged(); }));
+        if (_error is null) await SavePlanAsync();
+        _progress = null;
+        _saved = await Maps.GetSavedAsync(Ride.Id);
+        await OnChanged.InvokeAsync();
+    }
+
+    /// <summary>The map is of little use without the ride: its route and stops are saved too.</summary>
+    private async Task SavePlanAsync()
+    {
+        if (MemberId is not { } me) return;
+        try
+        {
+            var live = await Tracking.GetLiveRideAsync(Ride.Id);
+            if (live.IsSuccess) await Saved.SaveAsync(new SavedRide(me, Ride, live.Value!, DateTimeOffset.UtcNow));
+        }
+        catch (Exception) { /* the live map saves it when opened */ }
+    }
+
+    private Task CancelAsync() => Maps.CancelAsync(Ride.Id);
+
+    private async Task RemoveAsync()
+    {
+        await Maps.RemoveAsync(Ride.Id);
+        _saved = null;
+        _size = await Maps.MeasureAsync(Ride);
+        await OnChanged.InvokeAsync();
+    }
+
+    private static int Percent(double share) => (int)Math.Floor(share * 100);
+    private static string Size(double bytes) => bytes < 1e6 ? "under 1 MB" : $"{Math.Ceiling(bytes / 1e6):0} MB";
+
+    // The download goes on if the rider only moves to another page of the site.
+    public void Dispose() => _gone = true;
+}

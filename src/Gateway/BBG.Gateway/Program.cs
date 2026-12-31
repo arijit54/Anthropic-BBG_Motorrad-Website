@@ -81,6 +81,9 @@ app.UseRateLimiter();
 app.MapHealthChecks("/health/live");
 // The website calls this as soon as its page starts loading, so the services wake while it does.
 app.MapGet("/api/wake", () => Results.NoContent());
+// Where the club's offline map lies (deploy/offline-map). Riders' phones read it straight from storage.
+app.MapGet("/api/offline-map", (IConfiguration config) =>
+    config["OfflineMap:Url"] is { Length: > 0 } url ? Results.Ok(new { url }) : Results.NoContent());
 app.MapReverseProxy();
 // A sleeping gateway only starts because someone needs it: wake the backends now, without waiting for that request to arrive.
 app.Lifetime.ApplicationStarted.Register(() => app.Services.GetRequiredService<BackendWakeUp>().OnActivity());

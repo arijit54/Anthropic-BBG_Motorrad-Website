@@ -5,17 +5,30 @@
 @inject IOptions<LiveMapOptions> Options
 
 @* The live map. Draws what the page gives it; markers carry text, so the rider list beside it is the accessible view. *@
-<div class="live-map" role="region" aria-label="@Label">
+<div class="live-map @(_big ? "big" : "")" role="region" aria-label="@Label">
     <div @ref="_element" class="live-map-canvas"></div>
     @if (_failed)
     {
         <div class="live-map-overlay"><p>The map could not be loaded. The rider list still updates.</p></div>
     }
-    else if (Riders.Count == 0 && !Alerts.Any(a => a.HasLocation))
+    else if (Riders.Count == 0 && Fix is null && !Alerts.Any(a => a.HasLocation))
     {
         <div class="live-map-overlay subtle"><p>@EmptyText</p></div>
     }
     <button type="button" class="btn map-fit" @onclick="FitAsync" aria-label="Show everyone on the map"><Icon Name="group" Size="18" /></button>
+    <button type="button" class="btn map-size" @onclick="ResizeAsync" aria-pressed="@(_big ? "true" : "false")" aria-label="@(_big ? "Make the map smaller" : "Fill the screen with the map")"><Icon Name="@(_big ? "close" : "fit")" Size="18" /></button>
+    @if (Fix is not null)
+    {
+        <button type="button" class="btn map-me" @onclick="FollowAsync" aria-label="Keep the map on me"><Icon Name="locate" Size="18" /></button>
+    }
+    @if (Guidance is { } say)
+    {
+        <div class="map-guidance @(say.Warn ? "warn" : "")" aria-hidden="true"><strong>@say.Main</strong><span>@say.Detail</span></div>
+    }
+    @if (_hasSaved)
+    {
+        <button type="button" class="btn map-switch" @onclick="SwitchAsync" aria-pressed="@(_savedOn ? "true" : "false")"><Icon Name="map" Size="16" /> @(_savedOn ? "Offline map" : "Online map")</button>
+    }
 </div>
 
 @code {
@@ -30,19 +43,67 @@
     [Parameter] public IReadOnlyList<SosAlert> Alerts { get; set; } = [];
     [Parameter] public Guid? MeId { get; set; }
     [Parameter] public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
+    [Parameter] public Guid? RideId { get; set; }
+    /// <summary>Trail mode's words over the map, for a phone on the handlebar. The trail card says the same to screen readers.</summary>
+    [Parameter] public TrailWords? Guidance { get; set; }
+    /// <summary>Trail mode: this phone's own position, the way back to the route when off it, and the recorded track.</summary>
+    [Parameter] public GeoFix? Fix { get; set; }
+    [Parameter] public double[]? BackTo { get; set; }
+    [Parameter] public IReadOnlyList<TrackPoint> Track { get; set; } = [];
+    [Parameter] public int TrackVersion { get; set; }
     [Parameter] public string EmptyText { get; set; } = "No one is sharing their position yet.";
 
     private ElementReference _element;
     private IJSObjectReference? _module;
     private IJSObjectReference? _map;
-    private bool _failed;
+    private bool _failed, _hasSaved, _savedOn, _big;
+    private (int Version, int Points) _track;
+    private GeoFix? _fix;
     private (string?, IReadOnlyList<RouteStop>?) _drawn;
+    private HashSet<Guid> _seenAlerts = [];
+
+    /// <summary>Someone needs help: the map must not cover it.</summary>
+    protected override void OnParametersSet()
+    {
+        if (_big && Alerts.Any(a => !_seenAlerts.Contains(a.Id))) _ = ResizeAsync();
+        _seenAlerts = [.. Alerts.Select(a => a.Id)];
+    }
 
     private string Label => $"Map of the ride: {Riders.Count} rider{(Riders.Count == 1 ? "" : "s")} sharing, {Alerts.Count} open SOS alert{(Alerts.Count == 1 ? "" : "s")}.";
 
     public async Task FocusAsync(double latitude, double longitude)
     {
         if (_map is not null) await _module!.InvokeVoidAsync("focus", _map, latitude, longitude);
+    }
+
+    /// <summary>Keeps the map on this rider until they move it.</summary>
+    public async Task FollowAsync()
+    {
+        if (_map is not null) await _module!.InvokeVoidAsync("follow", _map);
+    }
+
+    /// <summary>Shows the map saved for this ride, if there is one: it looks the same with and without signal.</summary>
+    public async Task LoadSavedAsync()
+    {
+        if (_map is null || RideId is null) return;
+        try { _hasSaved = _savedOn = await _module!.InvokeAsync<bool>("loadSaved", _map, RideId); }
+        catch (JSException) { _hasSaved = _savedOn = false; }
+        await _module!.InvokeVoidAsync("showSaved", _map, _savedOn);
+        StateHasChanged();
+    }
+
+    private async Task ResizeAsync()
+    {
+        _big = !_big;
+        StateHasChanged();
+        await Task.Yield();
+        if (_map is not null) await _module!.InvokeVoidAsync("resize", _map);
+    }
+
+    private async Task SwitchAsync()
+    {
+        _savedOn = !_savedOn;
+        await _module!.InvokeVoidAsync("showSaved", _map, _savedOn);
     }
 
     private async Task FitAsync()
@@ -69,6 +130,7 @@
                 StateHasChanged();
                 return;
             }
+            await LoadSavedAsync();
         }
 
         if (_map is null) return;
@@ -77,9 +139,21 @@
             _drawn = (Route, Stops);
             await _module!.InvokeVoidAsync("route", _map, Route, Stops?.Select(s => new { s.Name, s.Latitude, s.Longitude }));
         }
+        if ((TrackVersion, Track.Count) != _track)
+        {
+            var restart = TrackVersion != _track.Version;
+            var points = Track.Skip(restart ? 0 : _track.Points).Select(p => new[] { p.Latitude, p.Longitude }).ToList();
+            _track = (TrackVersion, Track.Count);
+            await _module!.InvokeVoidAsync("track", _map, points, restart);
+        }
+        if (Fix != _fix)
+        {
+            _fix = Fix;
+            await _module!.InvokeVoidAsync("me", _map, Fix, Fix is { } f && BackTo is { } to ? new[] { new[] { f.Latitude, f.Longitude }, to } : null);
+        }
         var openBy = Alerts.Select(a => a.MemberId).ToHashSet();
         await _module!.InvokeVoidAsync("update", _map,
-            Riders.Select(r => new
+            Riders.Where(r => Fix is null || r.MemberId != MeId).Select(r => new
             {
                 r.MemberId, r.DisplayName, r.IsLeader, r.Latitude, r.Longitude, r.HeadingDegrees,
                 IsMe = r.MemberId == MeId, IsStale = LiveRideView.IsStale(r, Now), HasSos = openBy.Contains(r.MemberId)

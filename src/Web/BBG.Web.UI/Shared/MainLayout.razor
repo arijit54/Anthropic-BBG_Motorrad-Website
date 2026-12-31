@@ -5,6 +5,7 @@
 @inject NavigationManager Nav
 @inject PushAlerts Push
 @inject BBG.Web.UI.Offline.SavedRides SavedRides
+@inject BBG.Web.UI.Tracking.TrackRecorder Tracks
 @inject IJSRuntime JS
 @inject IOptions<ClubInfo> Club
 @inject BBG.Web.UI.Apps.IAppUpdates AppUpdates
@@ -242,6 +243,7 @@
         // While still signed in: stop this device getting the account's SOS alerts.
         await Push.ForgetDeviceAsync();
         await SavedRides.ClearAsync();
+        await Tracks.ClearAllAsync();
         await Auth.SignOutAsync();
         Nav.NavigateTo("");
     }

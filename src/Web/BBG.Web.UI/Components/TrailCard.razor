@@ -1,0 +1,77 @@
+@using BBG.Web.UI.Tracking
+
+@* Trail mode: guidance from the phone's own GPS. All of it works without signal. *@
+<section class="card trail @(Trail.IsOn ? "on" : "") @(Trail.OffRoute ? "off-route" : "")" aria-labelledby="trail-title">
+    <h2 id="trail-title" class="label" style="margin:0 0 12px">Trail mode</h2>
+    @if (!Trail.IsOn)
+    {
+        <button type="button" class="btn primary block" @onclick="OnStart"><Icon Name="route" Size="18" StrokeWidth="2" /> @(HasTrack ? "Continue trail mode" : "Start trail mode")</button>
+        <p class="small muted" style="margin:10px 0 0">
+            Works without signal: shows you on the map, @(Trail.HasRoute ? "warns you when you leave the route, " : "")and records your track so you can find the way back.
+            The screen stays on, so plug the phone in. Your track stays on this phone.
+        </p>
+        @if (HasTrack)
+        {
+            <p class="small" style="margin:14px 0 0">Recorded @Km(Trail.Track.Km), started @Trail.Track.StartedAt!.Value.LocalDateTime.ToString("d MMM, HH:mm").
+                @if (_confirm)
+                {
+                    <button type="button" class="link small" @onclick="DeleteAsync">Yes, delete it</button> <span>·</span> <button type="button" class="link small" @onclick="() => _confirm = false">Keep</button>
+                }
+                else
+                {
+                    <button type="button" class="link small" @onclick="() => _confirm = true">Delete track</button>
+                }
+            </p>
+        }
+    }
+    else
+    {
+        @if (TrailWords.For(Trail) is { } say)
+        {
+            <div role="@(say.Warn ? "alert" : "status")">
+                <p class="trail-main">@say.Main</p>
+                <p style="margin:0">@say.Detail</p>
+            </div>
+        }
+        <p class="small muted" style="margin:12px 0 0">Recorded @Km(Trail.Track.Km)@(Trail.LastFix is { AccuracyMetres: > 50 and { } vague } ? $" · GPS only accurate to {vague:0} m" : "")</p>
+
+        <div class="actions" style="margin-top:14px;gap:8px">
+            @if (Trail.GoingBack)
+            {
+                <button type="button" class="btn" @onclick="FollowRoute">@(Trail.HasRoute ? "Follow the route again" : "Stop going back")</button>
+            }
+            else if (Trail.Track.Km > 0.1)
+            {
+                <button type="button" class="btn" @onclick="GoBack">Take me back</button>
+            }
+            <button type="button" class="btn" @onclick="OnFollow"><Icon Name="locate" Size="18" /> Centre on me</button>
+            <button type="button" class="btn" @onclick="StopAsync">Stop</button>
+        </div>
+        @if (Trail.GoingBack)
+        {
+            <p class="small muted" style="margin:10px 0 0">Following your own recorded track back to where you started.</p>
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public TrailMode Trail { get; set; } = null!;
+    [Parameter] public EventCallback OnStart { get; set; }
+    [Parameter] public EventCallback OnFollow { get; set; }
+
+    private bool _confirm;
+
+    private bool HasTrack => Trail.Track.Points.Count > 1 && Trail.Track.StartedAt is not null;
+
+    private void GoBack() => Trail.GoBack();
+    private void FollowRoute() => Trail.FollowRoute();
+    private Task StopAsync() => Trail.StopAsync();
+
+    private async Task DeleteAsync()
+    {
+        _confirm = false;
+        await Trail.DeleteTrackAsync();
+    }
+
+    private static string Km(double km) => $"{km:0.0} km";
+}

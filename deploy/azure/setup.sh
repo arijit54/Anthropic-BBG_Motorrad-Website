@@ -32,7 +32,7 @@ say "Subscription: $(az account show --query name -o tsv) ($subscription)"
 
 say "Registering the Azure services this needs (first time takes a few minutes)"
 for ns in Microsoft.App Microsoft.OperationalInsights Microsoft.Web Microsoft.KeyVault Microsoft.ManagedIdentity \
-  Microsoft.DBforPostgreSQL Microsoft.ServiceBus; do
+  Microsoft.DBforPostgreSQL Microsoft.ServiceBus Microsoft.Storage; do
   az provider register --namespace "$ns" --wait >/dev/null
 done
 

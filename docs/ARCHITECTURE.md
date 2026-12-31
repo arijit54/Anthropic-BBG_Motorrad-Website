@@ -169,7 +169,12 @@ sequenceDiagram
   else if it is the leader), then `RiderBackInContact`. It runs while the Tracking service is awake, so at least one phone in
   the group needs signal. A parked phone reports in every 2 min; switching sharing off (`POST .../positions/stop`) ends the watch.
 - **The website opens offline** (`wwwroot/offline-sw.js`): network first, with a copy of the last fully loaded release. The app has its files
-  built in. Map tiles are kept only for areas already viewed: OpenStreetMap does not allow bulk downloads.
+  built in. Online map tiles are kept only for areas already viewed: OpenStreetMap does not allow bulk downloads. Riders download the offline map for that.
+- **Offline map** (`Offline/OfflineMaps.cs`, `js/offline-map.js`): vector tiles along the ride's route, read as byte ranges out of one
+  PMTiles file in Azure storage (docs/OFFLINE-MAP.md) and kept in IndexedDB. `GET /api/offline-map` on the gateway says where it is.
+  Drawn by the vendored protomaps-leaflet. Borders are left out on purpose.
+- **Trail mode** (`Tracking/TrailMode.cs`): GPS only, needs neither signal nor live tracking. `TrailGuide` follows the planned road (off it =
+  more than 150 m for 3 fixes) or, for "Take me back", the rider's own track. `TrackRecorder` keeps that track on the phone and never sends it.
 - **Sign-in** (`SessionKeeper`, `POST /api/identity/session/renew`): the 8-hour token is renewed while riding, up to 24 h after the password.
 
 ### SOS push alerts

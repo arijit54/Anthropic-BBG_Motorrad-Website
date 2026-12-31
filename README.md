@@ -138,6 +138,10 @@ workflow that builds the signed App Bundle and uploads it, the store listing and
 see [docs/IOS.md](docs/IOS.md), which also covers the native app for later (Apple Developer Program, TestFlight
 from GitHub Actions).
 
+### Offline map and trail mode
+
+Riders download a detailed map along a ride's route and ride by it without signal: position, distance to the next stop, a warning when off the route, and a recorded track to find the way back. Switching the map on: [docs/OFFLINE-MAP.md](docs/OFFLINE-MAP.md).
+
 ### SOS push alerts
 
 Riders turn alerts on per device (Profile → *SOS alerts on this device*, or the prompt on the live map).

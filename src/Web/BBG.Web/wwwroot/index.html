@@ -55,8 +55,8 @@
          and of the scripts the live map and SOS load later. Added last so it never competes with the start. -->
     <script type="module">
         if ("serviceWorker" in navigator) {
-            const later = ["js/live-map.js", "js/route-map.js", "js/geolocation.js", "js/hold.js", "js/push.js"].map(f => import.meta.resolve("./_content/BBG.Web.UI/" + f))
-                .concat(["leaflet.js", "leaflet.css"].map(f => new URL("_content/BBG.Web.UI/lib/leaflet/" + f, document.baseURI).href));
+            const later = ["js/live-map.js", "js/route-map.js", "js/geolocation.js", "js/hold.js", "js/push.js", "js/offline-map.js", "js/trail.js"].map(f => import.meta.resolve("./_content/BBG.Web.UI/" + f))
+                .concat(["leaflet/leaflet.js", "leaflet/leaflet.css", "protomaps/pmtiles.js", "protomaps/protomaps-leaflet.js"].map(f => new URL("_content/BBG.Web.UI/lib/" + f, document.baseURI).href));
             const started = () => new Promise(done => {
                 const look = setInterval(() => { if (!document.querySelector("#app .boot")) { clearInterval(look); setTimeout(done, 3000); } }, 1000);
             });

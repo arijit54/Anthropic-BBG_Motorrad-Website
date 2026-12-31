@@ -139,6 +139,8 @@ var services = [
       // uses the site this repeats before the services' 5-minute cooldown (scale, below), so they stay awake together.
       { name: 'WakeUp__Enabled', value: 'true' }
       { name: 'WakeUp__IntervalMinutes', value: '3' }
+      // Riders' phones download the offline map from here once the offline-map workflow has run (offline-map.bicep).
+      { name: 'OfflineMap__Url', value: 'https://bbgmaps${uniqueString(resourceGroup().id)}.blob.${az.environment().suffixes.storage}/map/current.json' }
       { name: 'ForwardedHeaders__TrustedNetworks__0', value: '0.0.0.0/0' }
       { name: 'ForwardedHeaders__TrustedNetworks__1', value: '::/0' }
       { name: 'ReverseProxy__Clusters__identity__Destinations__d1__Address', value: internal.identity }

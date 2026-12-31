@@ -167,7 +167,7 @@ public sealed class RiderDistances
         return 2 * 6371.0 * Math.Asin(Math.Min(1, Math.Sqrt(h)));
     }
 
-    private static List<(double Lat, double Lon)> Decode(string? encoded)
+    internal static List<(double Lat, double Lon)> Decode(string? encoded)
     {
         var points = new List<(double, double)>();
         if (string.IsNullOrEmpty(encoded)) return points;

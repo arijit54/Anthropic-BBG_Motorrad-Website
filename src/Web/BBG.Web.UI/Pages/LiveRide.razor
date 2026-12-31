@@ -10,6 +10,7 @@
 @inject SavedRides Saved
 @inject SessionKeeper Session
 @inject LiveRideFactory Live
+@inject TrailMode Trail
 
 <PageTitle>Live · @(_view?.Title ?? "Ride") · BBG MOTORRAD</PageTitle>
 
@@ -60,6 +61,7 @@
         <div class="live-layout">
             <LiveMap @ref="_map" Riders="_view.Riders" Gaps="_distances.Gaps(_view.Riders)" Alerts="_view.OpenAlerts" MeId="_me" Now="_now"
                      Route="@_ride?.RouteGeometry" Stops="_ride?.Stops" Ahead="_ahead.Values.ToList()"
+                     RideId="RideId" Guidance="TrailWords.For(Trail)" Fix="Trail.LastFix" BackTo="@(Trail.Place is { OnRoute: false } away ? away.NearestPoint : null)" Track="Trail.Track.Points" TrackVersion="Trail.TrackVersion"
                      EmptyText="@(_view.IsLive ? "No one is sharing their position yet." : "The map comes alive when the ride leader starts live tracking.")" />
 
             <div class="live-side">
@@ -116,12 +118,19 @@
                     </section>
                 }
 
+                <TrailCard Trail="Trail" OnStart="StartTrail" OnFollow="() => _map!.FollowAsync()" />
+
                 <section class="card raised" aria-labelledby="sos-title">
                     <h2 id="sos-title" class="label" style="margin:0 0 12px">Emergency</h2>
                     <SosButton OnSend="RaiseSos" Busy="_sosBusy"
                                Hint="@(MyAlert is null ? "Press and hold for 2 seconds to alert the ride leader and every rider." : "Your SOS is active. Hold again to send your latest position.")" />
-                    <EmergencyActions Ride="@_view.Title" Latitude="Sharer.LastFix?.Latitude" Longitude="Sharer.LastFix?.Longitude" ShowContact="true" />
+                    <EmergencyActions Ride="@_view.Title" Latitude="MyFix?.Latitude" Longitude="MyFix?.Longitude" ShowContact="true" />
                 </section>
+
+                @if (_ride is not null)
+                {
+                    <OfflineMapCard Ride="_ride" MemberId="_me" OnChanged="() => _map!.LoadSavedAsync()" />
+                }
 
                 <SosAlertsCard Compact="true" />
 
@@ -241,7 +250,8 @@
     private DateTimeOffset _now = DateTimeOffset.UtcNow;
     private LiveConnectionState _connection = LiveConnectionState.Connecting;
     private string? _error, _loadError;
-    private bool _busy, _sosBusy;
+    private bool _busy, _sosBusy, _followFirstFix;
+    private (bool, bool, string?, bool) _trailSaid;
     private readonly CancellationTokenSource _life = new();
     private LiveRideConnection Hub = null!;
     private PositionSharer Sharer = null!;
@@ -257,6 +267,9 @@
     /// <summary>Not on every blip: only once the server has been out of reach for a little while. Polling, it answers every 15 s.</summary>
     private bool NoSignal => _connection != LiveConnectionState.Connected
         && _now - (_asOf > _opened ? _asOf.Value : _opened) > TimeSpan.FromSeconds(_fresh ? 45 : 8);
+
+    /// <summary>Trail mode and sharing both listen to the GPS; whichever knows better.</summary>
+    private GeoFix? MyFix => Trail.LastFix?.RecordedAt > (Sharer.LastFix?.RecordedAt ?? DateTimeOffset.MinValue) ? Trail.LastFix : Sharer.LastFix;
 
     private SosAlert? MyAlert => _me is { } me ? _view?.OpenAlertOf(me) : null;
 
@@ -286,6 +299,7 @@
         {
             (_view, _ride, _asOf) = (new LiveRideView(saved.Live), saved.Ride, saved.SavedAt);
             _distances = new RiderDistances(saved.Ride?.RouteGeometry);
+            Trail.SetRoute(saved.Ride?.RouteGeometry, saved.Ride?.Stops);
             StateHasChanged();
         }
         else
@@ -310,6 +324,12 @@
         Outbox.Delivered += OnDelivered;
 
         await Location.PrepareAsync();
+        if (_me is { } rider)
+        {
+            await Trail.LoadAsync(RideId, rider);
+            Trail.Changed += OnTrailChanged;
+            if (Trail.Track.WasRecording) _ = StartTrail(); // the app was closed on the trail: go on
+        }
         _ = TickAsync(_life.Token);
         _ = PollAsync(_life.Token);
         await Hub.ConnectAsync(RideId, _life.Token);
@@ -328,7 +348,11 @@
     {
         var ride = await Rides.GetAsync(RideId);
         if (ride.Value is not { } details) return;
-        if (details.RouteGeometry != _ride?.RouteGeometry) _distances = new RiderDistances(details.RouteGeometry);
+        if (details.RouteGeometry != _ride?.RouteGeometry)
+        {
+            _distances = new RiderDistances(details.RouteGeometry);
+            Trail.SetRoute(details.RouteGeometry, details.Stops);
+        }
         _ride = details;
         await SaveAsync();
     }
@@ -425,6 +449,26 @@
         if (!session.IsLive && Sharer.IsOn) _ = Sharer.StopAsync(SharingState.Stopped, "Live tracking has ended.");
     }
 
+    private async Task StartTrail()
+    {
+        _followFirstFix = true;
+        await Trail.StartAsync();
+    }
+
+    /// <summary>Phones report every second; the page needs less, except when there is something to say.</summary>
+    private async Task OnTrailChanged()
+    {
+        var said = (Trail.IsOn, Trail.OffRoute, Trail.Problem, Trail.LastFix is null);
+        if (said == _trailSaid && DateTimeOffset.UtcNow - _now < TimeSpan.FromSeconds(2)) return;
+        _trailSaid = said;
+        await OnUi(() => { });
+        if (_followFirstFix && Trail.LastFix is not null && _map is not null)
+        {
+            _followFirstFix = false;
+            await _map.FollowAsync();
+        }
+    }
+
     private async Task ToggleSharing()
     {
         if (Sharer.IsOn) await Sharer.StopAsync();
@@ -436,7 +480,7 @@
         _sosBusy = true;
         _error = null;
         // Use the position being shared if it is fresh; otherwise the outbox asks the GPS.
-        var fix = Sharer.LastFix is { } last && DateTimeOffset.UtcNow - last.RecordedAt < TimeSpan.FromSeconds(30) ? last : null;
+        var fix = MyFix is { } last && DateTimeOffset.UtcNow - last.RecordedAt < TimeSpan.FromSeconds(30) ? last : null;
         try { if (_me is { } me) await Outbox.RaiseAsync(RideId, _view!.Title, me, fix, reason); }
         finally { _sosBusy = false; }
     }
@@ -499,6 +543,8 @@
         _life.Cancel();
         Outbox.Changed -= OnOutboxChanged;
         Outbox.Delivered -= OnDelivered;
+        Trail.Changed -= OnTrailChanged;
+        await Trail.DisposeAsync();
         await Sharer.DisposeAsync();
         await Hub.DisposeAsync();
     }

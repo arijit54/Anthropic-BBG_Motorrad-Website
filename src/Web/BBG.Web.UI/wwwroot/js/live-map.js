@@ -72,13 +72,68 @@ export async function create(element, options) {
     await loadLeaflet();
     const map = L.map(element, { zoomControl: true, attributionControl: true })
         .setView([options.homeLatitude, options.homeLongitude], 11);
-    L.tileLayer(options.tileUrl, { maxZoom: options.maxZoom, attribution: options.attribution }).addTo(map);
-    const state = { map, riders: new Map(), alerts: new Map(), gaps: [], routeLayer: L.layerGroup().addTo(map), aheadLayer: L.layerGroup().addTo(map), gapLayer: L.layerGroup().addTo(map), userMoved: false, fitting: false };
+    const online = L.tileLayer(options.tileUrl, { maxZoom: options.maxZoom, attribution: options.attribution }).addTo(map);
+    const state = { map, online, saved: null, attribution: options.attribution, trackLayer: L.layerGroup().addTo(map), backLayer: L.layerGroup().addTo(map), track: null, me: null, follow: false, riders: new Map(), alerts: new Map(), gaps: [], routeLayer: L.layerGroup().addTo(map), aheadLayer: L.layerGroup().addTo(map), gapLayer: L.layerGroup().addTo(map), userMoved: false, fitting: false };
     // Once the rider pans or zooms, stop moving the map under their fingers (an SOS still overrides).
-    map.on("dragstart", () => { state.userMoved = true; });
+    map.on("dragstart", () => { state.userMoved = true; state.follow = false; });
     map.on("zoomstart", () => { if (!state.fitting) state.userMoved = true; });
     map.on("zoomend", () => drawGaps(state));
     return state;
+}
+
+// The map downloaded for this ride (offline-map.js), if there is one. Returns whether there is.
+export async function loadSaved(state, rideId) {
+    if (state.saved) { state.saved.remove(); state.saved = null; }
+    const { layers } = await import("./offline-map.js");
+    state.saved = await layers(state.map, rideId, state.attribution);
+    return state.saved !== null;
+}
+
+export function showSaved(state, on) {
+    if (on && !state.saved) return;
+    if (on) { state.online.remove(); state.saved.addTo(state.map); }
+    else { state.saved?.remove(); state.online.addTo(state.map); }
+}
+
+// ---- Trail mode: this rider, straight from the phone's GPS ----
+
+// fix: { latitude, longitude, headingDegrees, accuracyMetres } or null; back: [[lat, lng], [lat, lng]] from here to the route, or null
+export function me(state, fix, back) {
+    state.backLayer.clearLayers();
+    if (back) L.polyline(back, { className: "trail-back", interactive: false }).addTo(state.backLayer);
+    if (!fix) { state.me?.dot.remove(); state.me?.ring.remove(); state.me = null; return; }
+
+    const at = [fix.latitude, fix.longitude];
+    const moving = typeof fix.headingDegrees === "number";
+    const first = !state.me;
+    if (first) {
+        const el = document.createElement("div");
+        el.className = "trail-me";
+        state.me = {
+            el,
+            ring: L.circle(at, { radius: 0, className: "trail-accuracy", interactive: false }).addTo(state.map),
+            dot: L.marker(at, { icon: L.divIcon({ html: el, className: "map-pin-host", iconSize: [36, 36], iconAnchor: [18, 18] }), interactive: false, keyboard: false, zIndexOffset: 800 }).addTo(state.map)
+        };
+    }
+    state.me.dot.setLatLng(at);
+    state.me.ring.setLatLng(at).setRadius(fix.accuracyMetres > 25 ? Math.min(fix.accuracyMetres, 2000) : 0);
+    state.me.el.classList.toggle("moving", moving);
+    if (moving) state.me.el.style.transform = `rotate(${fix.headingDegrees}deg)`;
+    if (state.follow && first) follow(state);
+    else if (state.follow) programmatic(state, () => state.map.panTo(at, { animate: false }));
+}
+
+export function follow(state) {
+    state.follow = state.userMoved = true;
+    if (state.me) programmatic(state, () => state.map.setView(state.me.dot.getLatLng(), Math.max(state.map.getZoom(), 15)));
+}
+
+// The recorded track grows point by point; restart draws it anew.
+export function track(state, points, restart) {
+    if (restart) { state.trackLayer.clearLayers(); state.track = null; }
+    if (!points.length) return;
+    state.track ??= L.polyline([], { className: "trail-track", interactive: false }).addTo(state.trackLayer);
+    for (const p of points) state.track.addLatLng(p);
 }
 
 // The planned road and its stops, under everything else. Without signal the background stays empty; this still shows the way.
@@ -156,7 +211,7 @@ export function update(state, riders, alerts, gaps, ahead) {
 
     // Keep everyone in view as riders join, until the user takes over. A new SOS is always brought into view.
     if (newAlert) fit(state, true);
-    else if (newRider && !state.userMoved) fit(state, false);
+    else if (newRider && !state.userMoved && !state.follow) fit(state, false);
 }
 
 function programmatic(state, move) {
@@ -165,18 +220,19 @@ function programmatic(state, move) {
 }
 
 export function fit(state, resetUserMove = true) {
-    if (resetUserMove) state.userMoved = false;
-    const points = [...state.riders.values(), ...state.alerts.values()].map(m => m.getLatLng());
+    if (resetUserMove) { state.userMoved = false; state.follow = false; }
+    const points = [...state.riders.values(), ...state.alerts.values(), ...(state.me ? [state.me.dot] : [])].map(m => m.getLatLng());
     if (points.length === 0 && state.routeBounds) programmatic(state, () => state.map.fitBounds(state.routeBounds, { padding: [32, 32] }));
     else if (points.length === 1) programmatic(state, () => state.map.setView(points[0], 15));
     else if (points.length > 1) programmatic(state, () => state.map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 15 }));
 }
 
 export function focus(state, latitude, longitude) {
+    state.follow = false;
     state.userMoved = true;
     programmatic(state, () => state.map.setView([latitude, longitude], Math.max(state.map.getZoom(), 15)));
 }
 
-export function resize(state) { state.map.invalidateSize(); }
+export function resize(state) { requestAnimationFrame(() => state.map.invalidateSize({ animate: false })); }
 
 export function dispose(state) { state.map.remove(); }

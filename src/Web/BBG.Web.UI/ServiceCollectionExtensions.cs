@@ -55,6 +55,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SessionKeeper>();
         services.AddScoped<SosOutbox>();
         services.AddScoped<SavedRides>();
+        services.AddHttpClient<OfflineMaps>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>();
+        services.AddScoped<ITrailSignal, BrowserTrailSignal>();
+        services.AddTransient<TrackRecorder>();
+        services.AddTransient<TrailMode>();
 
         // SOS alerts as push notifications.
         services.AddScoped<IPushRegistrar, TPushRegistrar>();

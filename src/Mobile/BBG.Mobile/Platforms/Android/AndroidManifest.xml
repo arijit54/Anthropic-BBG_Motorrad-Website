@@ -11,6 +11,8 @@
     </application>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Trail mode buzzes when the rider leaves the route. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- SOS push alerts (Android 13+ asks the rider). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Live ride map and SOS: position while the app is open (no background location). -->
