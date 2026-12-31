@@ -15,7 +15,7 @@ namespace BBG.Rides.Infrastructure.Maps;
 internal sealed class TerrainRoadHeights(HttpClient http, IMemoryCache cache, IOptions<MapsOptions> options, ILogger<TerrainRoadHeights> logger) : IRoadHeights
 {
     public const string HttpClientName = "terrain";
-    private const int MaxZoom = 12, MinZoom = 5, MaxTiles = 40, MaxSamples = 1500, MaxPoints = 400;
+    private const int MaxZoom = 12, MinZoom = 5, MaxTiles = 150, MaxSamples = 6000, MaxPoints = 2000;
     private const double SmoothKm = 0.3, BumpMetres = 15;
 
     public async Task<RideClimbDto?> AlongAsync(string geometry, CancellationToken cancellationToken)
@@ -45,7 +45,7 @@ internal sealed class TerrainRoadHeights(HttpClient http, IMemoryCache cache, IO
         }
     }
 
-    /// <summary>Evenly spaced points along the road, every 100 m or, on long rides, a 1500th of it.</summary>
+    /// <summary>Evenly spaced points along the road, every 100 m or, on long rides, a 6000th of it.</summary>
     internal static List<(double Lat, double Lon, double Km)> Sample(IReadOnlyList<(double Lat, double Lon)> line)
     {
         var samples = new List<(double, double, double)>();

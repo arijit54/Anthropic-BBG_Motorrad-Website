@@ -46,7 +46,7 @@ public class RideClimbTests
         Assert.Equal(0, climb.Points[0][0]);
         Assert.InRange(climb.Points[^1][0], 6, 8);
         Assert.All(climb.Points, p => Assert.InRange(p[1], 1500, 4500));
-        Assert.InRange(climb.Points.Count, 50, 400);
+        Assert.InRange(climb.Points.Count, 50, 2000);
         Assert.True(climb.UpMetres + climb.DownMetres > 100);
 
         var asked = server.Asked;
@@ -60,8 +60,8 @@ public class RideClimbTests
         var server = new Tiles(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Zuluk) });
         var climb = await Heights(server).AlongAsync(Polyline.Encode([(8.1, 77.5), (22.5, 88.3), (34.1, 77.6)]), CancellationToken.None);
         Assert.NotNull(climb);
-        Assert.InRange(server.Asked, 1, 40);
-        Assert.True(climb.Points.Count <= 402);
+        Assert.InRange(server.Asked, 1, 150);
+        Assert.True(climb.Points.Count <= 2002);
     }
 
     [Fact]
