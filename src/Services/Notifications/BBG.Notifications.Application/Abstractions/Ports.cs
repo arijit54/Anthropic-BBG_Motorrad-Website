@@ -113,4 +113,7 @@ public interface IAppReleaseRepository
 public interface IAppReleaseSource
 {
     Task<bool> IsPublishedAsync(long build, CancellationToken cancellationToken);
+
+    /// <summary>What changed, one "- line" each; null when the release doesn't say.</summary>
+    Task<string?> GetNotesAsync(long build, CancellationToken cancellationToken);
 }

@@ -449,6 +449,12 @@ html.menu-open .verify-banner { display: none; }
 .inbox-item .grow { flex-basis: auto; }
 .inbox-item.unread { border-color: rgb(255 212 0 / .18); background: linear-gradient(90deg, rgb(255 212 0 / .07), rgb(255 255 255 / .02) 40%); }
 .inbox-item.read { opacity: .62; }
+.inbox-item p { white-space: pre-line; }
+.change-list { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 4px; color: var(--bbg-light-grey); }
+.inbox-item .change-list { margin: 8px 0 0; }
+.update-banner { flex-wrap: wrap; max-height: 60vh; overflow-y: auto; }
+.update-banner .change-list { order: 1; flex: 1 0 100%; margin: 0; padding-left: 48px; font-size: 14px; }
+.drawer-version { display: inline-block; padding: 12px 0; font-size: 14px; color: var(--bbg-text-muted); }
 .inbox-item p { margin: 6px 0 0; color: var(--bbg-text-muted); }
 .inbox-update { margin-bottom: 12px; }
 .icon-dot { position: absolute; top: 9px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--bbg-yellow); border: 2px solid var(--bbg-black); box-sizing: content-box; }

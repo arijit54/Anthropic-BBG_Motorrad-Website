@@ -58,7 +58,8 @@ The same secrets sign the Google Play bundle (docs/PLAY-STORE.md), if the club e
 GitHub → **Actions → android-apk → Run workflow**:
 
 - **version**: what riders see, e.g. `1.0`, then `1.1` when there is something new.
-- **notes**: one or two lines on what changed (shown on the release page and under *What's new*).
+- **notes**: leave empty. The new lines in `WHATS-NEW.md` since the last release are used: riders see them in the alert,
+  the Inbox and next to *Update now*. Type something only to say it differently, one change per line.
 
 About 15 minutes later the release is on the repository's *Releases* page, marked *Latest*. The `/app` page and
 the download link pick it up straight away, and riders' apps offer the update on their next start.

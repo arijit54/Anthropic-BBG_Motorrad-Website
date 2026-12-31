@@ -43,7 +43,7 @@ public static class DependencyInjection
 
         services.AddScoped<IAppReleaseRepository, AppReleaseRepository>();
         services.Configure<AppReleaseOptions>(configuration.GetSection(AppReleaseOptions.SectionName));
-        services.AddHttpClient<IAppReleaseSource, GitHubAppReleaseSource>(c => c.Timeout = TimeSpan.FromSeconds(15))
+        services.AddHttpClient<IAppReleaseSource, GitHubAppReleaseSource>(c => (c.Timeout, c.MaxResponseContentBufferSize) = (TimeSpan.FromSeconds(15), 64 * 1024))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
         AddPush(services, configuration);

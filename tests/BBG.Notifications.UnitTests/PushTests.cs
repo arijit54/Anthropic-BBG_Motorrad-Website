@@ -168,7 +168,9 @@ public class PushTests
     private sealed class Releases(params long[] published) : IAppReleaseSource, IAppReleaseRepository
     {
         public List<long> Announced { get; } = [];
+        public string? Notes { get; init; }
         public Task<bool> IsPublishedAsync(long build, CancellationToken ct) => Task.FromResult(published.Contains(build));
+        public Task<string?> GetNotesAsync(long build, CancellationToken ct) => Task.FromResult(Notes);
         public Task<bool> TryClaimAsync(AppRelease release, CancellationToken ct)
         {
             if (Announced.Any(b => b >= release.Build)) return Task.FromResult(false);
@@ -221,6 +223,42 @@ public class PushTests
         Assert.Equal(new[] { Asha, Vikram }.Order(), updates.Select(n => n.RecipientId).Order());
         Assert.All(updates, n => Assert.Equal("App version 1.12 is available", n.Title));
         Assert.Contains(inbox.Items, n => n.Title == "New ride");
+    }
+
+    [Fact]
+    public async Task Riders_are_told_what_changed()
+    {
+        var (sender, inbox) = (new FakeSender(PushPlatform.Fcm, PushOutcome.Delivered), new DispatcherTests.InMemoryNotifications());
+        var releases = new Releases(FreshBuild) { Notes = $"- Shorter ride page\r\n\nnot a change\n- {new string('x', 300)}\n- Third {new string('y', 60)}" };
+        await Announce(releases, sender, FreshBuild, "1.14", inbox);
+
+        Assert.StartsWith("BBG Motorrad 1.14 is out.\n• Shorter ride page\n• xxx", sender.Sent[0].Payload.Body);
+        Assert.EndsWith("x…\n+ 1 more\nTap to update.", sender.Sent[0].Payload.Body);
+        Assert.StartsWith("What's new:\n• Shorter ride page\n• xxx", inbox.Items[0].Body);
+        Assert.Contains("y\nOpen BBG Motorrad", inbox.Items[0].Body);
+    }
+
+    [Theory]
+    [InlineData("https://objects.githubusercontent.com/notes", "- New")]
+    [InlineData("https://evil.example/notes", null)]
+    [InlineData(null, null)] // a release without notes
+    public async Task The_changes_are_read_from_the_release_on_GitHub_only(string? file, string? expected)
+    {
+        var source = new BBG.Notifications.Infrastructure.Clients.GitHubAppReleaseSource(new HttpClient(new GitHub(file)),
+            Microsoft.Extensions.Options.Options.Create(new BBG.Notifications.Infrastructure.Clients.AppReleaseOptions { Repository = "o/r" }));
+        Assert.Equal(expected, await source.GetNotesAsync(7, CancellationToken.None));
+    }
+
+    private sealed class GitHub(string? file) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            if (request.RequestUri!.Host != "github.com") return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("- New") });
+            Assert.Equal("/o/r/releases/download/android-7/whats-new.txt", request.RequestUri.AbsolutePath);
+            var answer = new HttpResponseMessage(file is null ? System.Net.HttpStatusCode.NotFound : System.Net.HttpStatusCode.Found);
+            if (file is not null) answer.Headers.Location = new Uri(file);
+            return Task.FromResult(answer);
+        }
     }
 
     [Fact]

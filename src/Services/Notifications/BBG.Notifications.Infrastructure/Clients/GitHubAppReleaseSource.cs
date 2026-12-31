@@ -32,4 +32,21 @@ internal sealed class GitHubAppReleaseSource(HttpClient http, IOptions<AppReleas
             return false; // the workflow asks again
         }
     }
+
+    public async Task<string?> GetNotesAsync(long build, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // One redirect, to GitHub's file server.
+            using var response = await http.GetAsync($"https://github.com/{options.Value.Repository}/releases/download/android-{build}/whats-new.txt", cancellationToken);
+            if (response.StatusCode != HttpStatusCode.Found || response.Headers.Location is not { Scheme: "https" } file
+                || !file.Host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase)) return null;
+            using var notes = await http.GetAsync(file, cancellationToken);
+            return notes.IsSuccessStatusCode ? await notes.Content.ReadAsStringAsync(cancellationToken) : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            return null; // the news matters more than its details
+        }
+    }
 }

@@ -31,6 +31,13 @@ public sealed partial class AppRelease
         return new AppRelease { Build = build, Version = version, AnnouncedAt = now };
     }
 
+    /// <summary>The changes in a release's notes ("- one per line"), cut to what fits a message.</summary>
+    public static IReadOnlyList<string> Changes(string? notes) =>
+        [.. (notes ?? "").Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("- ", StringComparison.Ordinal))
+            .Select(l => l[2..].Trim()).Where(l => l.Length > 0).Select(l => l.Length > MaxChangeLength ? l[..(MaxChangeLength - 1)] + "…" : l).Take(MaxChanges)];
+
+    private const int MaxChanges = 8, MaxChangeLength = 140;
+
     [GeneratedRegex(@"^[0-9]+(\.[0-9]+){0,3}\z")]
     private static partial Regex VersionPattern();
 }

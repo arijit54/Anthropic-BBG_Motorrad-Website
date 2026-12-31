@@ -1,0 +1,58 @@
+@inject IAppUpdates Updates
+@inject NavigationManager Nav
+
+@* In the app only: which version this is, and a button to look for a newer one. *@
+@if (Updates.IsApp)
+{
+    <section class="card app-version" id="app-version" aria-labelledby="app-version-title">
+        <h2 id="app-version-title" style="margin:0 0 6px">App version</h2>
+        <p style="margin:0 0 16px"><strong>@Updates.CurrentVersion</strong></p>
+        <div role="status" aria-live="polite">
+            @if (_checked is { Update: { } update })
+            {
+                <p style="margin:0 0 8px">Version <strong>@update.Version</strong> is available.@(update.Changes.Count > 0 ? " What's new:" : "")</p>
+                <ChangeList Changes="update.Changes" />
+            }
+            else if (_checked is { Reached: false })
+            {
+                <p style="margin:0 0 16px;color:var(--bbg-warning)">Couldn't check for updates. Try again when you have signal.</p>
+            }
+            else if (_checked is not null)
+            {
+                <p style="margin:0 0 16px;color:var(--bbg-success)">You have the latest version.</p>
+                @if (_checked.CurrentChanges.Count > 0)
+                {
+                    <p style="margin:0 0 8px">New in this version:</p>
+                    <ChangeList Changes="_checked.CurrentChanges" />
+                }
+            }
+        </div>
+        @if (_checked?.Update is not null)
+        {
+            <button type="button" class="btn primary" @onclick="Update">Update now</button>
+        }
+        else
+        {
+            <button type="button" class="btn" disabled="@_busy" @onclick="Check">@(_busy ? "Checking…" : "Check for update")</button>
+        }
+    </section>
+}
+
+@code {
+    private UpdateCheck? _checked;
+    private bool _busy;
+
+    private async Task Check()
+    {
+        (_busy, _checked) = (true, null);
+        try { _checked = await Updates.CheckNowAsync(); }
+        catch { _checked = new(null, false, []); }
+        _busy = false;
+    }
+
+    /// <summary>The notice at the bottom of the screen (AppUpdateBanner) downloads and installs it.</summary>
+    private void Update()
+    {
+        Nav.NavigateTo($"app?update={DateTime.UtcNow.Ticks}");
+    }
+}

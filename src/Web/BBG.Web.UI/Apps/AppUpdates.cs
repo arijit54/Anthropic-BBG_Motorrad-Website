@@ -1,7 +1,15 @@
 namespace BBG.Web.UI.Apps;
 
 /// <summary>A newer version of the app than the one running, and where to download it.</summary>
-public sealed record AppUpdate(string Version, string DownloadUrl);
+public sealed record AppUpdate(string Version, string DownloadUrl)
+{
+    /// <summary>What changed, a short line each; may be empty.</summary>
+    public IReadOnlyList<string> Changes { get; init; } = [];
+}
+
+/// <param name="Reached">False when the releases couldn't be asked (no signal): then a null update means nothing.</param>
+/// <param name="CurrentChanges">What changed in the running version, when that is the latest one.</param>
+public sealed record UpdateCheck(AppUpdate? Update, bool Reached, IReadOnlyList<string> CurrentChanges);
 
 /// <summary>
 /// The app is installed from an APK (not a store), so nothing updates it by itself: the app asks where its
@@ -11,6 +19,12 @@ public interface IAppUpdates
 {
     /// <summary>True in the installed app, false on the website.</summary>
     bool IsApp { get; }
+
+    /// <summary>The running version, e.g. "1.14 (build 524700)"; null on the website, which is always the latest.</summary>
+    string? CurrentVersion => null;
+
+    /// <summary>Asks now, and says whether it got an answer.</summary>
+    async Task<UpdateCheck> CheckNowAsync(CancellationToken cancellationToken = default) => new(await CheckAsync(true, cancellationToken), true, []);
 
     /// <summary>A newer release, or null when this is the latest (or it couldn't be checked).</summary>
     /// <param name="refresh">Ask again, instead of using the answer from when the app started.</param>

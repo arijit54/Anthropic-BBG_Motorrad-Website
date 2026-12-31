@@ -12,10 +12,12 @@ namespace BBG.Mobile.Services;
 /// </summary>
 internal sealed class GitHubAppUpdates : IAppUpdates
 {
-    private Task<AppUpdate?>? _check;
+    private Task<UpdateCheck>? _check;
     private AppUpdate? _known; // found earlier in this visit; stays when a later check has no signal
 
     public bool IsApp => true;
+
+    public string? CurrentVersion => $"{AppInfo.Current.VersionString} (build {AppInfo.Current.BuildString})";
 
 #if ANDROID
     public bool CanInstall { get; } = MauiProgram.BuildSetting("UpdateRepository") is not null && Platforms.Android.Updates.ApkInstaller.Supported;
@@ -43,16 +45,18 @@ internal sealed class GitHubAppUpdates : IAppUpdates
 #endif
     }
 
-    public Task<AppUpdate?> CheckAsync(bool refresh = false, CancellationToken cancellationToken = default)
+    public async Task<AppUpdate?> CheckAsync(bool refresh = false, CancellationToken cancellationToken = default)
     {
         if (refresh || _check is null) _check = LatestAsync();
-        return _check.WaitAsync(cancellationToken);
+        return (await _check.WaitAsync(cancellationToken)).Update;
     }
 
-    private async Task<AppUpdate?> LatestAsync()
+    public Task<UpdateCheck> CheckNowAsync(CancellationToken cancellationToken = default) => (_check = LatestAsync()).WaitAsync(cancellationToken);
+
+    private async Task<UpdateCheck> LatestAsync()
     {
         var repository = MauiProgram.BuildSetting("UpdateRepository");
-        if (repository is null || !OperatingSystem.IsAndroid() || !long.TryParse(AppInfo.Current.BuildString, out var current)) return null;
+        if (repository is null || !OperatingSystem.IsAndroid() || !long.TryParse(AppInfo.Current.BuildString, out var current)) return new(null, false, []);
 
         try
         {
@@ -60,14 +64,15 @@ internal sealed class GitHubAppUpdates : IAppUpdates
             http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("BBG-Motorrad-App", AppInfo.Current.VersionString));
             http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
             using var response = await http.GetAsync($"https://api.github.com/repos/{repository}/releases/latest");
-            if (!response.IsSuccessStatusCode) return _known;
+            if (!response.IsSuccessStatusCode) return new(_known, false, []);
 
             using var release = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
-            return _known = GitHubReleases.UpdateFrom(release.RootElement, current);
+            _known = GitHubReleases.UpdateFrom(release.RootElement, current);
+            return new(_known, true, GitHubReleases.BuildOf(release.RootElement) == current ? GitHubReleases.ChangesIn(release.RootElement) : []);
         }
         catch (Exception)
         {
-            return _known; // offline or GitHub unreachable: try again next time
+            return new(_known, false, []); // offline or GitHub unreachable: try again next time
         }
     }
 }

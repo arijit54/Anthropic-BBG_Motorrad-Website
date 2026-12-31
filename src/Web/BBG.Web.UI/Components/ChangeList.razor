@@ -1,0 +1,11 @@
+@* What changed in a version of the app. *@
+@if (Changes.Count > 0)
+{
+    <ul class="change-list">
+        @foreach (var change in Changes) { <li>@change</li> }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Changes { get; set; } = [];
+}

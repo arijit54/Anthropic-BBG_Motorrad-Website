@@ -10,8 +10,8 @@ on:
         description: Version riders see (e.g. 1.0, 1.1)
         default: '1.0'
       notes:
-        description: What's new (shown on the release page)
-        default: 'Improvements and fixes.'
+        description: What's new (leave empty to use the new lines in WHATS-NEW.md)
+        default: ''
 
 permissions:
   contents: write   # to create the release
@@ -99,11 +99,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NOTES: ${{ inputs.notes }}
         run: |
+          last=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""')
+          if [ -n "$last" ]; then git fetch --depth 1 origin "refs/tags/$last:refs/tags/$last" || last=""; fi
+          # The app reads the changes from the release page's text, the server from this file.
+          bash deploy/whats-new.sh "$NOTES" "$last" > dist/whats-new.txt
+          cat dist/whats-new.txt
           # The tag carries the version code: the app compares it with its own to offer the update.
           install='**Install:** open this page on your Android phone, tap *BBG-Motorrad.apk*, then *Open*. Allow your browser to install apps if Android asks. Updates install over the old version; nothing is lost.'
-          gh release create "android-$VERSION_CODE" dist/BBG-Motorrad.apk \
+          gh release create "android-$VERSION_CODE" dist/BBG-Motorrad.apk dist/whats-new.txt \
             --title "BBG Motorrad ${{ inputs.version }} (build $VERSION_CODE)" \
-            --notes "$NOTES"$'\n\n'"$install" \
+            --notes "$(cat dist/whats-new.txt)"$'\n\n'"$install" \
             --latest
 
       # Riders' phones get "Update available". The release is out either way, so a problem here is only a warning.

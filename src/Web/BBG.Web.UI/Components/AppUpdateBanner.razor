@@ -35,9 +35,14 @@
                     {
                         <a class="link" href="@_update.DownloadUrl" target="_blank" rel="noopener">Download the update</a>
                     }
+                    @if (_update.Changes.Count > 0)
+                    {
+                        <button type="button" class="link" aria-expanded="@(_showChanges ? "true" : "false")" @onclick="() => _showChanges = !_showChanges">What's new</button>
+                    }
                     break;
             }
         </p>
+        @if (_showChanges && _state is State.Ready) { <ChangeList Changes="_update.Changes" /> }
         @if (_state is not (State.Downloading or State.Installing))
         {
             <button type="button" class="verify-banner-close" aria-label="Hide this notice" @onclick="() => _hidden = true"><Icon Name="close" Size="18" /></button>
@@ -49,6 +54,7 @@
     private enum State { Ready, Downloading, Installing, Failed }
 
     private static bool _hidden;
+    private bool _showChanges;
     private readonly CancellationTokenSource _cts = new();
     private AppUpdate? _update;
     private State _state;
@@ -67,7 +73,7 @@
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         if (!e.Location.Contains("/app?update=", StringComparison.Ordinal) || _state is State.Downloading or State.Installing) return;
-        _hidden = false;
+        (_hidden, _showChanges) = (false, true);
         _ = InvokeAsync(async () =>
         {
             await CheckAsync(refresh: true);

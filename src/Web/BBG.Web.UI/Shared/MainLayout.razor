@@ -95,6 +95,7 @@
         </NotAuthorized>
     </AuthorizeView>
     @if (ShowGetApp) { <a class="drawer-app get-app-link" href="app"><Icon Name="mobile" Size="18" StrokeWidth="2" /> Get the app for your phone</a> }
+    @if (AppUpdates.CurrentVersion is { } version) { <a class="drawer-version" href="app">App version @version</a> }
     <p class="drawer-foot">Ride beyond <span>the ordinary.</span></p>
 </div>
 

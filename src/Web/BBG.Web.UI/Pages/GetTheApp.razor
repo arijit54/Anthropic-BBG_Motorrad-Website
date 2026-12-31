@@ -19,6 +19,7 @@
     @if (Updates.IsApp)
     {
         <p>You are already using the app. When a new version is out, it tells you at the bottom of the screen.</p>
+        <AppVersionCard />
         <p>To put it on another phone, open <strong>this page</strong> in that phone's browser.</p>
     }
     else
@@ -79,7 +80,7 @@
                     (or <em>Scan app</em>, then <em>Install</em>). It does that for any app from outside the Play Store.</p>
 
                 <h3>Updates</h3>
-                <p>When a new version is out, the app says so at the bottom of the screen. Tap <strong>Update now</strong>: the app downloads it
+                <p>When a new version is out, the app says so at the bottom of the screen, with what changed. Tap <strong>Update now</strong>: the app downloads it
                     and Android asks once more, <em>"Do you want to update this app?"</em>. Tap <strong>Update</strong>. The app closes while it
                     updates; tap the <em>BBG Motorrad updated</em> notification (or the app icon) to carry on. You stay signed in.</p>
                 <p class="muted small">The first time, Android may ask you to allow BBG Motorrad to install apps: turn on <em>Allow from this source</em>

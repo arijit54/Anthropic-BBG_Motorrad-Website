@@ -23,6 +23,7 @@
             <span class="unread-dot" aria-hidden="true"></span>
             <span class="grow">
                 <strong>App version @_update.Version is available</strong>
+                <ChangeList Changes="_update.Changes" />
                 <p>You are using an older version. Tap to update.</p>
             </span>
             <Icon Name="up" Size="20" StrokeWidth="2.2" />
@@ -83,7 +84,7 @@
         StateHasChanged();
     }
 
-    /// <summary>Brings back the update notice at the top of the page (AppUpdateBanner), even if it was closed.</summary>
+    /// <summary>Brings back the update notice at the bottom of the screen (AppUpdateBanner), even if it was closed.</summary>
     private void OpenUpdate() => Nav.NavigateTo("app?update=inbox");
 
     private async Task MarkRead(NotificationItem item)

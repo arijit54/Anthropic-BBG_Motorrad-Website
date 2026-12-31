@@ -24,6 +24,15 @@ public sealed class AppReleaseTests
         Assert.Equal("https://github.com/o/r/releases/download/android-500000/BBG-Motorrad.apk", update.DownloadUrl);
     }
 
+    [Fact]
+    public void The_changes_come_from_the_release_text()
+    {
+        var release = JsonDocument.Parse("""{"tag_name":"android-7","body":"- Shorter ride page\r\n- Two\r\n\r\n**Install:** open this page"}""").RootElement;
+        Assert.Equal(["Shorter ride page", "Two"], GitHubReleases.ChangesIn(release));
+        Assert.Equal(7, GitHubReleases.BuildOf(release));
+        Assert.Empty(GitHubReleases.ChangesIn(Release("android-7")));
+    }
+
     [Theory]
     [InlineData(500000)] // the same build
     [InlineData(600000)] // a newer build than the release (e.g. a local one)
