@@ -25,6 +25,13 @@ function encode(bitmap, max, type) {
 export async function prepare(input) {
     const file = input?.files?.[0];
     if (!file) return null;
+    const photo = await prepareFile(file);
+    input.value = '';
+    return photo;
+}
+
+/** The same for a picture the site drew itself. */
+export async function prepareFile(file) {
     if (!file.type.startsWith('image/')) throw new Error('Choose a photo (JPEG, PNG, WebP or HEIC).');
 
     let bitmap;
@@ -42,7 +49,6 @@ export async function prepare(input) {
         const key = crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random());
         const previewUrl = URL.createObjectURL(thumb.blob);
         held.set(key, { thumb: thumb.blob, large: large.blob, previewUrl });
-        input.value = '';
         return { key, width: large.w, height: large.h, type, thumbBytes: thumb.blob.size, largeBytes: large.blob.size, previewUrl };
     } finally {
         bitmap.close?.();

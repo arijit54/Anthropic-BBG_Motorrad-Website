@@ -1,0 +1,27 @@
+@inject IRidingApi Api
+
+@* A rider's own choice to be seen on the leaderboard. Off until they turn it on. *@
+<section class="card board-switch">
+    <label class="check">
+        <input type="checkbox" checked="@On" disabled="@_busy" @onchange="e => Set((bool)e.Value!)" />
+        <span><strong>Show me on the leaderboard</strong><br /><span class="small muted">Members then see your name with your distance, riding days, metres climbed, new places and club rides. Never your routes or your speed.</span></span>
+    </label>
+    <ErrorAlert Message="@_error" />
+</section>
+
+@code {
+    [Parameter] public bool On { get; set; }
+    [Parameter] public EventCallback<bool> OnChanged { get; set; }
+
+    private bool _busy;
+    private string? _error;
+
+    private async Task Set(bool on)
+    {
+        (_busy, _error) = (true, null);
+        var result = await Api.ShowOnLeaderboardAsync(on);
+        _busy = false;
+        (On, _error) = (result.IsSuccess ? on : !on, result.Error);
+        if (result.IsSuccess) await OnChanged.InvokeAsync(on);
+    }
+}

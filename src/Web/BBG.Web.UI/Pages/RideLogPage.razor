@@ -1,0 +1,189 @@
+@page "/ride-log"
+@attribute [Authorize]
+@implements IDisposable
+@inject RideRecorder Recorder
+@inject RideBook Book
+@inject IRidingApi Api
+@inject IRegistrationsApi Registrations
+@inject NavigationManager Nav
+
+<PageTitle>Ride log · BBG MOTORRAD</PageTitle>
+
+<div class="container bike-log">
+    <div class="page-head">
+        <div><p class="eyebrow">Every ride counts</p><h1>Ride log</h1></div>
+        <a class="text-link" href="leaderboard">Leaderboard <Icon Name="arrow" Size="16" /></a>
+    </div>
+
+    <section class="card recorder @(Recorder.IsOn ? "on" : "")" aria-label="Record a ride">
+        @if (Recorder.IsOn)
+        {
+            <p class="rec-state" role="status"><span class="rec-dot" aria-hidden="true"></span>
+                @(Recorder.Problem is null ? Recorder.Meter.StartedAt is { } since ? $"Recording since {since.ToLocalTime():HH:mm}" : "Waiting for the GPS. Stand in the open for a moment." : "Not recording right now")</p>
+            <ErrorAlert Message="@Recorder.Problem" />
+            <RideNumbers Km="Recorder.Meter.Km" Moving="Recorder.Meter.Moving" AverageKmh="Recorder.Meter.AverageKmh" ClimbMetres="(int)Recorder.Meter.ClimbMetres" />
+            @if (_finishing)
+            {
+                <p style="margin:0 0 12px"><strong>Finish this ride?</strong></p>
+                <div class="actions" style="gap:8px">
+                    <button type="button" class="btn primary" disabled="@_busy" @onclick="Finish">Yes, finish</button>
+                    <button type="button" class="btn" @onclick="() => _finishing = false">Keep recording</button>
+                </div>
+            }
+            else
+            {
+                <button type="button" class="btn primary block" @onclick="() => _finishing = true"><Icon Name="finish" Size="18" StrokeWidth="2" /> Finish ride</button>
+            }
+            <p class="small muted" style="margin:12px 0 0">@(Recorder.WorksInBackground
+                ? "You can lock the phone or open another app: recording goes on."
+                : "Keep the screen on and BBG Motorrad open. With the screen off, the phone stops the GPS and the ride gets gaps.")</p>
+        }
+        else if (Recorder.IsUnfinished)
+        {
+            <p class="rec-state">Unfinished ride</p>
+            <p>You began on @RideText.Date(Recorder.Meter.StartedAt!.Value) and recorded @RideText.Km(Recorder.Meter.Km) km. Then the app was closed.</p>
+            <div class="actions" style="gap:8px">
+                <button type="button" class="btn primary" disabled="@_busy" @onclick="Finish">Finish it</button>
+                <button type="button" class="btn" disabled="@_busy" @onclick="GoOn">Go on recording</button>
+                <button type="button" class="btn" disabled="@_busy" @onclick="Discard">@(_sure ? "Tap again to throw it away" : "Throw it away")</button>
+            </div>
+        }
+        else
+        {
+            @if (_note is not null) { <p role="status"><strong>@_note</strong></p> }
+            <button type="button" class="btn primary block" disabled="@_busy" @onclick="Start"><Icon Name="route" Size="18" StrokeWidth="2" /> @(_busy ? "Starting…" : "Start ride")</button>
+            <ErrorAlert Message="@Recorder.Problem" />
+            <p class="small muted" style="margin:12px 0 0">
+                Any ride, even the way to work. @(Recorder.WorksInBackground
+                    ? "You can lock the phone or open another app while it records."
+                    : "Keep the phone on the handlebar with the screen on: with the screen off, it stops the GPS.")
+                Your route stays on this phone.
+            </p>
+        }
+    </section>
+
+    @if (_riding is { } riding)
+    {
+        <h2 class="log-title">This month</h2>
+        <dl class="log-stats">
+            <div class="main"><dt>Distance</dt><dd>@RideText.Km((double)riding.ThisMonth.Km) <small>km</small></dd></div>
+            <div><dt>Riding days</dt><dd>@riding.ThisMonth.Days</dd></div>
+            <div><dt>Climbed</dt><dd>@RideText.Number(riding.ThisMonth.ClimbMetres) <small>m</small></dd></div>
+            <div><dt>New places</dt><dd>@riding.ThisMonth.NewPlaces</dd></div>
+        </dl>
+        <p class="muted small log-hint">In all: @RideText.Km((double)riding.AllTime.Km) km on @RideText.Count(riding.AllTime.Rides, "ride", "rides"). A new place is an area of about 10 by 10 km you hadn't recorded a ride in before.</p>
+        <LeaderboardSwitch On="riding.OnLeaderboard" OnChanged="on => _riding = riding with { OnLeaderboard = on }" />
+
+        <section class="card" aria-labelledby="badges-title">
+            <div class="log-head"><h2 id="badges-title">Badges</h2><span class="muted small">@_badges.Count(b => b.Earned) of @_badges.Count</span></div>
+            <ul class="badges">
+                @foreach (var b in _badges.OrderByDescending(b => b.Earned).ThenByDescending(b => b.Share))
+                {
+                    <li class="@(b.Earned ? "earned" : "")" @key="b.Key">
+                        <span class="badge-icon" aria-hidden="true"><Icon Name="@b.Icon" Size="22" StrokeWidth="1.8" /></span>
+                        <strong>@b.Name</strong>
+                        <span class="small muted">@b.What</span>
+                        @if (b.Earned) { <span class="small badge-won">Earned</span> }
+                        else if (b.Need > 1) { <span class="badge-bar" aria-hidden="true"><i style="width:@((b.Share * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></i></span><span class="small muted">@b.Progress</span> }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+    else if (_error is null) { <Placeholders Kind="row" Count="2" /> }
+    @if (_error is not null) { <p class="updating" role="status"><span class="dot off" aria-hidden="true"></span><span>Couldn't update your totals. <span class="muted">Your rides are safe on this phone and count as soon as there is signal.</span></span></p> }
+
+    @if (_rides is { } rides)
+    {
+        <section class="card" aria-labelledby="rides-title">
+            <div class="log-head"><h2 id="rides-title">Your rides</h2></div>
+            @if (rides.Count == 0) { <p class="muted">Nothing here yet. Tap Start ride before your next one.</p> }
+            <ul class="log-list">
+                @foreach (var r in rides.Take(_all ? int.MaxValue : Shown))
+                {
+                    <li @key="r.Id"><a class="log-row ride-row" href="ride-log/@r.Id">
+                        <span class="grow">
+                            <strong>@r.Name</strong>
+                            <span class="muted small">@RideText.Date(r.StartedAt) · @RideText.Time(TimeSpan.FromMinutes(r.MovingMinutes))@(r.NotCounted is not null ? " · Not counted" : r.Sent ? "" : " · Waiting for signal")</span>
+                        </span>
+                        <span class="log-kml">@RideText.Km(r.Km) <small>km</small></span>
+                    </a></li>
+                }
+            </ul>
+            @if (!_all && rides.Count > Shown) { <button type="button" class="btn" style="margin-top:14px" @onclick="() => _all = true">Show all @rides.Count rides</button> }
+        </section>
+        <p class="muted small">Only you see your rides. Routes stay on this phone, so signing out or changing phones removes them; the numbers stay in your account.</p>
+    }
+</div>
+
+@code {
+    private const int Shown = 8;
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private Guid _me;
+    private MyRiding? _riding;
+    private int _clubRides;
+    private IReadOnlyList<Badge> _badges = [];
+    private List<DayRide>? _rides;
+    private string? _error, _note;
+    private bool _busy, _finishing, _sure, _all;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Recorder.Changed += Refresh;
+        if (AuthState is null || (await AuthState).User.MemberId() is not { } me) return;
+        _me = me;
+        await Recorder.PickUpAsync(me);
+        await Book.OpenAsync(me);
+        _riding = await Book.SeenAsync();
+        await ShowAsync();
+        StateHasChanged();
+
+        var club = Registrations.ListMineAsync();
+        var answer = await Book.SyncAsync();
+        (_riding, _error) = (answer.Value ?? _riding, answer.Error);
+        try { _clubRides = Badges.ClubRides((await club).Value ?? [], DateTimeOffset.UtcNow); }
+        catch (HttpRequestException) { /* the badge waits */ }
+        await ShowAsync();
+    }
+
+    private async Task ShowAsync()
+    {
+        _rides = RideBook.Together(await Book.ListAsync(), _riding);
+        if (_riding is not null) _badges = Badges.For(_riding, _clubRides);
+    }
+
+    private async Task Start()
+    {
+        (_busy, _note) = (true, null);
+        await Recorder.StartAsync(_me);
+        _busy = false;
+    }
+
+    private async Task GoOn()
+    {
+        _busy = true;
+        await Recorder.GoOnAsync();
+        _busy = false;
+    }
+
+    private async Task Finish()
+    {
+        _busy = true;
+        var ride = await Recorder.FinishAsync();
+        (_busy, _finishing) = (false, false);
+        if (ride is null) _note = "That was under 500 m, so it wasn't kept.";
+        else Nav.NavigateTo($"ride-log/{ride.Id}");
+    }
+
+    private async Task Discard()
+    {
+        if (!_sure) { _sure = true; return; }
+        _sure = false;
+        await Recorder.ForgetAsync();
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Recorder.Changed -= Refresh;
+}

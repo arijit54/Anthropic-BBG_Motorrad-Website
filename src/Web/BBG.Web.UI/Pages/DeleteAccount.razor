@@ -1,6 +1,8 @@
 @page "/delete-account"
 @using Microsoft.Extensions.Options
 @page "/account/delete"
+@inject RideRecorder Recorder
+@inject RideBook Book
 @inject IIdentityApi Identity
 @inject JwtAuthenticationStateProvider Auth
 @inject PushAlerts Push
@@ -85,6 +87,8 @@
 
         _form.Password = string.Empty;
         try { await Push.ForgetDeviceAsync(); } catch (Exception) { /* the server already forgot this device */ }
+        await Recorder.ForgetAsync();
+        await Book.ClearAsync();
         await Auth.SignOutAsync();
         _deleted = true;
     }

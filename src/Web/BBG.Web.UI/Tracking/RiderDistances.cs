@@ -159,13 +159,17 @@ public sealed class RiderDistances
         return along;
     }
 
-    internal static double StraightKm(double lat1, double lon1, double lat2, double lon2)
+    public static double StraightKm(double lat1, double lon1, double lat2, double lon2)
     {
         const double rad = Math.PI / 180;
         var h = Math.Pow(Math.Sin((lat2 - lat1) * rad / 2), 2)
             + Math.Cos(lat1 * rad) * Math.Cos(lat2 * rad) * Math.Pow(Math.Sin((lon2 - lon1) * rad / 2), 2);
         return 2 * 6371.0 * Math.Asin(Math.Min(1, Math.Sqrt(h)));
     }
+
+    /// <summary>Where a line begins and ends; null when it is none.</summary>
+    public static ((double Lat, double Lon) From, (double Lat, double Lon) To)? Ends(string? encoded) =>
+        Decode(encoded) is { Count: > 1 } line ? (line[0], line[^1]) : null;
 
     internal static List<(double Lat, double Lon)> Decode(string? encoded)
     {

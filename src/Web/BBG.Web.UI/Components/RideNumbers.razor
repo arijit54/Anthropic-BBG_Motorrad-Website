@@ -1,0 +1,26 @@
+@* The numbers of a ride, finished or under way. *@
+<dl class="log-stats ride-numbers">
+    <div class="main"><dt>Distance</dt><dd>@RideText.Km(Km) <small>km</small></dd></div>
+    <div><dt>Riding time</dt><dd>@Hours<small>@HourUnit</small>@Minutes<small> min</small></dd></div>
+    <div><dt>Average</dt><dd>@AverageKmh.ToString("0") <small>km/h</small></dd></div>
+    <div><dt>Climbed</dt><dd>@RideText.Number(ClimbMetres) <small>m</small></dd></div>
+    @if (Full)
+    {
+        <div><dt>Stops</dt><dd>@Stops</dd></div>
+        <div><dt>Highest point</dt><dd>@(HighestMetres is { } top ? RideText.Number(top) : "–") <small>m</small></dd></div>
+    }
+</dl>
+
+@code {
+    [Parameter] public double Km { get; set; }
+    [Parameter] public TimeSpan Moving { get; set; }
+    [Parameter] public double AverageKmh { get; set; }
+    [Parameter] public int ClimbMetres { get; set; }
+    [Parameter] public int Stops { get; set; }
+    [Parameter] public int? HighestMetres { get; set; }
+    [Parameter] public bool Full { get; set; }
+
+    private string Hours => Moving.TotalHours >= 1 ? $"{(int)Moving.TotalHours}" : "";
+    private string HourUnit => Moving.TotalHours >= 1 ? " h " : "";
+    private string Minutes => Moving.TotalHours >= 1 ? $"{Moving.Minutes:00}" : $"{(int)Moving.TotalMinutes}";
+}

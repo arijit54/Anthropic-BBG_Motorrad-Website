@@ -3,6 +3,7 @@ using BBG.Web.UI.Apps;
 using BBG.Web.UI.Auth;
 using BBG.Web.UI.Offline;
 using BBG.Web.UI.Push;
+using BBG.Web.UI.Riding;
 using BBG.Web.UI.Tracking;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +44,7 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<ICommunityApi, CommunityApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<IGearApi, GearApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<IBikeLogApi, BikeLogApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<IRidingApi, RidingApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddSingleton(new GalleryImages(gatewayBaseAddress));
 
         // Live map: SignalR hub on the gateway, the host's GPS, and map tiles (hosts may Configure<LiveMapOptions>).
@@ -62,6 +64,12 @@ public static class ServiceCollectionExtensions
         services.AddScoped<RoadGuides>();
         services.AddTransient<TrackRecorder>();
         services.AddTransient<TrailMode>();
+
+        // Recording rides (hosts may register their own IRideTape first).
+        services.TryAddScoped<IRideTape, BrowserRideTape>();
+        services.AddScoped<RideBook>();
+        services.AddScoped<RidePictures>();
+        services.AddScoped(sp => new RideRecorder(sp.GetRequiredService<IRideTape>(), sp.GetRequiredService<RideBook>()));
 
         // SOS alerts as push notifications.
         services.AddScoped<IPushRegistrar, TPushRegistrar>();

@@ -1,0 +1,78 @@
+@page "/leaderboard"
+@attribute [Authorize]
+@inject IRidingApi Api
+
+<PageTitle>Leaderboard · BBG MOTORRAD</PageTitle>
+
+<div class="container bike-log">
+    <div class="page-head">
+        <div><p class="eyebrow">For riding, never for speed</p><h1>Leaderboard</h1></div>
+        <a class="text-link" href="ride-log">Ride log <Icon Name="arrow" Size="16" /></a>
+    </div>
+
+    <div class="filters" role="group" aria-label="What counts">
+        @foreach (var (key, name, _) in Kinds)
+        {
+            <button type="button" class="filter @(key == _by ? "on" : "")" aria-pressed="@(key == _by ? "true" : "false")" @onclick="() => Ask(key, _period)">@name</button>
+        }
+    </div>
+    <div class="board-periods" role="group" aria-label="Since when">
+        @foreach (var (key, name) in Periods)
+        {
+            <button type="button" class="link @(key == _period ? "on" : "")" aria-pressed="@(key == _period ? "true" : "false")" @onclick="() => Ask(_by, key)">@name</button>
+        }
+    </div>
+
+    <ErrorAlert Message="@_error" />
+    @if (_rows is null)
+    {
+        @if (_error is null) { <Placeholders Kind="row" Count="5" /> }
+    }
+    else if (_rows.Count == 0)
+    {
+        <div class="card empty"><h3>Nobody here yet</h3><p>@(_period == "month" ? "A new month, an empty board." : "The board is still empty.") Turn on "Show me" below and be the first.</p></div>
+    }
+    else
+    {
+        <ol class="card board">
+            @foreach (var row in _rows)
+            {
+                <li class="@(row.Me ? "me" : "")" @key="row.Handle">
+                    <span class="board-rank">@(1 + _rows.Count(r => r.Value > row.Value))</span>
+                    <a class="grow" href="riders/@row.Handle">@row.FullName@(row.Me ? " (you)" : "")</a>
+                    <span class="log-kml">@RideText.Number((double)row.Value) <small>@Kinds.First(k => k.Key == _by).Unit</small></span>
+                </li>
+            }
+        </ol>
+    }
+
+    @if (_on is { } on) { <LeaderboardSwitch On="on" OnChanged="now => { _on = now; return Ask(_by, _period); }" /> }
+    <p class="muted small">Only riders who chose to be here are shown. Distance, days, metres and places come from rides recorded with Start ride; club rides from your confirmed seats.</p>
+</div>
+
+@code {
+    private static readonly (string Key, string Name, string Unit)[] Kinds =
+        [("Km", "Distance", "km"), ("Days", "Riding days", "days"), ("Climb", "Climbed", "m"), ("ClubRides", "Club rides", "rides"), ("Places", "New places", "places")];
+    private static readonly (string Key, string Name)[] Periods = [("month", "This month"), ("year", "This year"), ("all", "All time")];
+
+    private string _by = "Km", _period = "month";
+    private List<LeaderboardRow>? _rows;
+    private string? _error;
+    private bool? _on;
+    private int _asked;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var mine = Api.GetAsync();
+        await Ask(_by, _period);
+        _on = (await mine).Value?.OnLeaderboard;
+    }
+
+    private async Task Ask(string by, string period)
+    {
+        (_by, _period, _rows, _error) = (by, period, null, null);
+        var asked = ++_asked;
+        var answer = await Api.LeaderboardAsync(by, period);
+        if (asked == _asked) (_rows, _error) = (answer.Value, answer.Error);
+    }
+}

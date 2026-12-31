@@ -1,0 +1,38 @@
+@implements IDisposable
+@inject RideRecorder Recorder
+@inject RideBook Book
+@inject NavigationManager Nav
+
+@* On every page while a ride is being recorded, or was left unfinished. Also picks a recording up again after a restart. *@
+@if ((Recorder.IsOn || Recorder.IsUnfinished) && !OnItsPage)
+{
+    <a class="recording-bar @(Recorder.Problem is null && Recorder.IsOn ? "" : "off")" href="ride-log">
+        <span class="rec-dot" aria-hidden="true"></span>
+        <span class="grow">@(!Recorder.IsOn ? "You have an unfinished ride" : Recorder.Problem ?? $"Recording your ride · {RideText.Km(Recorder.Meter.Km)} km")</span>
+        <Icon Name="arrow" Size="16" />
+    </a>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool OnItsPage => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0] == "ride-log";
+
+    protected override void OnInitialized() => Recorder.Changed += Refresh;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || AuthState is null) return;
+        if ((await AuthState).User.MemberId() is not { } me) return;
+        try
+        {
+            await Recorder.PickUpAsync(me);
+            await Book.OpenAsync(me);
+            if ((await Book.ListAsync()).Exists(r => !r.Sent && r.NotCounted is null)) await Book.SyncAsync();
+        }
+        catch (Exception) { /* tried again at the next start; never in the way of the page */ }
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Recorder.Changed -= Refresh;
+}
