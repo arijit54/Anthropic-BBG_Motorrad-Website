@@ -20,6 +20,13 @@ internal sealed class RiderPositionRepository(TrackingDbContext db) : IRiderPosi
     public async Task<IReadOnlyList<RiderPosition>> ListForRideAsync(Guid rideId, CancellationToken cancellationToken) =>
         await db.Positions.AsNoTracking().Where(p => p.RideId == rideId).OrderBy(p => p.DisplayName).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<RiderPosition>> ListSilentOnLiveRidesAsync(DateTimeOffset heardAfter, DateTimeOffset heardBefore, CancellationToken cancellationToken) =>
+        await db.Positions
+            .Where(p => p.ReceivedAt > heardAfter && p.ReceivedAt <= heardBefore && p.SharingStoppedAt == null && p.OverdueSince == null)
+            .Where(p => db.Sessions.Any(s => s.RideId == p.RideId && s.Status == SessionStatus.Live))
+            .OrderBy(p => p.ReceivedAt)
+            .ToListAsync(cancellationToken);
+
     public void Add(RiderPosition position) => db.Positions.Add(position);
 
     /// <summary>Marks the ride's positions deleted; they go in the same transaction as the session change.</summary>

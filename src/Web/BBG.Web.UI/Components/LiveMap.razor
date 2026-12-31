@@ -22,6 +22,11 @@
     [Parameter, EditorRequired] public IReadOnlyList<LiveRider> Riders { get; set; } = [];
     /// <summary>Lines between neighbouring riders, labelled with the distance.</summary>
     [Parameter] public IReadOnlyList<RiderLink> Gaps { get; set; } = [];
+    /// <summary>The planned road (encoded polyline) and its stops: something to go by when the map itself can't load.</summary>
+    [Parameter] public string? Route { get; set; }
+    [Parameter] public IReadOnlyList<RouteStop>? Stops { get; set; }
+    /// <summary>Where riders who went silent may be by now.</summary>
+    [Parameter] public IReadOnlyList<RoadAhead> Ahead { get; set; } = [];
     [Parameter] public IReadOnlyList<SosAlert> Alerts { get; set; } = [];
     [Parameter] public Guid? MeId { get; set; }
     [Parameter] public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
@@ -31,6 +36,7 @@
     private IJSObjectReference? _module;
     private IJSObjectReference? _map;
     private bool _failed;
+    private (string?, IReadOnlyList<RouteStop>?) _drawn;
 
     private string Label => $"Map of the ride: {Riders.Count} rider{(Riders.Count == 1 ? "" : "s")} sharing, {Alerts.Count} open SOS alert{(Alerts.Count == 1 ? "" : "s")}.";
 
@@ -66,6 +72,11 @@
         }
 
         if (_map is null) return;
+        if ((Route, Stops) != _drawn)
+        {
+            _drawn = (Route, Stops);
+            await _module!.InvokeVoidAsync("route", _map, Route, Stops?.Select(s => new { s.Name, s.Latitude, s.Longitude }));
+        }
         var openBy = Alerts.Select(a => a.MemberId).ToHashSet();
         await _module!.InvokeVoidAsync("update", _map,
             Riders.Select(r => new
@@ -78,7 +89,8 @@
             {
                 From = new[] { g.From.Latitude, g.From.Longitude }, To = new[] { g.To.Latitude, g.To.Longitude }, g.Distance.Text,
                 IsStale = LiveRideView.IsStale(g.From, Now) || LiveRideView.IsStale(g.To, Now)
-            }));
+            }),
+            Ahead.Select(a => a.Points));
     }
 
     public async ValueTask DisposeAsync()

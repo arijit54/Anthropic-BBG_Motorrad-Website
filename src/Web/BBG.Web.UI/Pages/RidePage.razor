@@ -2,6 +2,7 @@
 @inject IRidesApi Rides
 @inject IRegistrationsApi Registrations
 @inject NavigationManager Nav
+@inject BBG.Web.UI.Offline.SavedRides Saved
 @inject GalleryImages Images
 
 <PageTitle>@(_ride?.Title ?? "Ride") · BBG MOTORRAD</PageTitle>
@@ -46,6 +47,10 @@ else
     <div class="container">
         <a href="" class="text-link">← All rides</a>
         <ErrorAlert Message="@_error" />
+        @if (_savedAt is { } savedAt)
+        {
+            <div class="offline-note" role="status" style="margin-top:20px"><p><strong>No connection.</strong> This is the plan your phone saved at @savedAt.LocalDateTime.ToString("HH:mm, d MMM").</p></div>
+        }
 
         <div class="detail-layout" style="margin-top:32px">
             <div style="display:flex;flex-direction:column;gap:48px;min-width:0">
@@ -170,7 +175,7 @@ else
                         <a class="btn primary block" href="rides/@RideId/live" style="margin-top:24px"><Icon Name="map" Size="18" StrokeWidth="2" /> Live map &amp; SOS</a>
                     }
 
-                    @if (_ride.Status != "Cancelled")
+                    @if (_ride.Status != "Cancelled" && _savedAt is null)
                     {
                         <div style="margin-top:@(_canGoLive ? "12px" : "24px")">
                             <AuthorizeView>
@@ -234,6 +239,7 @@ else
     private bool _busy;
     private bool _canGoLive;
     private bool _isLeader;
+    private DateTimeOffset? _savedAt; // set while showing what the phone saved
 
     private RideSummary Summary => _ride!.ToSummary();
 
@@ -241,7 +247,18 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        var result = await Rides.GetAsync(RideId);
+        var asking = Rides.GetAsync(RideId);
+        // No answer soon: a rider of this ride gets the plan their phone saved meanwhile.
+        if (_ride is null && await Task.WhenAny(asking, Task.Delay(TimeSpan.FromSeconds(4))) != asking
+            && AuthState is not null && Guid.TryParse((await AuthState).User.FindFirst("sub")?.Value, out var me)
+            && await Saved.GetAsync(RideId, me) is { Ride: { } plan } saved)
+        {
+            (_ride, _savedAt, _canGoLive) = (plan, saved.SavedAt, true);
+            StateHasChanged();
+        }
+        var result = await asking;
+        if (_savedAt is not null && WakeUpRetryHandler.IsWakingUp(result.Status)) return;
+        _savedAt = null;
         (_ride, _error) = (result.Value, result.Error);
         _registration = await FindMyRegistrationAsync();
         _isLeader = _ride is not null && await IsLeaderAsync(_ride);

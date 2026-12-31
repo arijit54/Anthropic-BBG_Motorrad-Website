@@ -29,7 +29,7 @@ public class TrackingTests
 
     private StartLiveSessionHandler Start() => new(_rosters, _sessions, _uow, _feed, _clock);
     private EndLiveSessionHandler End() => new(_rosters, _sessions, _positions, _uow, _feed, _clock);
-    private ReportPositionsHandler Report() => new(_rosters, _sessions, _positions, _uow, _feed, _clock);
+    private ReportPositionsHandler Report() => new(_rosters, _sessions, _positions, _outbox, _uow, _feed, _clock);
     private RaiseSosHandler Raise() => new(_rosters, _alerts, _outbox, _uow, _feed, _clock);
     private AcknowledgeSosHandler Ack() => new(_rosters, _alerts, _outbox, _uow, _feed, _clock);
     private ResolveSosHandler Resolve() => new(_rosters, _alerts, _outbox, _uow, _feed, _clock);
@@ -201,6 +201,74 @@ public class TrackingTests
 
         Assert.Equal((first.Value.Id, "Open", (string?)null, _clock.Now), (again.Value.Id, again.Value.Status, again.Value.AcknowledgedByName, again.Value.RaisedAt));
         Assert.Equal(2, _outbox.Events.OfType<SosRaised>().Count());
+    }
+
+    private Task<Result<int>> LookForSilence() =>
+        new FindOverdueRidersHandler(_rosters, _positions, _outbox, _uow, _clock).HandleAsync(new FindOverdueRidersCommand(TimeSpan.FromMinutes(30)), default);
+
+    private Task Share(Caller who, double lat = 27.3) => Report().HandleAsync(new ReportPositionsCommand(RideId, who, [At(lat, TimeSpan.Zero)]), default);
+
+    [Fact]
+    public async Task The_leader_is_told_once_about_silent_riders_and_again_when_they_are_back()
+    {
+        await GoLive();
+        await Share(Leader); await Share(Asha); await Share(Vikram);
+        _clock.Now = _clock.Now.AddMinutes(20);
+        await Share(Leader); await Share(Vikram);
+        _clock.Now = _clock.Now.AddMinutes(11);
+
+        Assert.Equal(1, (await LookForSilence()).Value);
+        Assert.Equal(0, (await LookForSilence()).Value);
+        var overdue = _outbox.Single<RidersOverdue>();
+        Assert.Equal((Asha.Id, 31), (Assert.Single(overdue.Riders).MemberId, (int)(overdue.At - overdue.Riders[0].LastHeardAt).TotalMinutes));
+        Assert.Equal([Leader.Id], overdue.RecipientIds);
+
+        await Share(Asha);
+        await Share(Asha);
+        Assert.Equal((Asha.Id, "Asha"), (_outbox.Single<RiderBackInContact>().MemberId, _outbox.Single<RiderBackInContact>().MemberName));
+    }
+
+    [Fact]
+    public async Task When_the_leader_is_silent_the_riders_still_in_contact_are_told()
+    {
+        await GoLive();
+        await Share(Leader);
+        _clock.Now = _clock.Now.AddMinutes(35);
+        await Share(Asha);
+        await LookForSilence();
+
+        Assert.Equal(new[] { Asha.Id, Vikram.Id }.Order(), _outbox.Single<RidersOverdue>().RecipientIds.Order());
+    }
+
+    [Fact]
+    public async Task Standing_still_or_stopping_on_purpose_is_not_silence()
+    {
+        await GoLive();
+        var parked = At(27.3, TimeSpan.Zero);
+        await Report().HandleAsync(new ReportPositionsCommand(RideId, Asha, [parked]), default);
+        await Share(Vikram);
+        Assert.True((await new StopSharingHandler(_rosters, _positions, _uow, _feed, _clock).HandleAsync(new StopSharingCommand(RideId, Vikram), default)).IsSuccess);
+        Assert.True(_feed.Pushed.OfType<RiderPositionDto>().Last().SharingStopped);
+
+        _clock.Now = _clock.Now.AddMinutes(25);
+        await Report().HandleAsync(new ReportPositionsCommand(RideId, Asha, [parked]), default); // same place, still there
+        _clock.Now = _clock.Now.AddMinutes(25);
+
+        Assert.Equal(0, (await LookForSilence()).Value);
+        await Share(Vikram);
+        Assert.False(_feed.Pushed.OfType<RiderPositionDto>().Last().SharingStopped);
+    }
+
+    [Fact]
+    public async Task Without_the_roster_silence_is_reported_in_a_later_round()
+    {
+        await GoLive();
+        await Share(Asha);
+        _clock.Now = _clock.Now.AddMinutes(40);
+        _rosters.Down = true;
+        Assert.Equal(0, (await LookForSilence()).Value);
+        _rosters.Down = false;
+        Assert.Equal(1, (await LookForSilence()).Value);
     }
 
     [Fact]

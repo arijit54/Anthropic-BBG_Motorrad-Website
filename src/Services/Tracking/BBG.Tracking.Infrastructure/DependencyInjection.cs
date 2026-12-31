@@ -31,6 +31,8 @@ public static class DependencyInjection
         services.AddInternalServiceClient<IRidesClient, RidesRestClient>(configuration, "Rides");
         services.AddInternalServiceClient<IRegistrationsClient, RegistrationsRestClient>(configuration, "Registrations");
         services.AddScoped<IRideRosterProvider, RideRosterProvider>();
+        services.Configure<OverdueOptions>(configuration.GetSection(OverdueOptions.SectionName));
+        services.AddHostedService<OverdueWatch>();
         return services;
     }
 }

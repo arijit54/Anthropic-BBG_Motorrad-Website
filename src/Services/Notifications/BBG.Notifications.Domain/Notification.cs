@@ -16,7 +16,9 @@ public enum NotificationCategory
     GearListingRejected,
     GearInterest,
     SosAcknowledged,
-    AppUpdate
+    AppUpdate,
+    RiderOverdue,
+    RiderBackInContact
 }
 
 /// <summary>An in-app notification in a member's inbox.</summary>

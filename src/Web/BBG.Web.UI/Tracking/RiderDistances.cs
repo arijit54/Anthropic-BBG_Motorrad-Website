@@ -16,6 +16,9 @@ public readonly record struct RiderDistance(double Km, bool ByRoad)
     };
 }
 
+/// <summary>The stretch of the planned road a silent rider may be on by now.</summary>
+public sealed record RoadAhead(double Km, bool ToTheEnd, IReadOnlyList<double[]> Points);
+
 public sealed record RiderLink(LiveRider From, LiveRider To, RiderDistance Distance);
 
 /// <summary>
@@ -81,6 +84,31 @@ public sealed class RiderDistances
             }
         }
         return links;
+    }
+
+    /// <summary>
+    /// How far along the planned road a rider can be, <paramref name="km"/> after they were last seen. Null when that
+    /// can't be told: no planned road, off it, or on a part the ride passes twice.
+    /// </summary>
+    public RoadAhead? Ahead(LiveRider rider, double km)
+    {
+        if (km < 0.5 || Progress(rider) is not [var from]) return null;
+        var end = Math.Min(from + km, _along[^1]);
+        if (end - from < 0.5) return null;
+
+        var points = new List<double[]> { PointAt(from) };
+        for (var i = 0; i < _along.Length; i++)
+            if (_along[i] > from && _along[i] < end) points.Add([_y[i] / KmPerDegree, _x[i] / (KmPerDegree * _cos)]);
+        points.Add(PointAt(end));
+        return new RoadAhead(end - from, end >= _along[^1], points);
+    }
+
+    private double[] PointAt(double along)
+    {
+        var i = Math.Clamp(Array.BinarySearch(_along, along) is var at && at < 0 ? ~at : at, 1, _along.Length - 1);
+        var length = _along[i] - _along[i - 1];
+        var t = length == 0 ? 0 : (along - _along[i - 1]) / length;
+        return [(_y[i - 1] + t * (_y[i] - _y[i - 1])) / KmPerDegree, (_x[i - 1] + t * (_x[i] - _x[i - 1])) / (KmPerDegree * _cos)];
     }
 
     /// <summary>Where along the planned road the rider is, in km from the start; empty when they are not on it.</summary>

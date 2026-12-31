@@ -1,5 +1,7 @@
 using BBG.BuildingBlocks.Common.Cqrs;
 using BBG.BuildingBlocks.Common.Results;
+using BBG.BuildingBlocks.Messaging.Abstractions;
+using BBG.Contracts.Tracking;
 using BBG.Tracking.Application.Abstractions;
 using BBG.Tracking.Domain;
 
@@ -16,7 +18,7 @@ public sealed record ReportPositionsCommand(Guid RideId, Caller Caller, IReadOnl
 public sealed record PositionsAccepted(int Received, bool Moved);
 
 internal sealed class ReportPositionsHandler(
-    IRideRosterProvider rosters, IRideSessionRepository sessions, IRiderPositionRepository positions,
+    IRideRosterProvider rosters, IRideSessionRepository sessions, IRiderPositionRepository positions, IIntegrationEventOutbox outbox,
     IUnitOfWork unitOfWork, ILiveRideFeed feed, TimeProvider clock)
     : ICommandHandler<ReportPositionsCommand, PositionsAccepted>
 {
@@ -42,10 +44,26 @@ internal sealed class ReportPositionsHandler(
 
         var now = clock.GetUtcNow();
         var latest = fixes.Where(f => f.IsUsableAt(now)).MaxBy(f => f.RecordedAt);
-        if (latest is null) return new PositionsAccepted(fixes.Count, Moved: false);
 
         var position = await positions.GetAsync(command.RideId, command.Caller.Id, cancellationToken);
-        bool moved;
+        bool moved, resumed = false;
+        if (position is not null)
+        {
+            // Any report counts, also one without a newer fix (standing still, or no GPS under a roof).
+            resumed = position.SharingStoppedAt is not null;
+            if (position.HeardFrom(now))
+            {
+                var r = roster.Value;
+                outbox.Enqueue(new RiderBackInContact(r.RideId, r.Title, position.MemberId, command.Caller.Name,
+                    position.MemberId == r.LeaderId ? r.EveryoneExcept(r.LeaderId) : [r.LeaderId]));
+            }
+        }
+        if (latest is null)
+        {
+            if (position is not null) await unitOfWork.SaveChangesAsync(cancellationToken);
+            return new PositionsAccepted(fixes.Count, Moved: false);
+        }
+
         if (position is null)
         {
             position = RiderPosition.First(command.RideId, command.Caller.Id, command.Caller.Name, latest, now);
@@ -57,9 +75,9 @@ internal sealed class ReportPositionsHandler(
             moved = position.Apply(latest, command.Caller.Name, now);
         }
 
-        if (moved)
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        if (moved || resumed)
         {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
             await feed.PositionsChangedAsync(command.RideId, [position.ToDto(roster.Value)], cancellationToken);
         }
 

@@ -31,6 +31,21 @@ public sealed class RiderDistancesTests
     }
 
     [Fact]
+    public void A_silent_rider_may_be_further_along_the_road_but_not_past_its_end()
+    {
+        var road = new RiderDistances(Encode((27.00, 88.0), (27.05, 88.0), (27.10, 88.0))); // 11.1 km north
+        var ahead = road.Ahead(At("A", 27.02), 5)!;
+        Assert.Equal((5.0, false), (Math.Round(ahead.Km, 2), ahead.ToTheEnd));
+        Assert.Equal([27.02, 27.05, 27.065], ahead.Points.Select(p => Math.Round(p[0], 3)));
+        Assert.All(ahead.Points, p => Assert.Equal(88.0, p[1], 4));
+
+        Assert.Equal((8.9, true), (Math.Round(road.Ahead(At("A", 27.02), 60)!.Km, 1), road.Ahead(At("A", 27.02), 60)!.ToTheEnd));
+        Assert.Null(road.Ahead(At("Off the road", 27.02, 88.2), 5));
+        Assert.Null(new RiderDistances().Ahead(At("No road", 27.02), 5));
+        Assert.Null(new RiderDistances(Encode((27.00, 88.0), (27.10, 88.0), (27.00, 88.0))).Ahead(At("Out or back?", 27.05), 5));
+    }
+
+    [Fact]
     public void Without_a_planned_road_the_distance_is_a_straight_line()
     {
         var d = new RiderDistances().Between(At("A", 27.00), At("B", 27.01));

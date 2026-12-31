@@ -31,6 +31,9 @@ internal sealed class TrackingEndpoints : IEndpointModule
                 ICommandHandler<ReportPositionsCommand, PositionsAccepted> handler, CancellationToken ct) =>
             (await handler.HandleAsync(new ReportPositionsCommand(rideId, user.ToCaller(), body.Positions ?? []), ct)).ToHttpResult(r => Results.Ok(r)));
 
+        rides.MapPost("/positions/stop", async (Guid rideId, ClaimsPrincipal user, ICommandHandler<StopSharingCommand> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(new StopSharingCommand(rideId, user.ToCaller()), ct)).ToHttpResult(() => Results.NoContent()));
+
         rides.MapPost("/sos", async (Guid rideId, RaiseSosRequest body, ClaimsPrincipal user,
                 ICommandHandler<RaiseSosCommand, SosAlertDto> handler, CancellationToken ct) =>
             (await handler.HandleAsync(new RaiseSosCommand(rideId, user.ToCaller(), body.Latitude, body.Longitude, body.Message, body.AlertId, body.PressedAt), ct))

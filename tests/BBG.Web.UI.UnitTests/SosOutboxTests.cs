@@ -244,6 +244,8 @@ public sealed class SosOutboxTests
         public Task<ApiResult<SosAlert>> RaiseSosAsync(Guid rideId, WaitingSos sos, CancellationToken ct = default) { Raised.Add(sos); return Answer(sos.Id, "Open"); }
         public Task<ApiResult<SosAlert>> AcknowledgeSosAsync(Guid alertId, CancellationToken ct = default) { Acknowledged.Clear(); Acknowledged.Add(alertId); return Answer(alertId, "Acknowledged"); }
         public Task<ApiResult<SosAlert>> ResolveSosAsync(Guid alertId, CancellationToken ct = default) { Resolved.Clear(); Resolved.Add(alertId); return Answer(alertId, "Resolved"); }
+        public int Stops { get; private set; }
+        public Task<ApiResult> StopSharingAsync(Guid rideId, CancellationToken ct = default) { Stops++; return Task.FromResult(new ApiResult(null, HttpStatusCode.NoContent)); }
         public Task<ApiResult<LiveRide>> GetLiveRideAsync(Guid rideId, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<ApiResult<LiveSession>> StartSessionAsync(Guid rideId, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<ApiResult<LiveSession>> EndSessionAsync(Guid rideId, CancellationToken ct = default) => throw new NotSupportedException();

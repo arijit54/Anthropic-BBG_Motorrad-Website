@@ -21,9 +21,36 @@ export function loadLeaflet() {
     return leafletLoading;
 }
 
+// Google encoded polyline, precision 5 (what OSRM returns).
+export function decodePolyline(encoded) {
+    const points = [];
+    let index = 0, lat = 0, lng = 0;
+    while (index < encoded.length) {
+        for (const axis of [0, 1]) {
+            let result = 0, shift = 0, byte;
+            do {
+                byte = encoded.charCodeAt(index++) - 63;
+                result |= (byte & 0x1f) << shift;
+                shift += 5;
+            } while (byte >= 0x20 && index < encoded.length);
+            const delta = (result & 1) ? ~(result >> 1) : (result >> 1);
+            if (axis === 0) lat += delta; else lng += delta;
+        }
+        points.push([lat / 1e5, lng / 1e5]);
+    }
+    return points;
+}
+
 function initials(name) {
     const parts = (name || "?").trim().split(/\s+/);
     return ((parts[0]?.[0] || "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+}
+
+// Leaflet takes a string as HTML; an element with textContent stays text.
+function plain(text) {
+    const el = document.createElement("span");
+    el.textContent = text;
+    return el;
 }
 
 function pin(classes, text, heading) {
@@ -46,12 +73,26 @@ export async function create(element, options) {
     const map = L.map(element, { zoomControl: true, attributionControl: true })
         .setView([options.homeLatitude, options.homeLongitude], 11);
     L.tileLayer(options.tileUrl, { maxZoom: options.maxZoom, attribution: options.attribution }).addTo(map);
-    const state = { map, riders: new Map(), alerts: new Map(), gaps: [], gapLayer: L.layerGroup().addTo(map), userMoved: false, fitting: false };
+    const state = { map, riders: new Map(), alerts: new Map(), gaps: [], routeLayer: L.layerGroup().addTo(map), aheadLayer: L.layerGroup().addTo(map), gapLayer: L.layerGroup().addTo(map), userMoved: false, fitting: false };
     // Once the rider pans or zooms, stop moving the map under their fingers (an SOS still overrides).
     map.on("dragstart", () => { state.userMoved = true; });
     map.on("zoomstart", () => { if (!state.fitting) state.userMoved = true; });
     map.on("zoomend", () => drawGaps(state));
     return state;
+}
+
+// The planned road and its stops, under everything else. Without signal the background stays empty; this still shows the way.
+export function route(state, geometry, stops) {
+    state.routeLayer.clearLayers();
+    stops = stops || [];
+    const points = geometry ? decodePolyline(geometry) : stops.map(s => [s.latitude, s.longitude]);
+    if (points.length < 2) return;
+    L.polyline(points, { className: "live-route", interactive: false }).addTo(state.routeLayer);
+    stops.forEach((s, i) => L.circleMarker([s.latitude, s.longitude], { radius: i === 0 || i === stops.length - 1 ? 7 : 5, className: "live-stop" })
+        .bindTooltip(plain(s.name), { direction: "top" })
+        .addTo(state.routeLayer));
+    state.routeBounds = L.latLngBounds(points);
+    if (!state.userMoved && state.riders.size + state.alerts.size === 0) fit(state, false);
 }
 
 // The distance between neighbouring riders. A label needs room, so riders close together on screen get only the line.
@@ -90,7 +131,8 @@ function sync(layer, items, key, make, update) {
 // riders: [{ memberId, displayName, isLeader, latitude, longitude, headingDegrees, isMe, isStale, hasSos }]
 // alerts: [{ id, memberName, latitude, longitude, status }]  (only alerts with a position)
 // gaps: [{ from: [lat, lng], to: [lat, lng], text, isStale }]
-export function update(state, riders, alerts, gaps) {
+// ahead: [[[lat, lng], …]] the stretch each silent rider may be on by now
+export function update(state, riders, alerts, gaps, ahead) {
     const riderIcon = r => pin(
         [r.isLeader && "leader", r.isMe && "me", r.isStale && "stale", r.hasSos && "sos"].filter(Boolean).join(" "),
         initials(r.displayName), r.isStale ? null : r.headingDegrees);
@@ -109,6 +151,8 @@ export function update(state, riders, alerts, gaps) {
 
     state.gaps = gaps || [];
     drawGaps(state);
+    state.aheadLayer.clearLayers();
+    for (const points of ahead || []) L.polyline(points, { className: "live-ahead", interactive: false }).addTo(state.aheadLayer);
 
     // Keep everyone in view as riders join, until the user takes over. A new SOS is always brought into view.
     if (newAlert) fit(state, true);
@@ -123,7 +167,8 @@ function programmatic(state, move) {
 export function fit(state, resetUserMove = true) {
     if (resetUserMove) state.userMoved = false;
     const points = [...state.riders.values(), ...state.alerts.values()].map(m => m.getLatLng());
-    if (points.length === 1) programmatic(state, () => state.map.setView(points[0], 15));
+    if (points.length === 0 && state.routeBounds) programmatic(state, () => state.map.fitBounds(state.routeBounds, { padding: [32, 32] }));
+    else if (points.length === 1) programmatic(state, () => state.map.setView(points[0], 15));
     else if (points.length > 1) programmatic(state, () => state.map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 15 }));
 }
 

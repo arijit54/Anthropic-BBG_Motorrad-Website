@@ -3,6 +3,7 @@
 @inject IRegistrationsApi Registrations
 @inject ITrackingApi Tracking
 @inject AuthenticationStateProvider Auth
+@inject BBG.Web.UI.Offline.SavedRides Saved
 
 <PageTitle>Live map &amp; SOS · BBG MOTORRAD</PageTitle>
 
@@ -32,7 +33,22 @@
         </NotAuthorized>
         <Authorized>
             <ErrorAlert Message="@_error" />
-            @if (_cards is null && _error is null)
+            @if (_cards is null && _saved.Count > 0)
+            {
+                <section aria-labelledby="saved-title">
+                    <header class="section-head"><div><p class="eyebrow">No connection</p><h2 id="saved-title">Saved on this phone</h2></div></header>
+                    <ul class="live-list" role="list">
+                        @foreach (var ride in _saved)
+                        {
+                            <li class="live-card on">
+                                <div class="grow"><h3>@ride.Live.Title</h3><p class="muted small">Saved at @ride.SavedAt.LocalDateTime.ToString("HH:mm, d MMM") · SOS works too, and is sent once there is signal</p></div>
+                                <a class="btn primary" href="rides/@ride.Live.RideId/live"><Icon Name="map" Size="18" StrokeWidth="2" /> Open live map</a>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+            else if (_cards is null && _error is null)
             {
                 <div class="live-list">
                     <div class="skeleton" style="height:120px"></div>
@@ -155,6 +171,7 @@
 
     private List<LiveCard>? _cards;
     private string? _error;
+    private IReadOnlyList<BBG.Web.UI.Offline.SavedRide> _saved = [];
 
     private List<LiveCard> Now => _cards?.Where(c => c.OnNow).OrderByDescending(c => c.IsLive).ThenBy(c => c.StartsAt).ToList() ?? [];
     private List<LiveCard> Later => _cards?.Where(c => !c.OnNow && c.StartsAt > DateTimeOffset.UtcNow).OrderBy(c => c.StartsAt).Take(5).ToList() ?? [];
@@ -164,7 +181,13 @@
         var user = (await Auth.GetAuthenticationStateAsync()).User;
         if (user.Identity?.IsAuthenticated != true) return;
 
-        var mine = await Registrations.ListMineAsync();
+        var asking = Registrations.ListMineAsync();
+        if (await Task.WhenAny(asking, Task.Delay(TimeSpan.FromSeconds(4))) != asking)
+        {
+            _saved = await Saved.ListAsync(Guid.TryParse(user.FindFirst("sub")?.Value, out var me) ? me : null);
+            StateHasChanged();
+        }
+        var mine = await asking;
         if (!mine.IsSuccess)
         {
             _error = mine.Error;

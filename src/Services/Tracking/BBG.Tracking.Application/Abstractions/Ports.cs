@@ -36,6 +36,8 @@ public interface IRiderPositionRepository
 {
     Task<RiderPosition?> GetAsync(Guid rideId, Guid memberId, CancellationToken cancellationToken);
     Task<IReadOnlyList<RiderPosition>> ListForRideAsync(Guid rideId, CancellationToken cancellationToken);
+    /// <summary>Riders on live rides who are sharing but were last heard from in this window, and whose leader does not know yet.</summary>
+    Task<IReadOnlyList<RiderPosition>> ListSilentOnLiveRidesAsync(DateTimeOffset heardAfter, DateTimeOffset heardBefore, CancellationToken cancellationToken);
     void Add(RiderPosition position);
     Task DeleteForRideAsync(Guid rideId, CancellationToken cancellationToken);
 }
@@ -52,7 +54,7 @@ public sealed record RideSessionDto(Guid RideId, string Status, Guid StartedBy, 
 
 public sealed record RiderPositionDto(
     Guid MemberId, string DisplayName, bool IsLeader, double Latitude, double Longitude,
-    double? SpeedKmh, double? HeadingDegrees, double? AccuracyMetres, DateTimeOffset RecordedAt);
+    double? SpeedKmh, double? HeadingDegrees, double? AccuracyMetres, DateTimeOffset RecordedAt, bool SharingStopped = false);
 
 public sealed record SosAlertDto(
     Guid Id, Guid RideId, Guid MemberId, string MemberName, double? Latitude, double? Longitude, string? Message,

@@ -18,6 +18,10 @@ public sealed class PositionSharer(ITrackingApi tracking, ILocationSource locati
     private readonly Lock _gate = new();
     private IAsyncDisposable? _watch;
     private CancellationTokenSource? _loop;
+    /// <summary>A parked phone gets no new fixes; it still reports in, so nobody thinks it has gone silent.</summary>
+    public static readonly TimeSpan ReportInEvery = TimeSpan.FromMinutes(2);
+
+    private Guid _rideId;
     private GeoFix? _pending;
 
     public SharingState State { get; private set; } = SharingState.Off;
@@ -33,6 +37,7 @@ public sealed class PositionSharer(ITrackingApi tracking, ILocationSource locati
     public async Task StartAsync(Guid rideId)
     {
         if (IsOn) return;
+        (_rideId, LastSentAt) = (rideId, null);
         (State, Problem, _pending) = (SharingState.WaitingForGps, null, null);
         await NotifyAsync();
 
@@ -43,6 +48,7 @@ public sealed class PositionSharer(ITrackingApi tracking, ILocationSource locati
 
     public async Task StopAsync(SharingState state = SharingState.Off, string? problem = null)
     {
+        var sharedUntilNow = IsOn && LastSentAt is not null;
         _loop?.Cancel();
         _loop = null;
         if (_watch is not null)
@@ -52,6 +58,14 @@ public sealed class PositionSharer(ITrackingApi tracking, ILocationSource locati
         }
         (State, Problem) = (state, problem);
         await NotifyAsync();
+        if (sharedUntilNow && state == SharingState.Off) _ = SayStoppedAsync(_rideId);
+    }
+
+    private async Task SayStoppedAsync(Guid rideId)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        try { await tracking.StopSharingAsync(rideId, timeout.Token); }
+        catch (Exception) { /* no signal: others see "last seen", which is true */ }
     }
 
     public ValueTask DisposeAsync() => new(StopAsync());
@@ -80,6 +94,7 @@ public sealed class PositionSharer(ITrackingApi tracking, ILocationSource locati
             {
                 GeoFix? fix;
                 lock (_gate) { fix = _pending; }
+                if (fix is null && LastSentAt is { } sent && DateTimeOffset.UtcNow - sent > ReportInEvery) fix = LastFix;
                 if (fix is null || DateTimeOffset.UtcNow < nextSend) continue;
 
                 nextSend = DateTimeOffset.UtcNow + SendEvery;

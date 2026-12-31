@@ -261,7 +261,7 @@ public sealed record LiveSession(Guid RideId, string Status, Guid StartedBy, Dat
 
 public sealed record LiveRider(
     Guid MemberId, string DisplayName, bool IsLeader, double Latitude, double Longitude,
-    double? SpeedKmh, double? HeadingDegrees, double? AccuracyMetres, DateTimeOffset RecordedAt);
+    double? SpeedKmh, double? HeadingDegrees, double? AccuracyMetres, DateTimeOffset RecordedAt, bool SharingStopped = false);
 
 public sealed record SosAlert(
     Guid Id, Guid RideId, Guid MemberId, string MemberName, double? Latitude, double? Longitude, string? Message,

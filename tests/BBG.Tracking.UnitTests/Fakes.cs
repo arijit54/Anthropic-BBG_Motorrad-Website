@@ -29,6 +29,10 @@ internal sealed class InMemoryPositions : IRiderPositionRepository
         Task.FromResult(Items.SingleOrDefault(p => p.RideId == rideId && p.MemberId == memberId));
     public Task<IReadOnlyList<RiderPosition>> ListForRideAsync(Guid rideId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<RiderPosition>>(Items.Where(p => p.RideId == rideId).ToList());
+    public Func<Guid, bool> IsLive { get; set; } = _ => true;
+    public Task<IReadOnlyList<RiderPosition>> ListSilentOnLiveRidesAsync(DateTimeOffset heardAfter, DateTimeOffset heardBefore, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<RiderPosition>>(Items.Where(p => IsLive(p.RideId) && p.ReceivedAt > heardAfter && p.ReceivedAt <= heardBefore
+            && p.SharingStoppedAt is null && p.OverdueSince is null).ToList());
     public void Add(RiderPosition position) => Items.Add(position);
     public Task DeleteForRideAsync(Guid rideId, CancellationToken cancellationToken) { Items.RemoveAll(p => p.RideId == rideId); return Task.CompletedTask; }
 }

@@ -91,12 +91,12 @@ public sealed class LiveRideConnection(TrackingHubAddress address, ITokenStore t
 
     private static Task Raise<T>(Func<T, Task>? handler, T value) => handler?.Invoke(value) ?? Task.CompletedTask;
 
-    /// <summary>Riders lose signal for minutes at a time; keep trying, backing off to every 30 seconds.</summary>
+    /// <summary>Riders lose signal for minutes at a time; keep trying, backing off to every 15 seconds.</summary>
     private sealed class KeepTrying : IRetryPolicy
     {
         private static readonly TimeSpan[] Delays = [TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10)];
 
         public TimeSpan? NextRetryDelay(RetryContext context) =>
-            context.PreviousRetryCount < Delays.Length ? Delays[context.PreviousRetryCount] : TimeSpan.FromSeconds(30);
+            context.PreviousRetryCount < Delays.Length ? Delays[context.PreviousRetryCount] : TimeSpan.FromSeconds(15);
     }
 }

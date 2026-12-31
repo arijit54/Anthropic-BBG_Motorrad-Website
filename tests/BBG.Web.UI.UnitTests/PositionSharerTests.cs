@@ -27,6 +27,23 @@ public sealed class PositionSharerTests
     }
 
     [Fact]
+    public async Task Switching_off_tells_the_club_so_silence_is_not_taken_for_trouble()
+    {
+        var api = new FakeTrackingApi();
+        var gps = new FakeLocationSource();
+        await using var sharer = new PositionSharer(api, gps);
+        await sharer.StartAsync(Ride);
+        await sharer.StopAsync();
+        Assert.Equal(0, api.Stops); // never shared anything
+
+        await sharer.StartAsync(Ride);
+        await gps.Emit(Fix(22.1));
+        await WaitUntil(() => sharer.State == SharingState.Sharing);
+        await sharer.StopAsync();
+        Assert.Equal(1, api.Stops);
+    }
+
+    [Fact]
     public async Task Stops_when_tracking_has_ended()
     {
         var api = new FakeTrackingApi { Reply = new ApiResult<PositionsAccepted>(null, "Live tracking has not been started for this ride.", HttpStatusCode.Conflict) };
@@ -92,6 +109,8 @@ public sealed class PositionSharerTests
             return Task.FromResult(Reply);
         }
 
+        public int Stops { get; private set; }
+        public Task<ApiResult> StopSharingAsync(Guid rideId, CancellationToken ct = default) { Stops++; return Task.FromResult(new ApiResult(null, HttpStatusCode.NoContent)); }
         public Task<ApiResult<LiveRide>> GetLiveRideAsync(Guid rideId, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<ApiResult<LiveSession>> StartSessionAsync(Guid rideId, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<ApiResult<LiveSession>> EndSessionAsync(Guid rideId, CancellationToken ct = default) => throw new NotSupportedException();

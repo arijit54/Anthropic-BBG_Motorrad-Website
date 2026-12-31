@@ -159,10 +159,44 @@ public sealed class SosResolvedNotifier(INotificationDispatcher dispatcher, SosR
     }
 }
 
+/// <summary>
+/// Silence is not an emergency by itself (hills, a flat battery), so this informs without ringing. It names who to ask
+/// about and where they last were, since out there the leader may have to turn back.
+/// </summary>
+public sealed class RidersOverdueNotifier(INotificationDispatcher dispatcher) : IIntegrationEventHandler<RidersOverdue>
+{
+    public Task HandleAsync(RidersOverdue e, CancellationToken cancellationToken)
+    {
+        var title = e.Riders.Count == 1 ? $"{e.Riders[0].Name} hasn't been heard from" : $"{e.Riders.Count} riders haven't been heard from";
+        var push = string.Join(", ", e.Riders.Select(r => $"{r.Name}: {Format.Ago(e.At - r.LastHeardAt)}"));
+        var body = string.Join("\n", e.Riders.Select(r => $"{r.Name}: last heard from {Format.Ago(e.At - r.LastHeardAt)} ago, at {Format.MapLink(r.Latitude, r.Longitude)}"));
+        return dispatcher.SendToMembersAsync(e.RecipientIds, new NotificationMessage(
+            e.EventId, NotificationCategory.RiderOverdue, title,
+            $"{body}\nThey may only be out of coverage. Try calling, and ask riders near them on \"{e.RideTitle}\".",
+            new PushContent($"{(e.Riders.Count == 1 ? $"Silent for {Format.Ago(e.At - e.Riders[0].LastHeardAt)}" : push)}. Maybe no coverage: check on them. Tap for the last position.",
+                Links.LiveRide(e.RideId), Links.OverdueKey(e.RideId))),
+            cancellationToken);
+    }
+}
+
+public sealed class RiderBackInContactNotifier(INotificationDispatcher dispatcher) : IIntegrationEventHandler<RiderBackInContact>
+{
+    public Task HandleAsync(RiderBackInContact e, CancellationToken cancellationToken) =>
+        dispatcher.SendToMembersAsync(e.RecipientIds, new NotificationMessage(
+            e.EventId, NotificationCategory.RiderBackInContact,
+            $"{e.MemberName} is back in contact",
+            $"{e.MemberName}'s phone is reporting again on \"{e.RideTitle}\".",
+            new PushContent($"Reporting again on {e.RideTitle}. Tap for the live map.", Links.LiveRide(e.RideId), Links.OverdueKey(e.MemberId))),
+            cancellationToken);
+}
+
 /// <summary>Paths in the website and app that a push notification opens.</summary>
 internal static class Links
 {
     public static string LiveRide(Guid rideId) => $"rides/{rideId}/live";
+
+    /// <summary>Also within 32 characters.</summary>
+    public static string OverdueKey(Guid id) => $"{id:N}"[..24] + "-overdue";
 
     /// <summary>32 characters: Web Push limits a topic to 32 URL-safe characters.</summary>
     public static string SosKey(Guid alertId) => alertId.ToString("N");

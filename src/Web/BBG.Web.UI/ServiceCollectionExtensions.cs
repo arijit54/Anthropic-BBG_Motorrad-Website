@@ -54,6 +54,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDeviceStore, LocalDeviceStore>();
         services.AddScoped<SessionKeeper>();
         services.AddScoped<SosOutbox>();
+        services.AddScoped<SavedRides>();
 
         // SOS alerts as push notifications.
         services.AddScoped<IPushRegistrar, TPushRegistrar>();

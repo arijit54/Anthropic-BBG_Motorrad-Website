@@ -7,7 +7,8 @@
     <base href="/" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500..800&family=Inter:wght@400..700&display=swap" />
+    <!-- Fetched on the side: with a dead signal the app must not wait for its typeface. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500..800&family=Inter:wght@400..700&display=swap" media="print" onload="this.media='all'" />
     <link rel="stylesheet" href="_content/BBG.Web.UI/css/tokens.css" />
     <link rel="stylesheet" href="_content/BBG.Web.UI/css/app.css" />
     <script src="_content/BBG.Web.UI/js/chrome.js" defer></script>

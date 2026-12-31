@@ -18,7 +18,12 @@ public sealed class RiderPosition
     public double? HeadingDegrees { get; private set; }
     public double? AccuracyMetres { get; private set; }
     public DateTimeOffset RecordedAt { get; private set; }
+    /// <summary>When the rider's phone was last heard from, whether or not it had moved.</summary>
     public DateTimeOffset ReceivedAt { get; private set; }
+    /// <summary>Set while the rider has switched sharing off on purpose.</summary>
+    public DateTimeOffset? SharingStoppedAt { get; private set; }
+    /// <summary>Set once the leader was told this rider has gone silent, until they are heard from again.</summary>
+    public DateTimeOffset? OverdueSince { get; private set; }
 
     public static RiderPosition First(Guid rideId, Guid memberId, string displayName, PositionFix fix, DateTimeOffset now)
     {
@@ -46,4 +51,23 @@ public sealed class RiderPosition
         ReceivedAt = now;
         return true;
     }
+
+    /// <summary>The phone reported in.</summary>
+    /// <returns><c>true</c> when the leader had been told this rider was silent, and should now hear they are back.</returns>
+    public bool HeardFrom(DateTimeOffset now)
+    {
+        var wasOverdue = OverdueSince is not null;
+        (ReceivedAt, SharingStoppedAt, OverdueSince) = (now, null, null);
+        return wasOverdue;
+    }
+
+    /// <returns><c>false</c> when sharing was already off.</returns>
+    public bool StopSharing(DateTimeOffset now)
+    {
+        if (SharingStoppedAt is not null) return false;
+        (SharingStoppedAt, OverdueSince) = (now, null);
+        return true;
+    }
+
+    public void MarkOverdue(DateTimeOffset now) => OverdueSince ??= now;
 }

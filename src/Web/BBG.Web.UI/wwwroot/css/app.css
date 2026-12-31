@@ -594,7 +594,13 @@ button.chip.on { background: var(--bbg-text); color: var(--bbg-bg-base); border-
 .rider-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 4px; background: none; border: 0;
     border-bottom: 1px solid var(--bbg-border); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .rider-list li:last-child .rider-row { border-bottom: 0; }
-.rider-row.stale { opacity: .6; }
+.rider-row.stale { opacity: .75; }
+.rider-row .overdue { color: var(--bbg-warning); font-weight: 600; }
+.offline-note { display: flex; gap: 12px; align-items: flex-start; padding: 14px 18px; margin: 0 0 20px; border: 1px solid var(--bbg-warning); border-radius: 16px;
+    background: color-mix(in srgb, var(--bbg-warning) 10%, var(--bbg-bg-card)); }
+.offline-note p { margin: 0; }
+.live-stops summary { cursor: pointer; }
+.live-stops ol { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 8px; }
 .rider-row .grow { display: flex; flex-direction: column; min-width: 0; }
 .rider-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none;
@@ -607,6 +613,10 @@ button.chip.on { background: var(--bbg-text); color: var(--bbg-bg-base); border-
 .distance-from select { flex: 1; min-width: 0; width: auto; min-height: 44px; margin: 0; }
 .gap-line { stroke: var(--bbg-accent); stroke-width: 3; stroke-dasharray: 2 8; stroke-linecap: round; opacity: .9;
     filter: drop-shadow(0 0 1.5px rgb(0 0 0 / .9)); }
+.live-route { stroke: var(--bbg-silver); stroke-width: 4; stroke-opacity: .45; stroke-linecap: round; stroke-linejoin: round; }
+.live-stop { stroke: #0A0A0A; stroke-width: 2; fill: var(--bbg-silver); fill-opacity: 1; }
+/* Where a rider who went silent may be by now. */
+.live-ahead { stroke: var(--bbg-warning); stroke-width: 7; stroke-opacity: .75; stroke-dasharray: 1 12; stroke-linecap: round; }
 .gap-line.stale, .gap-label.stale { opacity: .45; }
 .gap-label span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; padding: 3px 9px; border-radius: 999px;
     background: var(--bbg-bg-base); color: var(--bbg-accent); border: 1px solid var(--bbg-accent); font: 700 13px var(--bbg-font-display); }

@@ -21,3 +21,14 @@ public sealed record SosAcknowledged(
 public sealed record SosResolved(
     Guid AlertId, Guid RideId, string RideTitle, Guid MemberId, string MemberName,
     string ResolvedByName, bool ResolvedByRider, IReadOnlyList<Guid> RecipientIds) : IntegrationEvent;
+
+/// <summary>A rider whose phone has gone silent, and where it last was.</summary>
+public sealed record OverdueRider(Guid MemberId, string Name, DateTimeOffset LastHeardAt, double Latitude, double Longitude);
+
+/// <summary>Tracking → Notifications: riders on a live ride have not been heard from for a while. Recipients: the leader, or everyone else when the leader is one of them.</summary>
+public sealed record RidersOverdue(
+    Guid RideId, string RideTitle, DateTimeOffset At, IReadOnlyList<OverdueRider> Riders, IReadOnlyList<Guid> RecipientIds) : IntegrationEvent;
+
+/// <summary>Tracking → Notifications: a rider reported as silent is heard from again.</summary>
+public sealed record RiderBackInContact(
+    Guid RideId, string RideTitle, Guid MemberId, string MemberName, IReadOnlyList<Guid> RecipientIds) : IntegrationEvent;

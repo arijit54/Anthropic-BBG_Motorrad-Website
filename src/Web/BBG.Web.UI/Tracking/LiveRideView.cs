@@ -33,6 +33,14 @@ public sealed class LiveRideView
 
     public SosAlert? OpenAlertOf(Guid memberId) => _alerts.Values.FirstOrDefault(a => a.MemberId == memberId);
 
+    /// <summary>Silent for so long that someone should check on them. The service tells the leader after the same time.</summary>
+    public static readonly TimeSpan OverdueAfter = TimeSpan.FromMinutes(30);
+
+    public static bool IsOverdue(LiveRider rider, DateTimeOffset now) => !rider.SharingStopped && now - rider.RecordedAt > OverdueAfter;
+
+    /// <summary>What is on the page now, to keep on the phone.</summary>
+    public LiveRide ToSnapshot() => new(RideId, Title, LeaderId, IAmLeader, Session, Riders, OpenAlerts);
+
     public static bool IsStale(LiveRider rider, DateTimeOffset now) => now - rider.RecordedAt > StaleAfter;
 
     /// <summary>Replaces everything with a fresh snapshot (first load, and after every reconnect).</summary>
@@ -57,7 +65,7 @@ public sealed class LiveRideView
     {
         foreach (var position in positions)
         {
-            if (!_riders.TryGetValue(position.MemberId, out var known) || position.RecordedAt > known.RecordedAt)
+            if (!_riders.TryGetValue(position.MemberId, out var known) || position.RecordedAt >= known.RecordedAt)
             {
                 _riders[position.MemberId] = position;
             }

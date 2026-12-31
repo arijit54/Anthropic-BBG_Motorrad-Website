@@ -94,6 +94,8 @@ public interface ITrackingApi
     Task<ApiResult<LiveSession>> StartSessionAsync(Guid rideId, CancellationToken ct = default);
     Task<ApiResult<LiveSession>> EndSessionAsync(Guid rideId, CancellationToken ct = default);
     Task<ApiResult<PositionsAccepted>> ReportPositionsAsync(Guid rideId, IReadOnlyList<GeoFix> positions, CancellationToken ct = default);
+    /// <summary>Sharing was switched off on purpose, so silence from here on is no reason to worry.</summary>
+    Task<ApiResult> StopSharingAsync(Guid rideId, CancellationToken ct = default);
     Task<ApiResult<SosAlert>> RaiseSosAsync(Guid rideId, WaitingSos sos, CancellationToken ct = default);
     Task<ApiResult<SosAlert>> AcknowledgeSosAsync(Guid alertId, CancellationToken ct = default);
     Task<ApiResult<SosAlert>> ResolveSosAsync(Guid alertId, CancellationToken ct = default);
@@ -306,6 +308,9 @@ internal sealed class TrackingApi(HttpClient http) : ITrackingApi
     public async Task<ApiResult<PositionsAccepted>> ReportPositionsAsync(Guid rideId, IReadOnlyList<GeoFix> positions, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync<PositionsAccepted>(
             await http.PostAsJsonAsync($"api/tracking/rides/{rideId}/positions", new { positions }, ct), ct);
+
+    public async Task<ApiResult> StopSharingAsync(Guid rideId, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync(await http.PostAsync($"api/tracking/rides/{rideId}/positions/stop", null, ct), ct);
 
     public async Task<ApiResult<SosAlert>> RaiseSosAsync(Guid rideId, WaitingSos sos, CancellationToken ct = default) =>
         await SendAsync<SosAlert>(

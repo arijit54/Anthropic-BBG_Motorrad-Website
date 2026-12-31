@@ -9,7 +9,7 @@ internal static class Mapping
 
     public static RiderPositionDto ToDto(this RiderPosition p, RideRoster roster) => new(
         p.MemberId, p.DisplayName, p.MemberId == roster.LeaderId, p.Latitude, p.Longitude,
-        p.SpeedKmh, p.HeadingDegrees, p.AccuracyMetres, p.RecordedAt);
+        p.SpeedKmh, p.HeadingDegrees, p.AccuracyMetres, p.RecordedAt, p.SharingStoppedAt is not null);
 
     public static SosAlertDto ToDto(this SosAlert a) => new(
         a.Id, a.RideId, a.MemberId, a.MemberName, a.Latitude, a.Longitude, a.Message,

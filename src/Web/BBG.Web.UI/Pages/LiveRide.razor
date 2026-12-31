@@ -7,6 +7,7 @@
 @inject IRidesApi Rides
 @inject ILocationSource Location
 @inject SosOutbox Outbox
+@inject SavedRides Saved
 @inject SessionKeeper Session
 @inject LiveRideFactory Live
 
@@ -31,6 +32,14 @@
 
     <ErrorAlert Message="@_error" />
 
+    @if (_view is not null && NoSignal)
+    {
+        <div class="offline-note" role="status">
+            <Icon Name="live" Size="20" StrokeWidth="2" />
+            <p><strong>No connection.</strong> This is what your phone last knew@(_asOf is { } asOf ? $", at {asOf.LocalDateTime:HH:mm}" : ""). SOS still works: it is sent as soon as there is signal.</p>
+        </div>
+    }
+
     @if (_view is null)
     {
         @if (_loadError is not null)
@@ -50,6 +59,7 @@
     {
         <div class="live-layout">
             <LiveMap @ref="_map" Riders="_view.Riders" Gaps="_distances.Gaps(_view.Riders)" Alerts="_view.OpenAlerts" MeId="_me" Now="_now"
+                     Route="@_ride?.RouteGeometry" Stops="_ride?.Stops" Ahead="_ahead.Values.ToList()"
                      EmptyText="@(_view.IsLive ? "No one is sharing their position yet." : "The map comes alive when the ride leader starts live tracking.")" />
 
             <div class="live-side">
@@ -175,7 +185,15 @@
                                         <span class="mini-avatar @(rider.IsLeader ? "leader" : "")" aria-hidden="true">@Initials(rider.DisplayName)</span>
                                         <span class="grow">
                                             <span class="rider-name">@rider.DisplayName@(rider.MemberId == _me ? " (you)" : "")</span>
-                                            <span class="small muted">@(rider.IsLeader ? "Leader · " : "")@(stale ? $"last seen {Ago(rider.RecordedAt)}" : Ago(rider.RecordedAt))@(rider.SpeedKmh is { } speed && !stale ? $" · {Math.Round(speed)} km/h" : "")</span>
+                                            <span class="small muted">@(rider.IsLeader ? "Leader · " : "")@(rider.SharingStopped ? $"stopped sharing · last seen {Ago(rider.RecordedAt)}" : stale ? $"last seen {Ago(rider.RecordedAt)}" : Ago(rider.RecordedAt))@(rider.SpeedKmh is { } speed && !stale && !rider.SharingStopped ? $" · {Math.Round(speed)} km/h" : "")</span>
+                                            @if (LiveRideView.IsOverdue(rider, _now) && rider.MemberId != _me)
+                                            {
+                                                <span class="small overdue">Not heard from for @Length(_now - rider.RecordedAt)</span>
+                                            }
+                                            @if (_ahead.TryGetValue(rider.MemberId, out var ahead))
+                                            {
+                                                <span class="small muted">@(ahead.ToTheEnd ? "Could have reached the end of the route by now" : $"Could be up to about {Math.Round(ahead.Km)} km further along the route")</span>
+                                            }
                                         </span>
                                         @if (from is not null && rider.MemberId != from.MemberId)
                                         {
@@ -188,6 +206,19 @@
                         </ul>
                     }
                 </section>
+
+                @if (_ride is { HasRoute: true } plan)
+                {
+                    <details class="card live-stops" open="@(_view.Riders.Count == 0)">
+                        <summary class="label">Route · @plan.Stops!.Count stops · @plan.DistanceKm km</summary>
+                        <ol>
+                            @foreach (var stop in plan.Stops!)
+                            {
+                                <li><button type="button" class="link" @onclick="() => _map!.FocusAsync(stop.Latitude, stop.Longitude)">@stop.Name</button></li>
+                            }
+                        </ol>
+                    </details>
+                }
             </div>
         </div>
     }
@@ -198,6 +229,11 @@
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private LiveRideView? _view;
+    private RideDetails? _ride;
+    private DateTimeOffset? _asOf;          // when the server last answered, for "what your phone last knew"
+    private readonly DateTimeOffset _opened = DateTimeOffset.UtcNow;
+    private bool _fresh;                    // the server answered in this visit
+    private Dictionary<Guid, RoadAhead> _ahead = [];
     private LiveMap? _map;
     private Guid? _me;
     private Guid? _measureFrom;
@@ -217,6 +253,10 @@
         _view!.Riders.FirstOrDefault(r => r.MemberId == _measureFrom)
         ?? _view.Riders.FirstOrDefault(r => r.MemberId == _me)
         ?? _view.Riders.FirstOrDefault();
+
+    /// <summary>Not on every blip: only once the server has been out of reach for a little while. Polling, it answers every 15 s.</summary>
+    private bool NoSignal => _connection != LiveConnectionState.Connected
+        && _now - (_asOf > _opened ? _asOf.Value : _opened) > TimeSpan.FromSeconds(_fresh ? 45 : 8);
 
     private SosAlert? MyAlert => _me is { } me ? _view?.OpenAlertOf(me) : null;
 
@@ -241,15 +281,26 @@
     {
         if (AuthState is not null && Guid.TryParse((await AuthState).User.FindFirst("sub")?.Value, out var me)) _me = me;
 
-        var result = await Tracking.GetLiveRideAsync(RideId);
-        if (!result.IsSuccess)
+        // What the phone kept from last time shows at once; without signal it is all there is.
+        if (await Saved.GetAsync(RideId, _me) is { } saved)
         {
-            _loadError = result.Error;
-            return;
+            (_view, _ride, _asOf) = (new LiveRideView(saved.Live), saved.Ride, saved.SavedAt);
+            _distances = new RiderDistances(saved.Ride?.RouteGeometry);
+            StateHasChanged();
         }
-        _view = new LiveRideView(result.Value!);
+        else
+        {
+            var result = await FirstAnswerAsync();
+            if (!result.IsSuccess)
+            {
+                _loadError = result.Error;
+                return;
+            }
+            _view = new LiveRideView(result.Value!);
+            Answered();
+        }
 
-        Hub.Snapshot += s => OnUi(() => _view.Reset(s));
+        Hub.Snapshot += s => OnUi(() => { _view.Reset(s); Answered(); });
         Hub.SessionChanged += s => OnUi(() => OnSessionChanged(s));
         Hub.PositionsChanged += p => OnUi(() => _view.Apply(p));
         Hub.SosChanged += a => OnUi(() => _view.Apply(a));
@@ -259,19 +310,73 @@
         Outbox.Delivered += OnDelivered;
 
         await Location.PrepareAsync();
-        await Hub.ConnectAsync(RideId, _life.Token);
         _ = TickAsync(_life.Token);
-        await LoadRouteAsync();
+        _ = PollAsync(_life.Token);
+        await Hub.ConnectAsync(RideId, _life.Token);
     }
+
+    private async Task<ApiResult<BBG.Web.UI.Api.LiveRide>> FirstAnswerAsync()
+    {
+        try { return await Tracking.GetLiveRideAsync(RideId, _life.Token); }
+        catch (Exception) { return new ApiResult<BBG.Web.UI.Api.LiveRide>(null, "No connection. Open this page once with signal, and it works without it afterwards.", 0); }
+    }
+
+    private void Answered() => (_fresh, _asOf) = (true, DateTimeOffset.UtcNow);
 
     /// <summary>The planned road, to measure distances along. Without it they are straight lines.</summary>
     private async Task LoadRouteAsync()
     {
         var ride = await Rides.GetAsync(RideId);
-        if (ride.Value?.RouteGeometry is { } road) _distances = new RiderDistances(road);
+        if (ride.Value is not { } details) return;
+        if (details.RouteGeometry != _ride?.RouteGeometry) _distances = new RiderDistances(details.RouteGeometry);
+        _ride = details;
+        await SaveAsync();
     }
 
-    /// <summary>Keeps "x seconds ago" honest, and falls back to polling the snapshot while the hub is down.</summary>
+    /// <summary>Kept on the phone for the next stretch without signal.</summary>
+    private Task SaveAsync() => _me is { } me && _fresh
+        ? Saved.SaveAsync(new SavedRide(me, _ride, _view!.ToSnapshot(), _asOf!.Value))
+        : Task.CompletedTask;
+
+    /// <summary>Asks the server for everything while the hub is down. On its own, because without signal an answer can take minutes.</summary>
+    private async Task PollAsync(CancellationToken ct)
+    {
+        var routeLoaded = false;
+        try
+        {
+            for (var round = 0; ; round++)
+            {
+                if (Hub.State != LiveConnectionState.Connected && round > 0)
+                {
+                    using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    limit.CancelAfter(TimeSpan.FromSeconds(12));
+                    try
+                    {
+                        var fresh = await Tracking.GetLiveRideAsync(RideId, limit.Token);
+                        if (fresh.IsSuccess) await OnUi(() => { _view!.Reset(fresh.Value!); Answered(); });
+                        else if (fresh.Status is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.NotFound)
+                        {
+                            // Off this ride since: what was kept is no longer this rider's to see.
+                            await Saved.RemoveAsync(RideId);
+                            await OnUi(() => (_view, _loadError) = (null, fresh.Error));
+                            return;
+                        }
+                    }
+                    catch (Exception) when (!ct.IsCancellationRequested) { }
+                    if (round % 2 == 0) await Hub.ConnectAsync(RideId, ct);
+                }
+                if (!routeLoaded && _fresh)
+                {
+                    try { await LoadRouteAsync(); routeLoaded = _ride is not null; }
+                    catch (Exception) when (!ct.IsCancellationRequested) { }
+                }
+                await Task.Delay(TimeSpan.FromSeconds(routeLoaded || round > 2 ? 15 : 3), ct);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    /// <summary>Keeps "x seconds ago" and this rider's own place honest, and what is kept on the phone current.</summary>
     private async Task TickAsync(CancellationToken ct)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
@@ -280,13 +385,10 @@
         {
             while (await timer.WaitForNextTickAsync(ct))
             {
-                if (Hub.State == LiveConnectionState.Offline && ++ticks % 3 == 0)
-                {
-                    var fresh = await Tracking.GetLiveRideAsync(RideId, ct);
-                    if (fresh.IsSuccess) _view!.Reset(fresh.Value!);
-                    if (ticks % 6 == 0) await Hub.ConnectAsync(RideId, ct);
-                }
-                await OnUi(() => { });
+                if (_view is null) return;
+                if (Hub.State == LiveConnectionState.Connected) _asOf = DateTimeOffset.UtcNow;
+                await OnUi(ShowMyself);
+                if (++ticks % 6 == 0 && Hub.State == LiveConnectionState.Connected) await SaveAsync();
                 _ = Session.KeepAsync(ct);
             }
         }
@@ -297,12 +399,29 @@
     {
         change();
         _now = DateTimeOffset.UtcNow;
+        _ahead = _view is null ? [] : _view.Riders
+            .Where(r => r.MemberId != _me && !r.SharingStopped && LiveRideView.IsStale(r, _now))
+            .Select(r => (r.MemberId, Ahead: _distances.Ahead(r, PlannedKmh * Math.Min((_now - r.RecordedAt).TotalHours, 3))))
+            .Where(r => r.Ahead is not null).ToDictionary(r => r.MemberId, r => r.Ahead!);
         StateHasChanged();
     });
+
+    /// <summary>The ride's planned pace, kept to what motorcycles do on these roads.</summary>
+    private double PlannedKmh => _ride is { DurationMinutes: > 0 } r ? Math.Clamp(r.DistanceKm * 60.0 / r.DurationMinutes.Value, 20, 70) : 40;
+
+    /// <summary>Without signal the others don't see me move, but my own map should.</summary>
+    private void ShowMyself()
+    {
+        if (Sharer is { IsOn: true, LastFix: { } fix } && _view!.Riders.FirstOrDefault(r => r.MemberId == _me) is { } me)
+            _view.Apply([me with { Latitude = fix.Latitude, Longitude = fix.Longitude, SpeedKmh = fix.SpeedKmh, HeadingDegrees = fix.HeadingDegrees, RecordedAt = fix.RecordedAt }]);
+    }
+
+    private static string Length(TimeSpan time) => time.TotalMinutes < 90 ? $"{(int)time.TotalMinutes} min" : $"{time.TotalHours:0.#} hours";
 
     private void OnSessionChanged(LiveSession session)
     {
         _view!.Apply(session);
+        _ = SaveAsync();
         if (!session.IsLive && Sharer.IsOn) _ = Sharer.StopAsync(SharingState.Stopped, "Live tracking has ended.");
     }
 

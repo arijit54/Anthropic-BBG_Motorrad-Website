@@ -13,6 +13,8 @@ public static class DependencyInjection
         services.AddScoped<ICommandHandler<StartLiveSessionCommand, RideSessionDto>, StartLiveSessionHandler>();
         services.AddScoped<ICommandHandler<EndLiveSessionCommand, RideSessionDto>, EndLiveSessionHandler>();
         services.AddScoped<ICommandHandler<ReportPositionsCommand, PositionsAccepted>, ReportPositionsHandler>();
+        services.AddScoped<ICommandHandler<FindOverdueRidersCommand, int>, FindOverdueRidersHandler>();
+        services.AddScoped<ICommandHandler<StopSharingCommand>, StopSharingHandler>();
         services.AddScoped<ICommandHandler<RaiseSosCommand, SosAlertDto>, RaiseSosHandler>();
         services.AddScoped<ICommandHandler<AcknowledgeSosCommand, SosAlertDto>, AcknowledgeSosHandler>();
         services.AddScoped<ICommandHandler<ResolveSosCommand, SosAlertDto>, ResolveSosHandler>();
