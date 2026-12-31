@@ -12,7 +12,11 @@ namespace BBG.Tracking.Application.UseCases;
 /// bookkeeping reasons. The alert is stored and the SosRaised event enqueued in one transaction
 /// (outbox), so the notification is sent even if the broker is down at that moment.
 /// </summary>
-public sealed record RaiseSosCommand(Guid RideId, Caller Caller, double? Latitude, double? Longitude, string? Message) : ICommand<SosAlertDto>;
+/// <param name="AlertId">The phone's own id for this SOS. A phone in and out of signal may send it several times.</param>
+/// <param name="PressedAt">When the rider pressed it, which can be long before the phone found signal.</param>
+public sealed record RaiseSosCommand(
+    Guid RideId, Caller Caller, double? Latitude, double? Longitude, string? Message,
+    Guid? AlertId = null, DateTimeOffset? PressedAt = null) : ICommand<SosAlertDto>;
 
 internal sealed class RaiseSosHandler(
     IRideRosterProvider rosters, ISosAlertRepository alerts, IIntegrationEventOutbox outbox,
@@ -33,23 +37,37 @@ internal sealed class RaiseSosHandler(
         if (roster.IsFailure) return roster.Error;
 
         var now = clock.GetUtcNow();
+        var alertId = command.AlertId;
+        if (alertId is { } id && await alerts.GetAsync(id, cancellationToken) is { } known)
+        {
+            // This very SOS already arrived (its reply was lost on the way). Never raise it again, least of all once closed.
+            if (known.MemberId == command.Caller.Id && known.RideId == command.RideId && known.IsResolved) return known.ToDto();
+            alertId = null;
+        }
+
         var alert = await alerts.FindUnresolvedAsync(command.RideId, command.Caller.Id, cancellationToken);
+        bool ring;
         if (alert is not null)
         {
-            // Pressed again: update the open alert; responders already know, so no second broadcast.
-            var refreshed = alert.Refresh(location, command.Message, now);
+            // Pressed again: update the open alert. Responders already know, unless that was a while ago.
+            var refreshed = alert.Refresh(location, command.Message, now, command.PressedAt);
             if (refreshed.IsFailure) return refreshed.Error;
+            ring = refreshed.Value;
         }
         else
         {
-            var raised = SosAlert.Raise(command.RideId, command.Caller.Id, command.Caller.Name, location, command.Message, now);
+            var raised = SosAlert.Raise(command.RideId, command.Caller.Id, command.Caller.Name, location, command.Message, now, alertId, command.PressedAt);
             if (raised.IsFailure) return raised.Error;
             alert = raised.Value;
             alerts.Add(alert);
+            ring = true;
+        }
 
+        if (ring)
+        {
             var r = roster.Value;
             outbox.Enqueue(new SosRaised(alert.Id, r.RideId, r.Title, alert.MemberId, alert.MemberName,
-                alert.Latitude, alert.Longitude, alert.Message, alert.RaisedAt, r.EveryoneExcept(alert.MemberId)));
+                alert.Latitude, alert.Longitude, alert.Message, alert.RaisedAt, r.EveryoneExcept(alert.MemberId), alert.PressedAt));
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

@@ -67,4 +67,24 @@ public class IdentityTests
         Assert.Equal(IdentityErrors.InvalidCredentials, unknownUser.Error);
         Assert.True(ok.IsSuccess);
     }
+
+    [Fact]
+    public async Task A_session_is_prolonged_for_a_day_but_not_past_a_password_change()
+    {
+        var clock = FixedClock.At(2026, 1, 2);
+        var email = EmailAddress.Create("rider@bbg.example").Value;
+        var account = UserAccount.Create(email, "Rider", "hash", UserRole.Member, clock.Now.AddDays(-9)).Value;
+        _accounts.Add(account);
+        var handler = new RenewSessionHandler(_accounts, new FakeTokens(), clock);
+        Task<BBG.BuildingBlocks.Common.Results.Result<AuthResult>> Renew(double hoursAgo) =>
+            handler.HandleAsync(new RenewSessionCommand(account.Id, clock.Now.AddHours(-hoursAgo)), default);
+
+        Assert.True((await Renew(20)).IsSuccess);
+        Assert.Equal(IdentityErrors.SessionTooOld, (await Renew(25)).Error);
+
+        account.ChangePasswordHash("other", clock.Now.AddHours(-1));
+        Assert.Equal(IdentityErrors.SessionTooOld, (await Renew(20)).Error);
+        Assert.True((await Renew(0.5)).IsSuccess);
+        Assert.Equal(IdentityErrors.AccountNotFound, (await handler.HandleAsync(new RenewSessionCommand(Guid.NewGuid(), clock.Now), default)).Error);
+    }
 }

@@ -10,7 +10,7 @@ namespace BBG.Tracking.Api.Endpoints;
 internal sealed class TrackingEndpoints : IEndpointModule
 {
     public sealed record ReportPositionsRequest(IReadOnlyList<PositionReport> Positions);
-    public sealed record RaiseSosRequest(double? Latitude, double? Longitude, string? Message);
+    public sealed record RaiseSosRequest(double? Latitude, double? Longitude, string? Message, Guid? AlertId = null, DateTimeOffset? PressedAt = null);
 
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
@@ -33,7 +33,7 @@ internal sealed class TrackingEndpoints : IEndpointModule
 
         rides.MapPost("/sos", async (Guid rideId, RaiseSosRequest body, ClaimsPrincipal user,
                 ICommandHandler<RaiseSosCommand, SosAlertDto> handler, CancellationToken ct) =>
-            (await handler.HandleAsync(new RaiseSosCommand(rideId, user.ToCaller(), body.Latitude, body.Longitude, body.Message), ct))
+            (await handler.HandleAsync(new RaiseSosCommand(rideId, user.ToCaller(), body.Latitude, body.Longitude, body.Message, body.AlertId, body.PressedAt), ct))
                 .ToHttpResult(r => Results.Created($"/api/tracking/sos/{r.Id}", r)));
 
         var sos = app.MapGroup("/api/tracking/sos/{alertId:guid}").WithTags("SOS").RequireAuthorization();

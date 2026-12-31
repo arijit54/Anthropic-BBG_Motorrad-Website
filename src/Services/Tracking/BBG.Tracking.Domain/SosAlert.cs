@@ -13,11 +13,14 @@ public enum SosStatus
 
 /// <summary>
 /// A rider's emergency call on a ride. Open → Acknowledged → Resolved, or Open → Resolved.
-/// Pressing SOS again while an alert is unresolved updates that alert instead of creating a new one.
+/// Pressing SOS again while an alert is unresolved updates that alert instead of creating a new one; if it has been
+/// quiet for a while it opens afresh, so an old alert nobody closed never swallows a new emergency.
 /// </summary>
 public sealed class SosAlert
 {
     public const int MaxMessageLength = 280;
+    public static readonly TimeSpan RingAgainAfter = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan DelayWorthTelling = TimeSpan.FromMinutes(1);
 
     private SosAlert() { } // EF Core
 
@@ -29,7 +32,10 @@ public sealed class SosAlert
     public double? Longitude { get; private set; }
     public string? Message { get; private set; }
     public SosStatus Status { get; private set; }
+    /// <summary>When the club heard about it.</summary>
     public DateTimeOffset RaisedAt { get; private set; }
+    /// <summary>When the rider pressed SOS, if the phone had to wait for signal before it could be sent.</summary>
+    public DateTimeOffset? PressedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
     public Guid? AcknowledgedBy { get; private set; }
     public string? AcknowledgedByName { get; private set; }
@@ -40,14 +46,17 @@ public sealed class SosAlert
 
     public bool IsResolved => Status == SosStatus.Resolved;
 
-    public static Result<SosAlert> Raise(Guid rideId, Guid memberId, string memberName, GeoPoint? location, string? message, DateTimeOffset now)
+    /// <param name="id">Chosen by the phone, so sending the same SOS again after a lost reply is recognised.</param>
+    public static Result<SosAlert> Raise(
+        Guid rideId, Guid memberId, string memberName, GeoPoint? location, string? message, DateTimeOffset now,
+        Guid? id = null, DateTimeOffset? pressedAt = null)
     {
         var validated = ValidateMessage(message);
         if (validated.IsFailure) return validated.Error;
 
         return new SosAlert
         {
-            Id = Guid.NewGuid(),
+            Id = id is { } chosen && chosen != Guid.Empty ? chosen : Guid.NewGuid(),
             RideId = rideId,
             MemberId = memberId,
             MemberName = memberName,
@@ -56,20 +65,28 @@ public sealed class SosAlert
             Message = validated.Value,
             Status = SosStatus.Open,
             RaisedAt = now,
+            PressedAt = WhenDelayed(pressedAt, now),
             UpdatedAt = now
         };
     }
 
     /// <summary>The rider pressed SOS again: keep the alert, refresh where they are and what they said.</summary>
-    public Result Refresh(GeoPoint? location, string? message, DateTimeOffset now)
+    /// <returns><c>true</c> when everyone must be alerted again.</returns>
+    public Result<bool> Refresh(GeoPoint? location, string? message, DateTimeOffset now, DateTimeOffset? pressedAt = null)
     {
         var validated = ValidateMessage(message);
         if (validated.IsFailure) return validated.Error;
 
         if (location is { } point) (Latitude, Longitude) = (point.Latitude, point.Longitude);
         Message = validated.Value ?? Message;
+        var again = now - UpdatedAt >= RingAgainAfter;
+        if (again)
+        {
+            (Status, RaisedAt, PressedAt) = (SosStatus.Open, now, WhenDelayed(pressedAt, now));
+            (AcknowledgedBy, AcknowledgedByName, AcknowledgedAt) = (null, null, null);
+        }
         UpdatedAt = now;
-        return Result.Success();
+        return again;
     }
 
     /// <summary>Idempotent: the first responder is recorded; later acknowledgements change nothing.</summary>
@@ -99,6 +116,10 @@ public sealed class SosAlert
         UpdatedAt = now;
         return Result.Success();
     }
+
+    /// <summary>Only a real delay is worth telling; a phone clock that runs ahead says nothing.</summary>
+    private static DateTimeOffset? WhenDelayed(DateTimeOffset? pressedAt, DateTimeOffset now) =>
+        pressedAt is { } at && now - at >= DelayWorthTelling ? at.ToUniversalTime() : null;
 
     private static Result<string?> ValidateMessage(string? message)
     {

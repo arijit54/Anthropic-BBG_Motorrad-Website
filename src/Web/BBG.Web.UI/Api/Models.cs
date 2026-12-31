@@ -265,7 +265,8 @@ public sealed record LiveRider(
 
 public sealed record SosAlert(
     Guid Id, Guid RideId, Guid MemberId, string MemberName, double? Latitude, double? Longitude, string? Message,
-    string Status, DateTimeOffset RaisedAt, DateTimeOffset UpdatedAt, string? AcknowledgedByName, string? ResolvedByName)
+    string Status, DateTimeOffset RaisedAt, DateTimeOffset UpdatedAt, string? AcknowledgedByName, string? ResolvedByName,
+    DateTimeOffset? PressedAt = null)
 {
     public bool HasLocation => Latitude is not null && Longitude is not null;
 

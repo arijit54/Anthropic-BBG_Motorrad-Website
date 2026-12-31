@@ -8,6 +8,12 @@ internal sealed class BrowserLocationSource(IJSRuntime js) : ILocationSource, IA
 {
     private IJSObjectReference? _module;
 
+    public async Task PrepareAsync()
+    {
+        try { await ModuleAsync(); }
+        catch (JSException) { /* no signal already: tried again on use */ }
+    }
+
     public async Task<GeoFix?> GetCurrentAsync(TimeSpan timeout)
     {
         try

@@ -1,0 +1,73 @@
+@using BBG.Web.UI.Offline
+@inject IDeviceStore Store
+
+@* Ways to reach someone without mobile data: a ready-written text message, and 112. *@
+<div class="emergency-actions">
+    <a class="btn danger" href="tel:112"><Icon Name="phone" Size="18" StrokeWidth="2" /> Call 112</a>
+    <a class="btn" href="@SmsLink"><Icon Name="mail" Size="18" StrokeWidth="2" /> @(_contact is null ? "Text for help" : $"Text {_contact.Name}")</a>
+</div>
+@if (ShowContact)
+{
+    @if (_editing)
+    {
+        <form class="emergency-contact" @onsubmit="Save">
+            <label class="small">Name <input @bind="_name" maxlength="40" autocomplete="off" placeholder="e.g. the ride leader" /></label>
+            <label class="small">Phone <input @bind="_phone" type="tel" maxlength="20" autocomplete="off" placeholder="+91 …" /></label>
+            @if (_problem is not null) { <p class="small" role="alert" style="margin:0;color:var(--bbg-warning)">@_problem</p> }
+            <div class="actions" style="gap:8px">
+                <button class="btn primary" type="submit">Save</button>
+                @if (_contact is not null) { <button class="btn" type="button" @onclick="Remove">Remove</button> }
+                <button class="btn" type="button" @onclick="() => _editing = false">Cancel</button>
+            </div>
+        </form>
+    }
+    else
+    {
+        <p class="small muted" style="margin:8px 0 0">
+            @(_contact is null ? "The text is ready-written with your position. Choose who it goes to now, before you need it." : $"The text goes to {_contact.Name}, {_contact.Phone}. Kept on this phone only.")
+            <button type="button" class="link" @onclick="Edit">@(_contact is null ? "Set emergency contact" : "Change")</button>
+        </p>
+    }
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [Parameter] public string? Ride { get; set; }
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public double? Latitude { get; set; }
+    [Parameter] public double? Longitude { get; set; }
+    /// <summary>When SOS was pressed; now, when it wasn't.</summary>
+    [Parameter] public DateTimeOffset? At { get; set; }
+    [Parameter] public bool ShowContact { get; set; }
+
+    private EmergencyContact? _contact;
+    private string? _rider, _name, _phone, _problem;
+    private bool _editing;
+
+    private string SmsLink => EmergencyText.Link(EmergencyContact.Dialable(_contact?.Phone),
+        EmergencyText.Write(_rider, Ride, Message, Latitude, Longitude, At ?? DateTimeOffset.UtcNow));
+
+    protected override async Task OnInitializedAsync()
+    {
+        _contact = await Store.GetAsync<EmergencyContact>(EmergencyContact.Key);
+        if (AuthState is not null) _rider = (await AuthState).User.Identity?.Name;
+    }
+
+    private void Edit() => (_name, _phone, _problem, _editing) = (_contact?.Name, _contact?.Phone, null, true);
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(_name)) { _problem = "Enter a name."; return; }
+        if (EmergencyContact.Dialable(_phone) is null) { _problem = "Enter a phone number, with the country code if you can (+91…)."; return; }
+        _contact = new EmergencyContact(_name.Trim(), _phone!.Trim());
+        await Store.SetAsync(EmergencyContact.Key, _contact);
+        _editing = false;
+    }
+
+    private async Task Remove()
+    {
+        _contact = null;
+        await Store.RemoveAsync(EmergencyContact.Key);
+        _editing = false;
+    }
+}

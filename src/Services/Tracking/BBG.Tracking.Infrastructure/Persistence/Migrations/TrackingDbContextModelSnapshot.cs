@@ -18,7 +18,7 @@ namespace BBG.Tracking.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("tracking")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -165,6 +165,9 @@ namespace BBG.Tracking.Infrastructure.Persistence.Migrations
                     b.Property<string>("Message")
                         .HasMaxLength(280)
                         .HasColumnType("character varying(280)");
+
+                    b.Property<DateTimeOffset?>("PressedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset>("RaisedAt")
                         .HasColumnType("timestamp with time zone");

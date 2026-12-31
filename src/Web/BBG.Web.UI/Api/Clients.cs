@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using BBG.Web.UI.Offline;
 using Microsoft.JSInterop;
 
 namespace BBG.Web.UI.Api;
@@ -12,6 +13,9 @@ public interface IIdentityApi
 
     /// <summary>The signed-in member's account: e-mail address and whether it is verified.</summary>
     Task<ApiResult<AccountInfo>> GetMyAccountAsync(CancellationToken ct = default);
+
+    /// <summary>A fresh access token while the current one still works.</summary>
+    Task<ApiResult<AuthResponse>> RenewSessionAsync(CancellationToken ct = default);
     Task<ApiResult> VerifyEmailAsync(string token, CancellationToken ct = default);
     Task<ApiResult> ResendVerificationAsync(CancellationToken ct = default);
 
@@ -90,7 +94,7 @@ public interface ITrackingApi
     Task<ApiResult<LiveSession>> StartSessionAsync(Guid rideId, CancellationToken ct = default);
     Task<ApiResult<LiveSession>> EndSessionAsync(Guid rideId, CancellationToken ct = default);
     Task<ApiResult<PositionsAccepted>> ReportPositionsAsync(Guid rideId, IReadOnlyList<GeoFix> positions, CancellationToken ct = default);
-    Task<ApiResult<SosAlert>> RaiseSosAsync(Guid rideId, GeoFix? at, string? message, CancellationToken ct = default);
+    Task<ApiResult<SosAlert>> RaiseSosAsync(Guid rideId, WaitingSos sos, CancellationToken ct = default);
     Task<ApiResult<SosAlert>> AcknowledgeSosAsync(Guid alertId, CancellationToken ct = default);
     Task<ApiResult<SosAlert>> ResolveSosAsync(Guid alertId, CancellationToken ct = default);
 }
@@ -105,6 +109,9 @@ internal sealed class IdentityApi(HttpClient http) : IIdentityApi
 
     public async Task<ApiResult<AccountInfo>> GetMyAccountAsync(CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync<AccountInfo>(await http.GetAsync("api/identity/me", ct), ct);
+
+    public async Task<ApiResult<AuthResponse>> RenewSessionAsync(CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<AuthResponse>(await http.PostAsync("api/identity/session/renew", null, ct), ct);
 
     public async Task<ApiResult> VerifyEmailAsync(string token, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync(await http.PostAsJsonAsync("api/identity/verify-email", new { token }, ct), ct);
@@ -291,22 +298,32 @@ internal sealed class TrackingApi(HttpClient http) : ITrackingApi
         await ApiResponseReader.ReadAsync<LiveRide>(await http.GetAsync($"api/tracking/rides/{rideId}", ct), ct);
 
     public async Task<ApiResult<LiveSession>> StartSessionAsync(Guid rideId, CancellationToken ct = default) =>
-        await ApiResponseReader.ReadAsync<LiveSession>(await http.PostAsync($"api/tracking/rides/{rideId}/session/start", null, ct), ct);
+        await SendAsync<LiveSession>(() => http.PostAsync($"api/tracking/rides/{rideId}/session/start", null, ct), ct);
 
     public async Task<ApiResult<LiveSession>> EndSessionAsync(Guid rideId, CancellationToken ct = default) =>
-        await ApiResponseReader.ReadAsync<LiveSession>(await http.PostAsync($"api/tracking/rides/{rideId}/session/end", null, ct), ct);
+        await SendAsync<LiveSession>(() => http.PostAsync($"api/tracking/rides/{rideId}/session/end", null, ct), ct);
 
     public async Task<ApiResult<PositionsAccepted>> ReportPositionsAsync(Guid rideId, IReadOnlyList<GeoFix> positions, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync<PositionsAccepted>(
             await http.PostAsJsonAsync($"api/tracking/rides/{rideId}/positions", new { positions }, ct), ct);
 
-    public async Task<ApiResult<SosAlert>> RaiseSosAsync(Guid rideId, GeoFix? at, string? message, CancellationToken ct = default) =>
-        await ApiResponseReader.ReadAsync<SosAlert>(
-            await http.PostAsJsonAsync($"api/tracking/rides/{rideId}/sos", new { at?.Latitude, at?.Longitude, message }, ct), ct);
+    public async Task<ApiResult<SosAlert>> RaiseSosAsync(Guid rideId, WaitingSos sos, CancellationToken ct = default) =>
+        await SendAsync<SosAlert>(
+            () => http.PostAsJsonAsync($"api/tracking/rides/{rideId}/sos", new { sos.Latitude, sos.Longitude, sos.Message, AlertId = sos.Id, sos.PressedAt }, ct), ct);
 
     public async Task<ApiResult<SosAlert>> AcknowledgeSosAsync(Guid alertId, CancellationToken ct = default) =>
-        await ApiResponseReader.ReadAsync<SosAlert>(await http.PostAsync($"api/tracking/sos/{alertId}/acknowledge", null, ct), ct);
+        await SendAsync<SosAlert>(() => http.PostAsync($"api/tracking/sos/{alertId}/acknowledge", null, ct), ct);
 
     public async Task<ApiResult<SosAlert>> ResolveSosAsync(Guid alertId, CancellationToken ct = default) =>
-        await ApiResponseReader.ReadAsync<SosAlert>(await http.PostAsync($"api/tracking/sos/{alertId}/resolve", null, ct), ct);
+        await SendAsync<SosAlert>(() => http.PostAsync($"api/tracking/sos/{alertId}/resolve", null, ct), ct);
+
+    /// <summary>On the road the answer is often "no signal": that is a result (status 0), not a crash.</summary>
+    private static async Task<ApiResult<T>> SendAsync<T>(Func<Task<HttpResponseMessage>> send, CancellationToken ct)
+    {
+        try { return await ApiResponseReader.ReadAsync<T>(await send(), ct); }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            return new ApiResult<T>(default, "No connection. Try again when you have signal.", 0);
+        }
+    }
 }

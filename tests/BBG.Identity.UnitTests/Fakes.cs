@@ -41,7 +41,7 @@ internal sealed class PlainHasher : IPasswordHasher
 
 internal sealed class FakeTokens : ITokenIssuer
 {
-    public AccessToken IssueForUser(UserAccount account) => new($"user-token:{account.Id}", DateTimeOffset.MaxValue);
+    public AccessToken IssueForUser(UserAccount account, DateTimeOffset? signedInAt = null) => new($"user-token:{account.Id}", DateTimeOffset.MaxValue);
     public AccessToken IssueForService(string clientId) => new($"service-token:{clientId}", DateTimeOffset.MaxValue);
 }
 

@@ -50,13 +50,22 @@
     private bool _holding;
     private string? _reason;
 
+    /// <summary>Loaded with the button: there may be no signal left when it is needed.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await ModuleAsync(); } catch (JSException) { }
+    }
+
+    private async Task<IJSObjectReference> ModuleAsync() =>
+        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/BBG.Web.UI/js/hold.js");
+
     private async Task OnPointerDown(PointerEventArgs e)
     {
         var hold = BeginHold();
         try
         {
-            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/BBG.Web.UI/js/hold.js");
-            await _module.InvokeVoidAsync("capture", _button, e.PointerId);
+            await (await ModuleAsync()).InvokeVoidAsync("capture", _button, e.PointerId);
         }
         catch (JSException) { /* without capture the hold still works; releasing off the button just won't cancel it */ }
         await hold;

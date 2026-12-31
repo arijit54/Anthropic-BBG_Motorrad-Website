@@ -37,7 +37,8 @@ public sealed class SosRinger(IServiceScopeFactory scopes, TimeProvider clock, I
         try
         {
             var now = clock.GetUtcNow();
-            if (_stopped.ContainsKey(alertId) || now >= raisedAt + Limit) return false;
+            // Answered since it was raised. (An old alert can be raised again after an answer.)
+            if (_stopped.TryGetValue(alertId, out var stoppedAt) && stoppedAt >= raisedAt || now >= raisedAt + Limit) return false;
             _ringing[alertId] = new Ring(memberIds, title, content, raisedAt + Limit) { NextAt = now + Interval };
             return true;
         }

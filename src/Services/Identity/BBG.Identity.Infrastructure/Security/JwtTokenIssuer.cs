@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text;
 using BBG.Identity.Application.Abstractions;
@@ -12,12 +13,13 @@ internal sealed class JwtTokenIssuer(IOptions<JwtIssuerOptions> options, TimePro
 {
     private readonly JsonWebTokenHandler _handler = new();
 
-    public AccessToken IssueForUser(UserAccount account) => Issue(
+    public AccessToken IssueForUser(UserAccount account, DateTimeOffset? signedInAt = null) => Issue(
         [
             new Claim("sub", account.Id.ToString()),
             new Claim("email", account.Email.Value),
             new Claim("name", account.DisplayName),
             new Claim("role", "member"),
+            new Claim("auth_time", (signedInAt ?? clock.GetUtcNow()).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)),
             .. account.Role == UserRole.Admin ? new[] { new Claim("role", "admin") } : []
         ],
         options.Value.UserTokenLifetime);

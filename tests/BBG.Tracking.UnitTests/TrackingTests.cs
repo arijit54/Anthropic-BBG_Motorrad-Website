@@ -175,6 +175,70 @@ public class TrackingTests
         var down = await Raise().HandleAsync(new RaiseSosCommand(RideId, Asha, null, null, null), default);
         Assert.Equal(ErrorType.Unavailable, down.Error.Type);
     }
+
+    [Fact]
+    public async Task An_sos_sent_again_after_a_lost_reply_stays_one_alert()
+    {
+        var id = Guid.NewGuid();
+        var command = new RaiseSosCommand(RideId, Asha, 27.3, 88.6, "Crash", id, _clock.Now);
+        var first = await Raise().HandleAsync(command, default);
+        var second = await Raise().HandleAsync(command, default);
+
+        Assert.Equal(id, first.Value.Id);
+        Assert.Equal(id, second.Value.Id);
+        Assert.Single(_alerts.Items);
+        _outbox.Single<SosRaised>();
+    }
+
+    [Fact]
+    public async Task Pressing_sos_on_an_old_alert_nobody_closed_alerts_everyone_again()
+    {
+        var first = await Raise().HandleAsync(new RaiseSosCommand(RideId, Asha, 27.3, 88.6, "Breakdown"), default);
+        await Ack().HandleAsync(new AcknowledgeSosCommand(first.Value.Id, Vikram), default);
+        _clock.Now = _clock.Now.AddMinutes(11);
+
+        var again = await Raise().HandleAsync(new RaiseSosCommand(RideId, Asha, 27.4, 88.7, "Crash"), default);
+
+        Assert.Equal((first.Value.Id, "Open", (string?)null, _clock.Now), (again.Value.Id, again.Value.Status, again.Value.AcknowledgedByName, again.Value.RaisedAt));
+        Assert.Equal(2, _outbox.Events.OfType<SosRaised>().Count());
+    }
+
+    [Fact]
+    public async Task An_sos_that_was_closed_is_not_raised_again_by_a_late_retry()
+    {
+        var command = new RaiseSosCommand(RideId, Asha, 27.3, 88.6, "Crash", Guid.NewGuid(), _clock.Now);
+        await Raise().HandleAsync(command, default);
+        await Resolve().HandleAsync(new ResolveSosCommand(command.AlertId!.Value, Asha), default);
+
+        var late = await Raise().HandleAsync(command, default);
+
+        Assert.Equal("Resolved", late.Value.Status);
+        Assert.Single(_alerts.Items);
+        _outbox.Single<SosRaised>();
+    }
+
+    [Fact]
+    public async Task Someone_elses_alert_id_does_not_stop_an_sos()
+    {
+        var id = Guid.NewGuid();
+        await Raise().HandleAsync(new RaiseSosCommand(RideId, Asha, 27.3, 88.6, null, id), default);
+        var other = await Raise().HandleAsync(new RaiseSosCommand(RideId, Vikram, 27.4, 88.7, null, id), default);
+
+        Assert.True(other.IsSuccess);
+        Assert.NotEqual(id, other.Value.Id);
+        Assert.Equal(2, _alerts.Items.Count);
+    }
+
+    [Fact]
+    public async Task An_sos_that_waited_for_signal_says_when_it_was_pressed()
+    {
+        var pressed = _clock.Now.AddMinutes(-35);
+        var late = await Raise().HandleAsync(new RaiseSosCommand(RideId, Asha, 27.3, 88.6, null, Guid.NewGuid(), pressed), default);
+        var prompt = await Raise().HandleAsync(new RaiseSosCommand(RideId, Vikram, 27.3, 88.6, null, Guid.NewGuid(), _clock.Now.AddSeconds(-3)), default);
+
+        Assert.Equal((pressed, _clock.Now), (late.Value.PressedAt!.Value, late.Value.RaisedAt)); // raised now, so phones ring now
+        Assert.Null(prompt.Value.PressedAt);
+    }
 }
 
 public class PositionFixTimeTests

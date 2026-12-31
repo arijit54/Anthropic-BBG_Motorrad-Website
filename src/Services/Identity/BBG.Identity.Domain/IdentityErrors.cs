@@ -23,5 +23,6 @@ public static class IdentityErrors
     public static readonly Error CannotRemoveCaptain = Error.Conflict("identity.cannot_remove_captain", "This rider is a captain. Remove them as captain first.");
     public static readonly Error CannotDemoteYourself = Error.Conflict("identity.cannot_demote_yourself", "You can't change your own captain role. Ask another captain, so the club always has one.");
     public static readonly Error CaptainsOnly = Error.Forbidden("identity.captains_only", "Only ride captains can do this.");
+    public static readonly Error SessionTooOld = Error.Conflict("identity.session_too_old", "Please sign in again.");
     public static readonly Error InvalidClient = Error.Forbidden("identity.invalid_client", "Unknown service client or wrong secret.");
 }

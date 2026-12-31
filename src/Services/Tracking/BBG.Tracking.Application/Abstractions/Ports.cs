@@ -56,7 +56,8 @@ public sealed record RiderPositionDto(
 
 public sealed record SosAlertDto(
     Guid Id, Guid RideId, Guid MemberId, string MemberName, double? Latitude, double? Longitude, string? Message,
-    string Status, DateTimeOffset RaisedAt, DateTimeOffset UpdatedAt, string? AcknowledgedByName, string? ResolvedByName);
+    string Status, DateTimeOffset RaisedAt, DateTimeOffset UpdatedAt, string? AcknowledgedByName, string? ResolvedByName,
+    DateTimeOffset? PressedAt = null);
 
 public sealed record LiveRideDto(
     Guid RideId, string Title, Guid LeaderId, bool IsLeader, RideSessionDto? Session,

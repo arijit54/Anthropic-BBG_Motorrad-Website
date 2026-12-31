@@ -1,10 +1,13 @@
 @page "/rides/{RideId:guid}/live"
 @attribute [Authorize]
+@using BBG.Web.UI.Offline
 @using BBG.Web.UI.Tracking
 @implements IAsyncDisposable
 @inject ITrackingApi Tracking
 @inject IRidesApi Rides
 @inject ILocationSource Location
+@inject SosOutbox Outbox
+@inject SessionKeeper Session
 @inject LiveRideFactory Live
 
 <PageTitle>Live · @(_view?.Title ?? "Ride") · BBG MOTORRAD</PageTitle>
@@ -60,9 +63,13 @@
                             <article class="card sos-alert @alert.Status.ToLowerInvariant()" role="alert">
                                 <div class="sos-alert-head">
                                     <span class="badge bad">SOS</span>
-                                    <span class="small">@Ago(alert.RaisedAt)</span>
+                                    <span class="small">@Ago(alert.PressedAt ?? alert.RaisedAt)</span>
                                 </div>
                                 <h3>@(mine ? "Your SOS is active" : $"{alert.MemberName} needs help")</h3>
+                                @if (alert.PressedAt is { } pressed)
+                                {
+                                    <p class="small" style="margin:0 0 6px;color:var(--bbg-warning)">Pressed at @pressed.LocalDateTime.ToString("HH:mm"), sent at @alert.RaisedAt.LocalDateTime.ToString("HH:mm"): the phone had no signal. The position is from then.</p>
+                                }
                                 @if (!string.IsNullOrWhiteSpace(alert.Message))
                                 {
                                     <p class="sos-message">“@alert.Message”</p>
@@ -71,6 +78,10 @@
                                     @(alert.Status == "Acknowledged" ? $"{alert.AcknowledgedByName} is on the way." : mine ? "Everyone on the ride has been alerted." : "No one has responded yet.")
                                     @if (!alert.HasLocation) { <span> No position was shared.</span> }
                                 </p>
+                                @if (Outbox.HasWaitingReply(alert.Id))
+                                {
+                                    <p class="small" style="margin:6px 0 0;color:var(--bbg-warning)">No signal: your answer is saved and goes out as soon as there is.</p>
+                                }
                                 <div class="actions" style="margin-top:12px;gap:8px">
                                     @if (!mine && alert.Status == "Open")
                                     {
@@ -99,10 +110,7 @@
                     <h2 id="sos-title" class="label" style="margin:0 0 12px">Emergency</h2>
                     <SosButton OnSend="RaiseSos" Busy="_sosBusy"
                                Hint="@(MyAlert is null ? "Press and hold for 2 seconds to alert the ride leader and every rider." : "Your SOS is active. Hold again to send your latest position.")" />
-                    @if (_sosNote is not null)
-                    {
-                        <p class="small" style="margin:8px 0 0;color:var(--bbg-warning)">@_sosNote</p>
-                    }
+                    <EmergencyActions Ride="@_view.Title" Latitude="Sharer.LastFix?.Latitude" Longitude="Sharer.LastFix?.Longitude" ShowContact="true" />
                 </section>
 
                 <SosAlertsCard Compact="true" />
@@ -196,7 +204,7 @@
     private RiderDistances _distances = new();
     private DateTimeOffset _now = DateTimeOffset.UtcNow;
     private LiveConnectionState _connection = LiveConnectionState.Connecting;
-    private string? _error, _loadError, _sosNote;
+    private string? _error, _loadError;
     private bool _busy, _sosBusy;
     private readonly CancellationTokenSource _life = new();
     private LiveRideConnection Hub = null!;
@@ -247,7 +255,10 @@
         Hub.SosChanged += a => OnUi(() => _view.Apply(a));
         Hub.StateChanged += s => OnUi(() => _connection = s);
         Sharer.Changed += () => OnUi(() => { });
+        Outbox.Changed += OnOutboxChanged;
+        Outbox.Delivered += OnDelivered;
 
+        await Location.PrepareAsync();
         await Hub.ConnectAsync(RideId, _life.Token);
         _ = TickAsync(_life.Token);
         await LoadRouteAsync();
@@ -276,6 +287,7 @@
                     if (ticks % 6 == 0) await Hub.ConnectAsync(RideId, ct);
                 }
                 await OnUi(() => { });
+                _ = Session.KeepAsync(ct);
             }
         }
         catch (OperationCanceledException) { }
@@ -303,24 +315,29 @@
     private async Task RaiseSos(string? reason)
     {
         _sosBusy = true;
-        _sosNote = null;
-        // Use the position being shared if it is fresh; otherwise ask the GPS, but never wait long.
-        var fix = Sharer.LastFix is { } last && DateTimeOffset.UtcNow - last.RecordedAt < TimeSpan.FromSeconds(30)
-            ? last
-            : await Location.GetCurrentAsync(TimeSpan.FromSeconds(6));
-        var result = await Tracking.RaiseSosAsync(RideId, fix, reason);
-        if (result.IsSuccess)
-        {
-            _view!.Apply(result.Value!);
-            if (fix is null) _sosNote = "Sent without your position: location is off or unavailable. Call the ride leader if you can.";
-        }
-        _error = result.Error;
-        _sosBusy = false;
+        _error = null;
+        // Use the position being shared if it is fresh; otherwise the outbox asks the GPS.
+        var fix = Sharer.LastFix is { } last && DateTimeOffset.UtcNow - last.RecordedAt < TimeSpan.FromSeconds(30) ? last : null;
+        try { if (_me is { } me) await Outbox.RaiseAsync(RideId, _view!.Title, me, fix, reason); }
+        finally { _sosBusy = false; }
     }
 
-    private Task Acknowledge(SosAlert alert) => Act(() => Tracking.AcknowledgeSosAsync(alert.Id), a => _view!.Apply(a));
+    private Task Acknowledge(SosAlert alert) => Reply(alert, resolves: false);
 
-    private Task Resolve(SosAlert alert) => Act(() => Tracking.ResolveSosAsync(alert.Id), a => _view!.Apply(a));
+    private Task Resolve(SosAlert alert) => Reply(alert, resolves: true);
+
+    private async Task Reply(SosAlert alert, bool resolves)
+    {
+        if (_me is not { } me) return;
+        _busy = true;
+        var result = await Outbox.ReplyAsync(alert.Id, me, resolves);
+        _error = result.IsSuccess || Outbox.HasWaitingReply(alert.Id) ? null : result.Error;
+        _busy = false;
+    }
+
+    private Task OnOutboxChanged() => OnUi(() => { });
+
+    private Task OnDelivered(SosAlert alert) => OnUi(() => _view?.Apply(alert));
 
     private Task StartSession() => Act(() => Tracking.StartSessionAsync(RideId), s => _view!.Apply(s));
 
@@ -361,6 +378,8 @@
     public async ValueTask DisposeAsync()
     {
         _life.Cancel();
+        Outbox.Changed -= OnOutboxChanged;
+        Outbox.Delivered -= OnDelivered;
         await Sharer.DisposeAsync();
         await Hub.DisposeAsync();
     }

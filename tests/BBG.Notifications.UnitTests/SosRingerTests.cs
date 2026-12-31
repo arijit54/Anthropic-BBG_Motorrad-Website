@@ -79,6 +79,22 @@ public class SosRingerTests
     }
 
     [Fact]
+    public async Task An_answered_alert_raised_again_later_rings_again()
+    {
+        await Raise();
+        await Respond();
+        await Wait(TimeSpan.FromMinutes(11));
+        var before = _android.Sent.Count;
+
+        await new SosRaisedNotifier(_dispatcher, _ringer).HandleAsync(
+            _sos with { RaisedAt = _clock.Now, PressedAt = _clock.Now.AddMinutes(-35) }, default);
+
+        Assert.Equal(before + 1, _android.Sent.Count);
+        Assert.True(_android.Sent[^1].Ring);
+        Assert.Contains("Pressed 35 min ago, no signal until now", _android.Sent[^1].Body);
+    }
+
+    [Fact]
     public async Task Iphones_and_browsers_are_rung_again_until_someone_responds_and_android_rings_by_itself()
     {
         await Raise();

@@ -13,6 +13,10 @@ internal static class Format
 {
     public static string When(DateTimeOffset at) => at.ToString("ddd d MMM yyyy, HH:mm 'UTC'zzz", CultureInfo.InvariantCulture);
 
+    public static string Ago(TimeSpan time) => time.TotalMinutes < 90
+        ? $"{Math.Max(1, (int)Math.Round(time.TotalMinutes))} min"
+        : string.Create(CultureInfo.InvariantCulture, $"{time.TotalHours:0.#} hours");
+
     /// <summary>A link any phone opens in its maps app.</summary>
     public static string MapLink(double latitude, double longitude) =>
         string.Create(CultureInfo.InvariantCulture, $"https://maps.google.com/?q={latitude:0.######},{longitude:0.######}");
@@ -100,10 +104,13 @@ public sealed class SosRaisedNotifier(INotificationDispatcher dispatcher, SosRin
             ? $"Location: {Format.MapLink(lat, lon)}"
             : "Location: not available (no GPS fix). Check the live map for their last position.";
         var said = string.IsNullOrEmpty(e.Message) ? "" : $"\nMessage: \"{e.Message}\"";
+        // They may have moved, or been helped, since: responders must know the position is that old.
+        var late = e.PressedAt is { } pressed ? $"\nPressed {Format.Ago(e.RaisedAt - pressed)} before it could be sent: the phone had no signal." : "";
 
         var title = $"SOS: {e.MemberName} needs help";
         var push = new PushContent(
             $"{(string.IsNullOrEmpty(e.Message) ? "Needs help" : e.Message)} · {e.RideTitle}. " +
+            (e.PressedAt is { } at ? $"Pressed {Format.Ago(e.RaisedAt - at)} ago, no signal until now. " : "") +
             (e.Latitude is null ? "No position shared. Tap for the live map." : "Tap to see where."),
             Links.LiveRide(e.RideId), Links.SosKey(e.AlertId), Ring: true);
         var ring = await ringer.RingAsync(e.AlertId, e.RaisedAt, e.RecipientIds, title, push, cancellationToken);
@@ -111,7 +118,7 @@ public sealed class SosRaisedNotifier(INotificationDispatcher dispatcher, SosRin
         await dispatcher.SendToMembersAsync(e.RecipientIds, new NotificationMessage(
             e.EventId, NotificationCategory.SosRaised,
             title,
-            $"{e.MemberName} raised SOS on \"{e.RideTitle}\" at {Format.When(e.RaisedAt)}.\n{where}{said}\nOpen the live map to respond.",
+            $"{e.MemberName} raised SOS on \"{e.RideTitle}\" at {Format.When(e.RaisedAt)}.\n{where}{said}{late}\nOpen the live map to respond.",
             push with { Ring = ring }),
             cancellationToken);
     }

@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<ICommandHandler<DeleteAccountCommand>, DeleteAccountHandler>();
         services.AddScoped<ICommandHandler<RegisterUserCommand, AuthResult>, RegisterUserHandler>();
         services.AddScoped<ICommandHandler<LoginCommand, AuthResult>, LoginHandler>();
+        services.AddScoped<ICommandHandler<RenewSessionCommand, AuthResult>, RenewSessionHandler>();
         services.AddScoped<ICommandHandler<IssueServiceTokenCommand, AccessToken>, IssueServiceTokenHandler>();
 
         services.AddScoped<AccountEmails>();

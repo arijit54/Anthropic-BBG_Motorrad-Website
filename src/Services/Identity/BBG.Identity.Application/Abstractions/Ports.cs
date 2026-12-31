@@ -27,7 +27,8 @@ public sealed record AccessToken(string Token, DateTimeOffset ExpiresAt);
 
 public interface ITokenIssuer
 {
-    AccessToken IssueForUser(UserAccount account);
+    /// <param name="signedInAt">When the password was last given; now, unless a session is being prolonged.</param>
+    AccessToken IssueForUser(UserAccount account, DateTimeOffset? signedInAt = null);
     AccessToken IssueForService(string clientId);
 }
 

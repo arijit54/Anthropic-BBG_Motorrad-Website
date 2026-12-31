@@ -12,6 +12,9 @@ internal sealed class MauiLocationSource : ILocationSource
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
 
+    /// <summary>Sharing a position and a waiting SOS can listen at once: the GPS runs from the first until the last. Main thread only.</summary>
+    private static int _watching;
+
     public async Task<GeoFix?> GetCurrentAsync(TimeSpan timeout)
     {
         try
@@ -45,9 +48,13 @@ internal sealed class MauiLocationSource : ILocationSource
         Geolocation.Default.ListeningFailed += OnFailed;
         try
         {
-            await MainThread.InvokeOnMainThreadAsync(() =>
-                Geolocation.Default.StartListeningForegroundAsync(new GeolocationListeningRequest(GeolocationAccuracy.Best, Interval)));
-            MainThread.BeginInvokeOnMainThread(() => DeviceDisplay.Current.KeepScreenOn = true);
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                _watching++;
+                DeviceDisplay.Current.KeepScreenOn = true;
+                if (!Geolocation.Default.IsListeningForeground)
+                    await Geolocation.Default.StartListeningForegroundAsync(new GeolocationListeningRequest(GeolocationAccuracy.Best, Interval));
+            });
         }
         catch (Exception)
         {
@@ -81,6 +88,8 @@ internal sealed class MauiLocationSource : ILocationSource
             Geolocation.Default.ListeningFailed -= onFailed;
             await MainThread.InvokeOnMainThreadAsync(() =>
             {
+                _watching = Math.Max(0, _watching - 1);
+                if (_watching > 0) return;
                 Geolocation.Default.StopListeningForeground();
                 DeviceDisplay.Current.KeepScreenOn = false;
             });

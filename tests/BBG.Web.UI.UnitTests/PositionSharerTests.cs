@@ -95,7 +95,7 @@ public sealed class PositionSharerTests
         public Task<ApiResult<LiveRide>> GetLiveRideAsync(Guid rideId, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<ApiResult<LiveSession>> StartSessionAsync(Guid rideId, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<ApiResult<LiveSession>> EndSessionAsync(Guid rideId, CancellationToken ct = default) => throw new NotSupportedException();
-        public Task<ApiResult<SosAlert>> RaiseSosAsync(Guid rideId, GeoFix? at, string? message, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<ApiResult<SosAlert>> RaiseSosAsync(Guid rideId, BBG.Web.UI.Offline.WaitingSos sos, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<ApiResult<SosAlert>> AcknowledgeSosAsync(Guid alertId, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<ApiResult<SosAlert>> ResolveSosAsync(Guid alertId, CancellationToken ct = default) => throw new NotSupportedException();
     }

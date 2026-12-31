@@ -35,6 +35,10 @@ internal sealed class AuthEndpoints : IEndpointModule
         account.MapGet("/me", async (ClaimsPrincipal user, IQueryHandler<GetMyAccountQuery, AccountDto> handler, CancellationToken ct) =>
             (await handler.HandleAsync(new GetMyAccountQuery(user.GetUserId()), ct)).ToHttpResult(r => Results.Ok(r)));
 
+        // While riding: a fresh token before the current one runs out (see RenewSessionCommand for how long that may go on).
+        account.MapPost("/session/renew", async (ClaimsPrincipal user, ICommandHandler<RenewSessionCommand, AuthResult> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(new RenewSessionCommand(user.GetUserId(), user.SignedInAt()), ct)).ToHttpResult(r => Results.Ok(r)));
+
         account.MapPost("/verify-email/resend", async (ClaimsPrincipal user, ICommandHandler<ResendVerificationCommand> handler, CancellationToken ct) =>
             (await handler.HandleAsync(new ResendVerificationCommand(user.GetUserId()), ct)).ToHttpResult(() => Results.Accepted()));
 
@@ -73,6 +77,14 @@ internal sealed class AuthEndpoints : IEndpointModule
             .WithTags("Internal")
             .AllowAnonymous();
     }
+}
+
+internal static class SessionClaims
+{
+    /// <summary>When the password was given. Tokens from before that was recorded: when they were issued.</summary>
+    public static DateTimeOffset SignedInAt(this ClaimsPrincipal user) =>
+        long.TryParse(user.FindFirst("auth_time")?.Value ?? user.FindFirst("iat")?.Value, out var seconds)
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds) : DateTimeOffset.MinValue;
 }
 
 internal sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);

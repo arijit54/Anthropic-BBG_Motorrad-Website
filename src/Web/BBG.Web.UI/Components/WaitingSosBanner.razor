@@ -1,0 +1,75 @@
+@using BBG.Web.UI.Offline
+@implements IDisposable
+@inject SosOutbox Outbox
+
+@* On every page while an SOS is still on this phone: nobody may believe help is coming when nobody knows yet. *@
+@if (Outbox.Waiting is { } sos)
+{
+    <section class="sos-waiting" role="alert" aria-labelledby="sos-waiting-title">
+        <div class="sos-waiting-head">
+            <span class="badge bad">SOS</span>
+            <span class="small">Pressed @sos.PressedAt.LocalDateTime.ToString("HH:mm") · @sos.RideTitle</span>
+        </div>
+        <h2 id="sos-waiting-title">@Title</h2>
+        <p>@Explanation(sos)</p>
+        <EmergencyActions Ride="@sos.RideTitle" Message="@sos.Message" Latitude="sos.Latitude" Longitude="sos.Longitude" At="sos.PressedAt" />
+        <div class="actions sos-waiting-actions">
+            @if (Outbox.NeedsSignIn)
+            {
+                <a class="btn primary" href="login?returnUrl=@Uri.EscapeDataString($"rides/{sos.RideId}/live")">Sign in to send it</a>
+            }
+            else if (Outbox.MustAsk || sos.Refused is not null)
+            {
+                <button class="btn primary" @onclick="Outbox.SendNowAsync">Send it now</button>
+            }
+            @if (_confirming)
+            {
+                <button class="btn" @onclick="Withdraw">Yes, I'm safe</button>
+                <button class="btn" @onclick="() => _confirming = false">No, keep trying</button>
+            }
+            else
+            {
+                <button class="btn" @onclick="() => _confirming = true">Cancel SOS</button>
+            }
+        </div>
+    </section>
+}
+else if (Outbox.LastSent is { } sent)
+{
+    <section class="sos-waiting sent" role="status">
+        <p><strong>Your SOS was sent at @sent.UpdatedAt.LocalDateTime.ToString("HH:mm").</strong> Everyone on the ride has been alerted.</p>
+        <button class="btn" @onclick="Outbox.DismissSentAsync">OK</button>
+    </section>
+}
+
+@code {
+    private bool _confirming;
+
+    private string Title =>
+        Outbox.Waiting!.Refused is not null ? "Your SOS could not be sent"
+        : Outbox.MustAsk ? "Do you still need help?"
+        : Outbox.HasFailed ? "Your SOS is NOT sent yet" : "Sending your SOS…";
+
+    private string Explanation(WaitingSos sos) =>
+        sos.Refused is { } why ? $"{why} Call or text someone instead."
+        : Outbox.MustAsk ? "This SOS was never sent: the phone had no signal. It is old, so it won't be sent unless you say so."
+        : Outbox.NeedsSignIn ? "Nobody has been alerted. You were signed out, so sign in as soon as you have signal. Until then, call or text."
+        : Outbox.HasFailed ? "No signal: nobody has been alerted. This phone keeps trying and sends it as soon as it can. Keep the app open and the screen on, and move to higher or open ground if that is safe."
+        : "Saved on this phone. Nobody has been alerted yet.";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Outbox.Changed += Redraw;
+        await Outbox.LoadAsync();
+    }
+
+    private async Task Withdraw()
+    {
+        _confirming = false;
+        await Outbox.WithdrawAsync();
+    }
+
+    private Task Redraw() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Outbox.Changed -= Redraw;
+}

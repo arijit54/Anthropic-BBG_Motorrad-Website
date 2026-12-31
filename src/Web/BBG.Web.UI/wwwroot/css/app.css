@@ -554,6 +554,21 @@ details.admin-tools input { margin: 12px 0; }
 .sos-alert .btn, .leader-tools .btn { min-height: 44px; padding: 0 16px; }
 .leader-tools { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--bbg-border); }
 
+/* An SOS that is still on the phone: on every page, above everything else on it. */
+.sos-waiting { position: relative; z-index: 5; width: calc(100% - 2 * var(--bbg-gutter)); max-width: 760px; margin: 16px auto; padding: 18px 20px; border: 2px solid var(--bbg-danger);
+    border-radius: 18px; background: color-mix(in srgb, var(--bbg-danger) 16%, var(--bbg-bg-card)); }
+.sos-waiting-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sos-waiting h2 { margin: 10px 0 6px; font-size: 24px; }
+.sos-waiting p { margin: 0 0 14px; }
+.sos-waiting-actions { margin-top: 12px; gap: 8px; }
+.sos-waiting.sent { border-color: var(--bbg-success, #3fb950); background: var(--bbg-bg-card); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sos-waiting.sent p { margin: 0; }
+.emergency-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.emergency-actions .btn { flex: 1 1 140px; min-height: 48px; padding: 0 14px; }
+.sos-control + .emergency-actions { margin-top: 18px; }
+.emergency-contact { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.emergency-contact label { display: flex; flex-direction: column; gap: 4px; }
+
 .sos-control { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .sos-reasons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 button.chip { background: none; cursor: pointer; min-height: 36px; font: inherit; font-size: 13px; }

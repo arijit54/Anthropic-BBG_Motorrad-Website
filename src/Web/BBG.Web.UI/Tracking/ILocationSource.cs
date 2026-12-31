@@ -8,6 +8,9 @@ namespace BBG.Web.UI.Tracking;
 /// </summary>
 public interface ILocationSource
 {
+    /// <summary>Loads whatever reading the GPS needs while there is signal, so it works without.</summary>
+    Task PrepareAsync() => Task.CompletedTask;
+
     /// <summary>One fix for an SOS, or null when there is none in time. Never throws: an SOS goes out without a position rather than not at all.</summary>
     Task<GeoFix?> GetCurrentAsync(TimeSpan timeout);
 

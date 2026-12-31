@@ -1,6 +1,7 @@
 using BBG.Web.UI.Api;
 using BBG.Web.UI.Apps;
 using BBG.Web.UI.Auth;
+using BBG.Web.UI.Offline;
 using BBG.Web.UI.Push;
 using BBG.Web.UI.Tracking;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -48,6 +49,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILocationSource, TLocationSource>();
         services.AddScoped<LiveRideFactory>();
         services.AddOptions<LiveMapOptions>();
+
+        // Riding without signal: an SOS waits on the phone until it can be sent.
+        services.AddScoped<IDeviceStore, LocalDeviceStore>();
+        services.AddScoped<SessionKeeper>();
+        services.AddScoped<SosOutbox>();
 
         // SOS alerts as push notifications.
         services.AddScoped<IPushRegistrar, TPushRegistrar>();
