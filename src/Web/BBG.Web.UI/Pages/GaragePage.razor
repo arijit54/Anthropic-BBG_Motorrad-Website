@@ -1,0 +1,302 @@
+@page "/garage"
+@attribute [Authorize]
+@inject IMembersApi Members
+@inject IBikeLogApi Logs
+@inject GalleryImages Images
+@inject NavigationManager Nav
+
+<PageTitle>My garage · BBG MOTORRAD</PageTitle>
+
+<div class="container bike-log">
+    <div class="page-head">
+        <div><p class="eyebrow">Mileage &amp; reminders</p><h1>My garage</h1></div>
+        <a class="text-link" href="profile">Edit bikes <Icon Name="arrow" Size="16" /></a>
+    </div>
+    <ErrorAlert Message="@_error" />
+
+    @if (_bikes is null)
+    {
+        @if (_error is null) { <Placeholders Kind="row" Count="4" /> }
+    }
+    else if (_bikes.Count == 0)
+    {
+        <div class="card empty">
+            <h3>No motorcycle yet</h3>
+            <p>Add the bike you ride to your profile. Then its mileage and reminders live here.</p>
+            <a class="btn primary" href="profile">Add a motorcycle</a>
+        </div>
+    }
+    else if (_bike is { } bike && _log is { } log)
+    {
+        @if (_bikes.Count > 1)
+        {
+            <div class="filters" role="group" aria-label="Your bikes">
+                @foreach (var b in _bikes)
+                {
+                    <button type="button" class="filter @(b.Id == bike.Id ? "on" : "")" aria-pressed="@(b.Id == bike.Id ? "true" : "false")" @onclick="() => Choose(b)">
+                        @(b.Nickname ?? b.Name)@if (LogOf(b.Id).Reminders.Count(r => r.Stage != "Fine") is > 0 and var n) { <span class="n" aria-label="@n need attention">@n</span> }
+                    </button>
+                }
+            </div>
+        }
+
+        <section class="card log-bike" aria-label="@bike.Name">
+            @if (bike.PhotoId is { } photo) { <img src="@Images.BikeThumb(photo)" alt="" /> }
+            <div class="grow">
+                <strong>@bike.Name</strong>
+                <p class="muted small">@(log.OdometerKm is { } km ? $"{BikeText.Km(km)} on {BikeText.Date(log.OdometerOn!.Value)}" : "Odometer not entered yet")</p>
+            </div>
+            <button type="button" class="link small" aria-expanded="@(_open == "odometer" ? "true" : "false")" @onclick='() => Open("odometer")'>Update odometer</button>
+        </section>
+        @if (_open == "odometer")
+        {
+            <form class="card log-form" @onsubmit="SaveOdometer">
+                <label>Odometer today (km) <input type="number" inputmode="numeric" min="0" @bind="_odometer" /></label>
+                <FormButtons Busy="_busy" Error="@_formError" OnCancel="Shut" />
+            </form>
+        }
+
+        <dl class="log-stats">
+            <div class="main"><dt>Average mileage</dt><dd>@(log.AverageKmPerLitre is { } avg ? BikeText.Number(avg) : "–") <small>km/l</small></dd></div>
+            <div><dt>Last tank</dt><dd>@(log.LastKmPerLitre is { } last ? BikeText.Number(last) : "–") <small>km/l</small></dd></div>
+            <div><dt>Fuel per km</dt><dd>@(log.CostPerKm is { } cost ? $"₹{BikeText.Number(cost)}" : "–")</dd></div>
+            <div><dt>Fuel this month</dt><dd>@(log.Months.FirstOrDefault() is { Cost: > 0 } month ? BikeText.Rupees(month.Cost) : "–")</dd></div>
+        </dl>
+        @if (log.AverageKmPerLitre is null)
+        {
+            <p class="muted small log-hint">@(log.Fills.Any(f => f.FullTank)
+                ? "One more full tank and your mileage appears here."
+                : "Your mileage appears after two full tanks: log one now and one at your next fill-up.")</p>
+        }
+
+        <section class="card" aria-labelledby="reminders-title">
+            <div class="log-head">
+                <h2 id="reminders-title">Reminders</h2>
+                <button type="button" class="btn" aria-expanded="@(_open == "reminder" ? "true" : "false")" @onclick="NewReminder"><Icon Name="plus" Size="18" /> Add</button>
+            </div>
+            @if (_open == "reminder") { @ReminderEditor(null) }
+            @if (log.Reminders.Count == 0 && _open != "reminder")
+            {
+                <p class="muted">Chain lube, oil, service, insurance, PUC: set it once, and we remind you when it's due.</p>
+            }
+            <ul class="log-list">
+                @foreach (var r in log.Reminders)
+                {
+                    <li @key="r.Id">
+                        <div class="log-row">
+                            <span class="log-dot @r.Stage.ToLowerInvariant()" aria-hidden="true"></span>
+                            <div class="grow">
+                                <strong>@BikeText.Name(r)</strong>
+                                @if (r.Stage != "Fine") { <span class="badge @(r.Stage == "Due" ? "bad" : "warn")">@(r.Stage == "Due" ? "Due" : "Soon")</span> }
+                                <p>@BikeText.When(r, log.OdometerKm, Today)</p>
+                                @if (BikeText.Every(r) is { Length: > 0 } every) { <p class="muted small">@every</p> }
+                                <div class="garage-actions">
+                                    <button type="button" class="link small" @onclick="() => Done(r)">@(BikeText.IsPaper(r.Kind) ? "Renewed" : "Mark done")</button>
+                                    <button type="button" class="link small" @onclick="() => EditReminder(r)">Edit</button>
+                                    <button type="button" class="link danger small" disabled="@_busy" @onclick="() => Send(Logs.RemoveReminderAsync(bike.Id, r.Id))" aria-label="Remove @BikeText.Name(r)">Remove</button>
+                                </div>
+                            </div>
+                        </div>
+                        @if (_open == $"done-{r.Id}")
+                        {
+                            <form class="log-form" @onsubmit="() => SaveDone(r)">
+                                <div class="form-grid">
+                                    <label>Done on <input type="date" max="@Iso(Today)" @bind="_doneOn" /></label>
+                                    @if (r.EveryKm is not null) { <label>Odometer then (km) <input type="number" inputmode="numeric" min="0" @bind="_odometer" /></label> }
+                                </div>
+                                <FormButtons Busy="_busy" Error="@_formError" OnCancel="Shut" />
+                            </form>
+                        }
+                        @if (_open == $"reminder-{r.Id}") { @ReminderEditor(r.Id) }
+                    </li>
+                }
+            </ul>
+            <p class="muted small" style="margin:14px 0 0">You're reminded in your <a href="notifications">Inbox</a>, and on phones with alerts turned on in your <a href="profile">profile</a>. Reminders by km go by the last odometer you entered.</p>
+        </section>
+
+        <section class="card" aria-labelledby="fuel-title">
+            <div class="log-head">
+                <h2 id="fuel-title">Fuel log</h2>
+                <button type="button" class="btn primary" aria-expanded="@(_open == "fill" ? "true" : "false")" @onclick="NewFill"><Icon Name="fuel" Size="18" /> Add fill-up</button>
+            </div>
+            @if (_open == "fill") { @FillEditor(null) }
+
+            @if (log.Months.Any(m => m.Cost > 0))
+            {
+                var most = log.Months.Max(m => m.Cost);
+                <table class="log-months">
+                    <caption>Spent on fuel</caption>
+                    <tbody>
+                        @foreach (var m in log.Months.Take(log.Months.FindLastIndex(m => m.Cost > 0) + 1))
+                        {
+                            <tr>
+                                <th scope="row">@m.Month.ToString("MMM", System.Globalization.CultureInfo.InvariantCulture)</th>
+                                <td class="bar"><span style="width:@((m.Cost / most * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></td>
+                                <td>@BikeText.Rupees(m.Cost)</td>
+                                <td class="muted">@BikeText.Number(m.Litres) l</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+
+            @if (log.Fills.Count == 0 && _open != "fill")
+            {
+                <p class="muted">Nothing logged yet. At the pump, note the odometer, the litres and what you paid. Older bills can go in too, with their dates.</p>
+            }
+            <ul class="log-list">
+                @foreach (var f in log.Fills.Take(_all ? int.MaxValue : FillsShown))
+                {
+                    <li @key="f.Id">
+                        <div class="log-row">
+                            <div class="grow">
+                                <strong>@BikeText.Date(f.On)</strong>
+                                <p>@BikeText.Number(f.Litres) l@(f.Cost is { } paid ? $" · {BikeText.Rupees(paid)}" : "") · @BikeText.Km(f.OdometerKm)</p>
+                                @if (!f.FullTank || f.MissedBefore) { <p class="muted small">@(!f.FullTank ? "Part fill" : "")@(!f.FullTank && f.MissedBefore ? " · " : "")@(f.MissedBefore ? "A fill-up before this is missing" : "")</p> }
+                                <div class="garage-actions">
+                                    <button type="button" class="link small" @onclick="() => EditFill(f)">Edit</button>
+                                    <button type="button" class="link danger small" disabled="@_busy" @onclick="() => Send(Logs.RemoveFillAsync(bike.Id, f.Id))" aria-label="Remove the fill-up of @BikeText.Date(f.On)">Remove</button>
+                                </div>
+                            </div>
+                            @if (f.KmPerLitre is { } kml) { <span class="log-kml">@BikeText.Number(kml) <small>km/l</small></span> }
+                        </div>
+                        @if (_open == $"fill-{f.Id}") { @FillEditor(f.Id) }
+                    </li>
+                }
+            </ul>
+            @if (!_all && log.Fills.Count > FillsShown)
+            {
+                <button type="button" class="btn" style="margin-top:14px" @onclick="() => _all = true">Show all @log.Fills.Count fill-ups</button>
+            }
+        </section>
+        <p class="muted small">Only you see your fuel log and reminders.</p>
+    }
+</div>
+
+@code {
+    private const int FillsShown = 8;
+
+    [SupplyParameterFromQuery(Name = "bike")] public string? Asked { get; set; }
+
+    private IReadOnlyList<Motorcycle>? _bikes;
+    private Dictionary<Guid, BikeLog> _logs = [];
+    private Motorcycle? _bike;
+    private string? _error, _formError, _open;
+    private bool _busy, _all;
+    private int? _odometer;
+    private DateOnly? _doneOn;
+    private FillForm _fill = new();
+    private ReminderForm _reminder = new();
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+    private static string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    private BikeLog? _log => _bike is null ? null : LogOf(_bike.Id);
+    private BikeLog LogOf(Guid bike) => _logs.GetValueOrDefault(bike) ?? BikeLog.Empty(bike);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var (profile, logs) = (Members.GetMyProfileAsync(), Logs.ListMineAsync());
+        var me = await profile;
+        var mine = await logs;
+        if (me.Status == System.Net.HttpStatusCode.NotFound) { _bikes = []; return; } // no profile yet
+        if (me.Value is null || mine.Value is null) { _error = me.Error ?? mine.Error; return; }
+        _logs = mine.Value.ToDictionary(l => l.MotorcycleId);
+        _bikes = me.Value.Motorcycles;
+        Pick();
+    }
+
+    // A tapped alert can ask for another bike while the page is open.
+    protected override void OnParametersSet() { if (_bikes is not null) Pick(); }
+
+    /// <summary>The bike in the address, else the one that needs something, else the one ridden last.</summary>
+    private void Pick() => _bike = _bikes!.FirstOrDefault(b => b.Id.ToString() == Asked) ?? _bike
+        ?? _bikes!.OrderByDescending(b => LogOf(b.Id).Reminders.Exists(r => r.Stage == "Due")).ThenByDescending(b => LogOf(b.Id).OdometerOn).FirstOrDefault();
+
+    private void Choose(Motorcycle bike)
+    {
+        Shut();
+        (_bike, _all) = (bike, false);
+        Nav.NavigateTo($"garage?bike={bike.Id}", replace: true);
+    }
+
+    private void Shut() => (_open, _formError) = (null, null);
+
+    private void Open(string form)
+    {
+        (_open, _formError) = (_open == form ? null : form, null);
+        (_odometer, _doneOn) = (_log?.OdometerKm, Today);
+    }
+
+    private void NewFill() { _fill = new FillForm(); Open("fill"); }
+    private void EditFill(FuelFill f) { _fill = FillForm.From(f); Open($"fill-{f.Id}"); }
+    private void NewReminder() { _reminder = ReminderForm.New("ChainLube", _log?.OdometerKm); Open("reminder"); }
+    private void EditReminder(BikeReminder r) { _reminder = ReminderForm.From(r); Open($"reminder-{r.Id}"); }
+
+    private void Done(BikeReminder r)
+    {
+        if (!BikeText.IsPaper(r.Kind)) { Open($"done-{r.Id}"); return; }
+        EditReminder(r);
+        _reminder.ExpiresOn = null; // the new paper has its own date
+    }
+
+    private Task SaveOdometer() => _odometer is { } km ? Send(Logs.SetOdometerAsync(_bike!.Id, km, Today)) : Miss("Fill in the odometer.");
+
+    private Task SaveDone(BikeReminder r) => _doneOn is not { } on || (r.EveryKm is not null && _odometer is null)
+        ? Miss("Fill in the date and the odometer.")
+        : Send(Logs.MarkDoneAsync(_bike!.Id, r.Id, on, r.EveryKm is null ? null : _odometer));
+
+    private Task SaveFill(Guid? id) => _fill.Missing() is { } missing ? Miss(missing) : Send(Logs.SaveFillAsync(_bike!.Id, id, _fill));
+    private Task SaveReminder(Guid? id) => Send(Logs.SaveReminderAsync(_bike!.Id, id, _reminder));
+
+    private Task Miss(string what) { _formError = what; return Task.CompletedTask; }
+
+    private async Task Send(Task<ApiResult<BikeLog>> change)
+    {
+        (_busy, _error, _formError) = (true, null, null);
+        var result = await change;
+        _busy = false;
+        if (result.Value is { } log) { _logs[log.MotorcycleId] = log; Shut(); }
+        else if (_open is null) _error = result.Error;
+        else _formError = result.Error;
+    }
+
+    private RenderFragment FillEditor(Guid? id) => @<form class="log-form" @onsubmit="() => SaveFill(id)">
+        <div class="form-grid">
+            <label>Date <input type="date" max="@Iso(Today)" @bind="_fill.On" /></label>
+            <label>Odometer (km) <input type="number" inputmode="numeric" min="0" placeholder="@(_log?.OdometerKm is { } km ? $"last: {km}" : "e.g. 12450")" @bind="_fill.OdometerKm" /></label>
+            <label>Litres <input type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 9.8" @bind="_fill.Litres" @bind:event="oninput" /></label>
+            <label><span>Paid in all, ₹ <span class="muted">(optional)</span></span> <input type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 1030" @bind="_fill.Cost" @bind:event="oninput" /></label>
+        </div>
+        @if (_fill is { Litres: > 0 and var litres, Cost: > 0 and var cost }) { <p class="muted small log-price">₹@BikeText.Number(Math.Round(cost / litres, 2)) a litre</p> }
+        <label class="check"><input type="checkbox" @bind="_fill.FullTank" /> <span>Filled to the top</span></label>
+        <label class="check"><input type="checkbox" @bind="_fill.MissedBefore" /> <span>I forgot to log the fill-up before this one</span></label>
+        <FormButtons Busy="_busy" Error="@_formError" OnCancel="Shut" />
+    </form>;
+
+    private RenderFragment ReminderEditor(Guid? id) => @<form class="log-form" @onsubmit="() => SaveReminder(id)">
+        <label>What for
+            <select value="@_reminder.Kind" @onchange="e => _reminder.Choose((string)e.Value!)">
+                @foreach (var (key, name) in BikeText.Kinds) { <option value="@key">@name</option> }
+            </select>
+        </label>
+        @if (_reminder.NeedsName || _reminder.Label is not null)
+        {
+            <label>Name <input maxlength="60" placeholder="@(_reminder.IsPaper ? "e.g. Road tax" : "e.g. Fork seals")" @bind="_reminder.Label" /></label>
+        }
+        @if (_reminder.IsPaper)
+        {
+            <label>Valid until <input type="date" @bind="_reminder.ExpiresOn" /></label>
+        }
+        else
+        {
+            <div class="form-grid">
+                <label>Every (km) <input type="number" inputmode="numeric" min="50" @bind="_reminder.EveryKm" /></label>
+                <label>Or every (months) <input type="number" inputmode="numeric" min="1" max="120" @bind="_reminder.EveryMonths" /></label>
+                <label>Last done on <input type="date" max="@Iso(Today)" @bind="_reminder.DoneOn" /></label>
+                @if (_reminder.EveryKm is not null) { <label>Odometer then (km) <input type="number" inputmode="numeric" min="0" @bind="_reminder.DoneKm" /></label> }
+            </div>
+            <p class="muted small">Whichever comes first. The numbers here are only a start: your bike's manual knows best.</p>
+        }
+        <FormButtons Busy="_busy" Error="@_formError" OnCancel="Shut" />
+    </form>;
+}

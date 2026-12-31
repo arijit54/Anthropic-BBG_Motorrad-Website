@@ -15,6 +15,7 @@ internal static class FirebaseSetup
     public const string SosChannelId = "sos";
     public const string SosAlarmChannelId = "sos-alarm";
     public const string UpdatesChannelId = "app-new-version";
+    public const string BikeChannelId = "bike-reminders";
 
     public static bool IsConfigured { get; private set; }
 
@@ -78,6 +79,10 @@ internal static class FirebaseSetup
         manager.CreateNotificationChannel(new NotificationChannel(UpdatesChannelId, "New app version", NotificationImportance.High)
         {
             Description = "A new version of BBG Motorrad is ready to install."
+        });
+        manager.CreateNotificationChannel(new NotificationChannel(BikeChannelId, "Bike reminders", NotificationImportance.Default)
+        {
+            Description = "Service, insurance and PUC reminders from your garage."
         });
     }
 }

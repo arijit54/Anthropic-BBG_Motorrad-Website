@@ -10,6 +10,7 @@ internal sealed class MemberDataEraser(MembersDbContext db) : IMemberDataEraser
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.MotorcyclePhotos.Where(x => x.MemberId == memberId).ExecuteDeleteAsync(cancellationToken);
+        await db.BikeLogs.Where(x => x.MemberId == memberId).ExecuteDeleteAsync(cancellationToken);
         await db.Members.Where(x => x.Id == memberId).ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }

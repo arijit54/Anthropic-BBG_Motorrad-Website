@@ -7,6 +7,7 @@ namespace BBG.Members.Infrastructure.Persistence;
 public sealed class MembersDbContext(DbContextOptions<MembersDbContext> options) : DbContext(options), IUnitOfWork
 {
     public DbSet<Member> Members => Set<Member>();
+    public DbSet<BikeLog> BikeLogs => Set<BikeLog>();
     public DbSet<MotorcyclePhoto> MotorcyclePhotos => Set<MotorcyclePhoto>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -49,6 +50,34 @@ public sealed class MembersDbContext(DbContextOptions<MembersDbContext> options)
             b.Property(x => x.ContentType).HasMaxLength(20).IsRequired();
             b.Property(x => x.Data).IsRequired();
             b.HasIndex(x => x.MemberId);
+        });
+
+        modelBuilder.Entity<BikeLog>(b =>
+        {
+            b.ToTable("bike_logs");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.HasIndex(x => x.MemberId);
+            b.OwnsMany(x => x.Fills, f =>
+            {
+                f.ToTable("bike_fills");
+                f.WithOwner().HasForeignKey("MotorcycleId");
+                f.HasKey(x => x.Id);
+                f.Property(x => x.Id).ValueGeneratedNever();
+                f.Property(x => x.Litres).HasPrecision(6, 2);
+                f.Property(x => x.Cost).HasPrecision(9, 2);
+            });
+            b.OwnsMany(x => x.Reminders, r =>
+            {
+                r.ToTable("bike_reminders");
+                r.WithOwner().HasForeignKey("MotorcycleId");
+                r.HasKey(x => x.Id);
+                r.Property(x => x.Id).ValueGeneratedNever();
+                r.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+                r.Property(x => x.Label).HasMaxLength(BikeReminder.MaxLabelLength);
+            });
+            b.Navigation(x => x.Fills).UsePropertyAccessMode(PropertyAccessMode.Field);
+            b.Navigation(x => x.Reminders).UsePropertyAccessMode(PropertyAccessMode.Field);
         });
     }
 

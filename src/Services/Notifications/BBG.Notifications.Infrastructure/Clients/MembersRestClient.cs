@@ -42,3 +42,10 @@ internal sealed class MembersRestClient(HttpClient http) : IMemberContactDirecto
         }
     }
 }
+
+/// <summary>Reads the due reminders of every rider's garage from the Members service.</summary>
+internal sealed class BikeRemindersRestClient(HttpClient http) : IBikeReminderSource
+{
+    public async Task<IReadOnlyList<DueBikeReminder>> ListDueAsync(CancellationToken cancellationToken) =>
+        await http.GetFromJsonAsync<List<DueBikeReminder>>("internal/members/due-reminders", cancellationToken) ?? [];
+}

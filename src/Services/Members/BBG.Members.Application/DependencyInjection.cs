@@ -18,6 +18,9 @@ public static class DependencyInjection
         services.AddScoped<ICommandHandler<UpdateMotorcycleCommand>, UpdateMotorcycleHandler>();
         services.AddScoped<ICommandHandler<SetMotorcyclePhotoCommand, Guid>, SetMotorcyclePhotoHandler>();
         services.AddScoped<ICommandHandler<RemoveMotorcyclePhotoCommand>, RemoveMotorcyclePhotoHandler>();
+        services.AddScoped<IQueryHandler<ListBikeLogsQuery, IReadOnlyList<BikeLogDto>>, ListBikeLogsHandler>();
+        services.AddScoped<ICommandHandler<ChangeBikeLogCommand, BikeLogDto>, ChangeBikeLogHandler>();
+        services.AddScoped<IQueryHandler<ListDueRemindersQuery, IReadOnlyList<DueReminderDto>>, ListDueRemindersHandler>();
         services.AddScoped<IQueryHandler<ListRidersQuery, Page<RiderCardDto>>, ListRidersHandler>();
         services.AddScoped<IQueryHandler<GetRiderQuery, RiderProfileDto>, GetRiderHandler>();
         services.AddScoped<IQueryHandler<ListRosterQuery, IReadOnlyList<RosterMemberDto>>, ListRosterHandler>();

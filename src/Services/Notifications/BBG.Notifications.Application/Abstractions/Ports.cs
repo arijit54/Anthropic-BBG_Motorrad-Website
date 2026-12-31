@@ -32,6 +32,17 @@ public interface IMemberContactDirectory
     IAsyncEnumerable<RecipientContact> GetAllAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>A reminder from a rider's garage that is due, or will be soon. The notice id stays the same until the next one.</summary>
+/// <param name="Stage">"Soon" or "Due".</param>
+public sealed record DueBikeReminder(
+    Guid NoticeId, Guid MemberId, Guid MotorcycleId, string Bike, string Kind, string? Label, string Stage, DateOnly? DueOn, int? DaysLeft, int? KmLeft);
+
+/// <summary>Port to the Members service (REST), which keeps the bikes' logbooks.</summary>
+public interface IBikeReminderSource
+{
+    Task<IReadOnlyList<DueBikeReminder>> ListDueAsync(CancellationToken cancellationToken);
+}
+
 public interface IEmailSender
 {
     Task SendAsync(string toAddress, string toName, string subject, string body, CancellationToken cancellationToken);

@@ -27,7 +27,7 @@ internal sealed class AddMotorcycleHandler(IMemberRepository members, IUnitOfWor
 
 public sealed record RemoveMotorcycleCommand(Guid MemberId, Guid MotorcycleId) : ICommand;
 
-internal sealed class RemoveMotorcycleHandler(IMemberRepository members, IMotorcyclePhotoStore photos, IUnitOfWork unitOfWork)
+internal sealed class RemoveMotorcycleHandler(IMemberRepository members, IMotorcyclePhotoStore photos, IBikeLogRepository logs, IUnitOfWork unitOfWork)
     : ICommandHandler<RemoveMotorcycleCommand>
 {
     public async Task<Result> HandleAsync(RemoveMotorcycleCommand command, CancellationToken cancellationToken)
@@ -39,6 +39,7 @@ internal sealed class RemoveMotorcycleHandler(IMemberRepository members, IMotorc
         var result = member.RemoveMotorcycle(command.MotorcycleId);
         if (result.IsFailure) return result;
 
+        if (await logs.GetAsync(command.MotorcycleId, cancellationToken) is { } log) logs.Remove(log);
         if (photoId is { } id) await photos.RemoveAsync(id, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();

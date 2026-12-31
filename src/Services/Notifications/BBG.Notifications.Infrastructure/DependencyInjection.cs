@@ -28,6 +28,8 @@ public static class DependencyInjection
         services.AddScoped<IPushDeviceRepository, PushDeviceRepository>();
 
         services.AddInternalServiceClient<IMemberContactDirectory, MembersRestClient>(configuration, "Members");
+        services.AddInternalServiceClient<IBikeReminderSource, BikeRemindersRestClient>(configuration, "Members");
+        services.AddHostedService<BikeReminderWatch>();
 
         var emailSection = configuration.GetSection(EmailOptions.SectionName);
         services.Configure<EmailOptions>(emailSection);

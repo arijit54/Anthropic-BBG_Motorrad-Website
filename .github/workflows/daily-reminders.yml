@@ -1,0 +1,21 @@
+name: daily-reminders
+
+# The servers sleep when nobody uses the club's site. This wakes them once a morning, so that riders hear about their
+# bikes' due reminders (service, insurance, PUC) even on a day nobody visits. It only opens a public address.
+on:
+  schedule:
+    - cron: '41 3 * * *' # 09:11 in India
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wake:
+    if: github.repository_owner == 'arijit54'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GATEWAY_URL: ${{ vars.GATEWAY_URL || 'https://bbgmotorrad-gateway.ambitiousmeadow-bdaba95c.uaenorth.azurecontainerapps.io/' }}
+    steps:
+      # The notification service looks for reminders a minute after it starts, and stays up 15 minutes.
+      - run: curl -fsS --retry 5 --retry-all-errors --retry-delay 20 -m 120 "${GATEWAY_URL%/}/api/wake"

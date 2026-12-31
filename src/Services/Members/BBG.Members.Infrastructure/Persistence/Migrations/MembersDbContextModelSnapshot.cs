@@ -18,10 +18,37 @@ namespace BBG.Members.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("members")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("BBG.Members.Domain.BikeLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("OdometerKm")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("OdometerOn")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("ReadingKm")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("ReadingOn")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId");
+
+                    b.ToTable("bike_logs", "members");
+                });
 
             modelBuilder.Entity("BBG.Members.Domain.Member", b =>
                 {
@@ -98,6 +125,93 @@ namespace BBG.Members.Infrastructure.Persistence.Migrations
                     b.HasIndex("MemberId");
 
                     b.ToTable("motorcycle_photos", "members");
+                });
+
+            modelBuilder.Entity("BBG.Members.Domain.BikeLog", b =>
+                {
+                    b.OwnsMany("BBG.Members.Domain.BikeReminder", "Reminders", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int?>("DoneKm")
+                                .HasColumnType("integer");
+
+                            b1.Property<DateOnly?>("DoneOn")
+                                .HasColumnType("date");
+
+                            b1.Property<int?>("EveryKm")
+                                .HasColumnType("integer");
+
+                            b1.Property<int?>("EveryMonths")
+                                .HasColumnType("integer");
+
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("date");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)");
+
+                            b1.Property<string>("Label")
+                                .HasMaxLength(60)
+                                .HasColumnType("character varying(60)");
+
+                            b1.Property<Guid>("MotorcycleId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("MotorcycleId");
+
+                            b1.ToTable("bike_reminders", "members");
+
+                            b1.WithOwner()
+                                .HasForeignKey("MotorcycleId");
+                        });
+
+                    b.OwnsMany("BBG.Members.Domain.FuelFill", "Fills", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal?>("Cost")
+                                .HasPrecision(9, 2)
+                                .HasColumnType("numeric(9,2)");
+
+                            b1.Property<bool>("FullTank")
+                                .HasColumnType("boolean");
+
+                            b1.Property<decimal>("Litres")
+                                .HasPrecision(6, 2)
+                                .HasColumnType("numeric(6,2)");
+
+                            b1.Property<bool>("MissedBefore")
+                                .HasColumnType("boolean");
+
+                            b1.Property<Guid>("MotorcycleId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("OdometerKm")
+                                .HasColumnType("integer");
+
+                            b1.Property<DateOnly>("On")
+                                .HasColumnType("date");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("MotorcycleId");
+
+                            b1.ToTable("bike_fills", "members");
+
+                            b1.WithOwner()
+                                .HasForeignKey("MotorcycleId");
+                        });
+
+                    b.Navigation("Fills");
+
+                    b.Navigation("Reminders");
                 });
 
             modelBuilder.Entity("BBG.Members.Domain.Member", b =>

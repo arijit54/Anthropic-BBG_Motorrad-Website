@@ -76,10 +76,12 @@ internal sealed class FcmPushSender(HttpClient http, IFcmAccessTokenSource token
             ["title"] = p.Title,
             ["body"] = p.Body,
             ["link"] = p.Link,
-            ["category"] = p.Category.ToString(),
+            // Apps before 1.16 know only this category as an everyday message; any other sounds like an SOS there.
+            ["category"] = p.Category == NotificationCategory.BikeReminder ? nameof(NotificationCategory.AppUpdate) : p.Category.ToString(),
+            ["kind"] = p.Category.ToString(),
             ["collapseKey"] = p.CollapseKey,
             ["ring"] = p.Ring ? "true" : "false"
         },
-        android = new { priority = "HIGH", collapse_key = p.CollapseKey, ttl = p.Category == NotificationCategory.AppUpdate ? "604800s" : "3600s" } // an update still matters when the phone is back on a week later
+        android = new { priority = "HIGH", collapse_key = p.CollapseKey, ttl = p.Category is NotificationCategory.AppUpdate or NotificationCategory.BikeReminder ? "604800s" : "3600s" } // these still matter when the phone is back on a week later
     };
 }

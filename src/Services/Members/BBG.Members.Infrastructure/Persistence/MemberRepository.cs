@@ -18,6 +18,19 @@ internal sealed class MemberRepository(MembersDbContext db) : IMemberRepository
     public void Add(Member member) => db.Members.Add(member);
 }
 
+internal sealed class BikeLogRepository(MembersDbContext db) : IBikeLogRepository
+{
+    // Split: together, every fill-up would come once per reminder.
+    public Task<BikeLog?> GetAsync(Guid motorcycleId, CancellationToken cancellationToken) =>
+        db.BikeLogs.AsSplitQuery().SingleOrDefaultAsync(l => l.Id == motorcycleId, cancellationToken);
+
+    public async Task<IReadOnlyList<BikeLog>> ListAsync(Guid memberId, CancellationToken cancellationToken) =>
+        await db.BikeLogs.AsNoTracking().AsSplitQuery().Where(l => l.MemberId == memberId).ToListAsync(cancellationToken);
+
+    public void Add(BikeLog log) => db.BikeLogs.Add(log);
+    public void Remove(BikeLog log) => db.BikeLogs.Remove(log);
+}
+
 internal sealed class MotorcyclePhotoStore(MembersDbContext db) : IMotorcyclePhotoStore
 {
     public void Add(IEnumerable<MotorcyclePhoto> photos) => db.MotorcyclePhotos.AddRange(photos);

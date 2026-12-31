@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<INotificationChannel>(sp => sp.GetRequiredService<PushNotificationChannel>());
         services.AddScoped<INotificationChannel, InAppNotificationChannel>();
         services.AddScoped<INotificationChannel, EmailNotificationChannel>();
+        services.AddScoped<BikeReminderNotifier>();
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<SosRinger>();

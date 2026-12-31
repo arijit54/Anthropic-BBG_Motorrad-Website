@@ -45,7 +45,7 @@ internal sealed class WebPushSender(HttpClient http, IOptions<PushOptions> optio
         {
             Topic = payload.CollapseKey,
             Urgency = PushMessageUrgency.High,
-            TimeToLive = 3600
+            TimeToLive = payload.Category == NotificationCategory.BikeReminder ? 604_800 : 3600 // a reminder still matters days later
         };
 
         try

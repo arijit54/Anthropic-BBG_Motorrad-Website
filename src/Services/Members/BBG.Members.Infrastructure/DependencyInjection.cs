@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<MembersDbContext>());
         services.AddScoped<IMemberRepository, MemberRepository>();
         services.AddScoped<IMotorcyclePhotoStore, MotorcyclePhotoStore>();
+        services.AddScoped<IBikeLogRepository, BikeLogRepository>();
         services.AddScoped<IMemberReadModel, MemberReadModel>();
         return services;
     }

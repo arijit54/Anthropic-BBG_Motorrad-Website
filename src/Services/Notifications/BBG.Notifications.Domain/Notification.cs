@@ -18,7 +18,8 @@ public enum NotificationCategory
     SosAcknowledged,
     AppUpdate,
     RiderOverdue,
-    RiderBackInContact
+    RiderBackInContact,
+    BikeReminder
 }
 
 /// <summary>An in-app notification in a member's inbox.</summary>

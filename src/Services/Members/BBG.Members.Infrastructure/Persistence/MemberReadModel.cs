@@ -88,6 +88,24 @@ internal sealed class MemberReadModel(MembersDbContext db) : IMemberReadModel
             .Select(p => new PhotoFileDto(p.Data, p.ContentType))
             .SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<DueReminderDto>> ListDueRemindersAsync(DateOnly today, CancellationToken cancellationToken)
+    {
+        // The fill-ups stay behind: the log keeps its latest odometer for this.
+        var bikes = await (from member in db.Members.AsNoTracking()
+                           from bike in member.Motorcycles
+                           join log in db.BikeLogs on bike.Id equals log.Id
+                           where log.Reminders.Any()
+                           select new { log.Id, log.MemberId, log.OdometerKm, Name = bike.Make + " " + bike.Model, Reminders = log.Reminders.ToList() })
+            .ToListAsync(cancellationToken);
+
+        return (from bike in bikes
+                from r in bike.Reminders
+                let stage = r.StageAt(bike.OdometerKm, today)
+                where stage != ReminderStage.Fine
+                select new DueReminderDto(r.NoticeId(stage), bike.MemberId, bike.Id, bike.Name, r.Kind, r.Label, stage,
+                    r.DueOn, r.DueOn?.DayNumber - today.DayNumber, r.DueKm - bike.OdometerKm)).ToList();
+    }
+
     /// <summary>The first lines of a bio for a rider's card; the profile shows it whole.</summary>
     private static string? Excerpt(string? bio)
     {

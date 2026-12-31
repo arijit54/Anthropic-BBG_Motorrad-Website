@@ -1,0 +1,12 @@
+@* The end of a small form: what went wrong, Save and Cancel. *@
+<ErrorAlert Message="@Error" />
+<div class="actions" style="gap:8px">
+    <button class="btn primary" type="submit" disabled="@Busy">@(Busy ? "Saving…" : "Save")</button>
+    <button class="btn" type="button" @onclick="OnCancel">Cancel</button>
+</div>
+
+@code {
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+}

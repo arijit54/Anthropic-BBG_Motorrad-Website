@@ -11,6 +11,15 @@ public interface IMemberRepository
     void Add(Member member);
 }
 
+/// <summary>Write-side persistence for the bikes' logbooks.</summary>
+public interface IBikeLogRepository
+{
+    Task<BikeLog?> GetAsync(Guid motorcycleId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<BikeLog>> ListAsync(Guid memberId, CancellationToken cancellationToken);
+    void Add(BikeLog log);
+    void Remove(BikeLog log);
+}
+
 /// <summary>The bytes of bikes' photos, kept apart from the members so a profile never loads them.</summary>
 public interface IMotorcyclePhotoStore
 {
@@ -52,6 +61,25 @@ public sealed record RiderProfileDto(
 /// <summary>One size of a bike's photo (every rider page is public, so are its photos).</summary>
 public sealed record PhotoFileDto(byte[] Data, string ContentType);
 
+public sealed record FuelFillDto(
+    Guid Id, DateOnly On, int OdometerKm, decimal Litres, decimal? Cost, bool FullTank, bool MissedBefore, decimal? KmPerLitre);
+
+public sealed record BikeReminderDto(
+    Guid Id, ReminderKind Kind, string? Label, int? EveryKm, int? EveryMonths, DateOnly? DoneOn, int? DoneKm, DateOnly? ExpiresOn,
+    DateOnly? DueOn, int? DueKm, ReminderStage Stage);
+
+public sealed record MonthSpendDto(DateOnly Month, decimal Cost, decimal Litres);
+
+/// <summary>A bike's logbook for its rider: newest fill-ups first, the most urgent reminders first, the last six months of fuel.</summary>
+public sealed record BikeLogDto(
+    Guid MotorcycleId, int? OdometerKm, DateOnly? OdometerOn, decimal? AverageKmPerLitre, decimal? LastKmPerLitre, decimal? BestKmPerLitre,
+    decimal? CostPerKm, IReadOnlyList<MonthSpendDto> Months, IReadOnlyList<FuelFillDto> Fills, IReadOnlyList<BikeReminderDto> Reminders);
+
+/// <summary>A reminder its rider should hear about, for the Notifications service. The id stays the same until the next one falls due.</summary>
+public sealed record DueReminderDto(
+    Guid NoticeId, Guid MemberId, Guid MotorcycleId, string Bike, ReminderKind Kind, string? Label, ReminderStage Stage,
+    DateOnly? DueOn, int? DaysLeft, int? KmLeft);
+
 /// <summary>Read-side queries (projections, no tracking). Segregated from the repository on purpose.</summary>
 public interface IMemberReadModel
 {
@@ -61,6 +89,7 @@ public interface IMemberReadModel
     Task<IReadOnlyList<RosterMemberDto>> ListRosterAsync(IReadOnlyCollection<Guid> memberIds, CancellationToken cancellationToken);
     Task<Page<RiderCardDto>> ListPublicRidersAsync(string? search, int pageNumber, int pageSize, CancellationToken cancellationToken);
     Task<RiderProfileDto?> GetPublicRiderAsync(string handle, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DueReminderDto>> ListDueRemindersAsync(DateOnly today, CancellationToken cancellationToken);
     Task<PhotoFileDto?> GetPhotoAsync(Guid photoId, PhotoVariant variant, CancellationToken cancellationToken);
 }
 

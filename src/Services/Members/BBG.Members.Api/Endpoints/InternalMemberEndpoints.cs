@@ -22,6 +22,10 @@ internal sealed class InternalMemberEndpoints : IEndpointModule
         group.MapGet("/contacts", async (int? page, int? pageSize, IQueryHandler<ListContactsQuery, Page<MemberContactDto>> handler, CancellationToken ct) =>
             (await handler.HandleAsync(new ListContactsQuery(page ?? 1, pageSize ?? 100), ct)).ToHttpResult(p => Results.Ok(p)));
 
+        // What the Notifications service tells riders about, once per NoticeId.
+        group.MapGet("/due-reminders", async (IQueryHandler<ListDueRemindersQuery, IReadOnlyList<DueReminderDto>> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(new ListDueRemindersQuery(), ct)).ToHttpResult(r => Results.Ok(r)));
+
         // A POST so a long list of ids fits: it only reads.
         group.MapPost("/roster", async (RosterRequest body, IQueryHandler<ListRosterQuery, IReadOnlyList<RosterMemberDto>> handler, CancellationToken ct) =>
             (await handler.HandleAsync(new ListRosterQuery(body.MemberIds ?? []), ct)).ToHttpResult(r => Results.Ok(r)));

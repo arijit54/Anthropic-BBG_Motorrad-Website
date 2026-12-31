@@ -99,6 +99,7 @@
                                 <p class="small muted" style="margin:2px 0 0">@bike.Year@(string.IsNullOrEmpty(bike.RegistrationNumber) ? "" : $" · {bike.RegistrationNumber}")</p>
                                 @if (bike.Story is { } story) { <p class="small garage-story">@story</p> }
                                 <div class="garage-actions">
+                                    <a class="link small" href="garage?bike=@bike.Id">Mileage &amp; reminders</a>
                                     <button type="button" class="link small" @onclick="() => Edit(bike)" aria-expanded="@(_editing == bike.Id ? "true" : "false")">Edit</button>
                                     @if (bike.PhotoId is not null)
                                     {
