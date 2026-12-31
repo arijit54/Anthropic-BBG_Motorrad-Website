@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<SearchPlacesQuery, IReadOnlyList<PlaceDto>>, SearchPlacesHandler>();
         services.AddScoped<IQueryHandler<NamePlaceQuery, PlaceDto>, NamePlaceHandler>();
         services.AddScoped<IQueryHandler<GetRideQuery, RideDetailsDto>, GetRideHandler>();
+        services.AddScoped<IQueryHandler<GetRideClimbQuery, RideClimbDto>, GetRideClimbHandler>();
         services.AddScoped<IQueryHandler<ListUpcomingRidesQuery, IReadOnlyList<RideSummaryDto>>, ListUpcomingRidesHandler>();
         return services;
     }

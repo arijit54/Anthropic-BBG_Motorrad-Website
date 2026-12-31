@@ -35,6 +35,37 @@
         }
         <p class="small muted" style="margin:12px 0 0">Recorded @Km(Trail.Track.Km)@(Trail.LastFix is { AccuracyMetres: > 50 and { } vague } ? $" · GPS only accurate to {vague:0} m" : "")</p>
 
+        @if (Trail.LastFix is { } fix)
+        {
+            @if (Trail.KmFromStart is { } km && Climb is not null)
+            {
+                @if (ClimbAhead.From(Climb, km) is { } hill)
+                {
+                    <p class="trail-hill"><Icon Name="mountain" Size="18" StrokeWidth="2" /> @hill.Text</p>
+                }
+                <ClimbChart Climb="Climb" Here="km" />
+            }
+            var ahead = new[] { "F", "M", "R" }.Select(k => Trail.Help.Next(k, fix, Trail.KmFromStart)).OfType<HelpAhead>().ToList();
+            @if (ahead.Count > 0)
+            {
+                <ul class="help-ahead" aria-label="Fuel and help">
+                    @foreach (var help in ahead)
+                    {
+                        <li><button type="button" @onclick="() => OnShow.InvokeAsync(help.Place)">
+                            <Icon Name="@PlaceKinds.Icon(help.Place.Kind)" Size="18" StrokeWidth="2" />
+                            <span class="grow"><strong>@PlaceKinds.Label(help.Place.Kind)</strong> <span class="small muted">@(help.Place.Name.Length + help.Place.Detail.Length > 0 ? help.Place.Title : "")</span><br /><span class="small">@help.Text</span></span>
+                        </button></li>
+                    }
+                </ul>
+            }
+            @if (NextStop is { } next)
+            {
+                <p class="small muted" style="margin:12px 0 0">With signal, directions to @next.Name:
+                    <a href="@MapApps.GoogleTo(next.Latitude, next.Longitude)" target="_blank" rel="noopener">Google Maps</a> ·
+                    <a href="@MapApps.MapplsLeg(fix.Latitude, fix.Longitude, next.Latitude, next.Longitude)" target="_blank" rel="noopener">Mappls</a></p>
+            }
+        }
+
         <div class="actions" style="margin-top:14px;gap:8px">
             @if (Trail.GoingBack)
             {
@@ -58,6 +89,13 @@
     [Parameter, EditorRequired] public TrailMode Trail { get; set; } = null!;
     [Parameter] public EventCallback OnStart { get; set; }
     [Parameter] public EventCallback OnFollow { get; set; }
+
+    [Parameter] public RideClimb? Climb { get; set; }
+    [Parameter] public IReadOnlyList<RouteStop>? Stops { get; set; }
+    /// <summary>Show this place on the map.</summary>
+    [Parameter] public EventCallback<RoadPlace> OnShow { get; set; }
+
+    private RouteStop? NextStop => Trail.GoingBack ? null : Stops?.FirstOrDefault(s => s.Name == Trail.Place?.NextStop);
 
     private bool _confirm;
 

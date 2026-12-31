@@ -54,6 +54,12 @@ public interface IRoadRouter
     Task<RoadRoute?> RouteAsync(IReadOnlyList<RouteStop> stops, CancellationToken cancellationToken);
 }
 
+public interface IRoadHeights
+{
+    /// <returns>The hills along a road line (encoded polyline), or <c>null</c> when the heights can't be read now.</returns>
+    Task<UseCases.RideClimbDto?> AlongAsync(string geometry, CancellationToken cancellationToken);
+}
+
 public sealed record PlaceDto(string Name, string Address, double Latitude, double Longitude);
 
 /// <summary>Expands a short map link (e.g. maps.app.goo.gl/…) to the full link it redirects to; null when it can't.</summary>

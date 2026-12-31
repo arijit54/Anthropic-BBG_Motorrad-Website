@@ -11,6 +11,7 @@
     {
         <div class="planner-hint"><p>The map could not be loaded.</p></div>
     }
+    <MapLayers Map="_map" RideId="RideId" Places="Places" />
     <div class="planner-map-tools">
         <button type="button" class="map-tool" @onclick="FitAsync" title="Show the whole route" aria-label="Show the whole route"><Icon Name="fit" Size="20" StrokeWidth="1.9" /></button>
     </div>
@@ -19,6 +20,8 @@
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<RouteStop> Stops { get; set; } = [];
     [Parameter] public string? Geometry { get; set; }
+    [Parameter] public Guid? RideId { get; set; }
+    [Parameter] public IReadOnlyList<RoadPlace> Places { get; set; } = [];
 
     private ElementReference _canvas;
     private IJSObjectReference? _module;
@@ -40,6 +43,7 @@
                 Editable = false
             }, null);
             await _module.InvokeVoidAsync("render", _map, Stops.Select(s => RoutePlanner.MapStop(s.Name, s.Latitude, s.Longitude, s.Kind)).ToList(), Geometry, -1, true);
+            StateHasChanged(); // hands the map to its layers
         }
         catch (JSException)
         {

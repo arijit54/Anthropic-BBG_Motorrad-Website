@@ -40,6 +40,12 @@ public sealed class TrailMode(ILocationSource location, TrackRecorder recorder, 
     public int TrackVersion => _loads + recorder.Restarts;
     public bool HasRoute => _route is not null;
 
+    /// <summary>Fuel and help along the ride.</summary>
+    public RoadHelp Help { get; private set; } = new([], null);
+    /// <summary>Where they are on the ride's road, km from its start; null off it and on the way back.</summary>
+    public double? KmFromStart => GoingBack ? null : Place?.KmFromStart;
+    private FuelGap? _toldToFill;
+
     public event Func<Task>? Changed;
 
     public async Task LoadAsync(Guid rideId, Guid memberId)
@@ -53,7 +59,10 @@ public sealed class TrailMode(ILocationSource location, TrackRecorder recorder, 
     {
         _route = TrailGuide.ForRoute(geometry, stops);
         if (!GoingBack) Follow(_route);
+        SetPlaces(Help.Places);
     }
+
+    public void SetPlaces(IReadOnlyList<RoadPlace> places) => Help = new RoadHelp(places, _route?.LengthKm);
 
     public async Task StartAsync()
     {
@@ -110,6 +119,11 @@ public sealed class TrailMode(ILocationSource location, TrackRecorder recorder, 
         await recorder.AddAsync(fix);
         Place = _guide?.Locate(fix);
         await WarnAsync(fix);
+        if (Help.FillUpFor(KmFromStart) is { } gap && gap.FromKm != _toldToFill?.FromKm)
+        {
+            _toldToFill = gap;
+            await signal.SoundAsync(offRoute: false); // the friendly one
+        }
         await NotifyAsync();
     }
 

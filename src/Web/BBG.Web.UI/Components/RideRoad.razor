@@ -1,0 +1,89 @@
+@using BBG.Web.UI.Tracking
+
+@* What the ride's road brings: hills, fuel and help. *@
+@if (Climb is not null)
+{
+    <section aria-labelledby="hills-title">
+        <h2 id="hills-title" style="margin-bottom:8px">Hills</h2>
+        <p class="small muted" style="margin:0 0 16px">Climbs @ClimbAhead.Number(Climb.UpMetres) m and descends @ClimbAhead.Number(Climb.DownMetres) m in all, roughly.</p>
+        <ClimbChart Climb="Climb" />
+    </section>
+}
+@if (Places is { Count: > 0 } && Ride.RouteGeometry is { Length: > 0 })
+{
+    <section aria-labelledby="on-the-way-title">
+        <h2 id="on-the-way-title" style="margin-bottom:16px">Fuel and help on the way</h2>
+        @if (!_help.KnowsFuel)
+        {
+            <p class="fuel-note warn"><Icon Name="fuel" Size="20" StrokeWidth="2" /> <span><strong>No fuel station known on this route.</strong> Fill up before the start.</span></p>
+        }
+        else if (_help.LongGaps.Count == 0)
+        {
+            <p class="fuel-note"><Icon Name="fuel" Size="20" StrokeWidth="2" /> <span>No stretch of @RoadHelp.LongKm.ToString("0") km or more without a fuel station.</span></p>
+        }
+        else
+        {
+            @foreach (var gap in _help.LongGaps)
+            {
+                <p class="fuel-note warn"><Icon Name="fuel" Size="20" StrokeWidth="2" />
+                    <span><strong>@gap.Km.ToString("0") km without fuel</strong>, @(gap.ToTheEnd ? $"from km {gap.FromKm:0} to the end" : $"km {gap.FromKm:0} to {gap.ToKm:0}").
+                        @(gap.Station is { } last ? $"Fill up at {last.Title}, km {gap.FromKm:0}." : "Fill up before the start.")</span></p>
+            }
+        }
+        <div class="chips way-kinds" role="group" aria-label="Show">
+            @foreach (var (key, label, icon) in PlaceKinds.All.Where(k => Places.Any(p => p.Kind == k.Key)))
+            {
+                <button type="button" class="chip @(_kind == key ? "on" : "")" aria-pressed="@(_kind == key ? "true" : "false")" @onclick="() => (_kind, _all) = (key, false)">
+                    <Icon Name="@icon" Size="16" StrokeWidth="2" /> @label
+                </button>
+            }
+        </div>
+        @{ var shown = Places.Where(p => p.Kind == _kind).SelectMany(p => p.Passes.Select(km => (Km: km, Place: p))).OrderBy(p => p.Km).ToList(); }
+        <ul class="way-list">
+            @foreach (var (km, place) in shown.Take(_all ? int.MaxValue : 8))
+            {
+                <li>
+                    <span class="way-km">km @km.ToString("0")</span>
+                    <span class="grow">
+                        <a href="@MapApps.GoogleTo(place.Latitude, place.Longitude)" target="_blank" rel="noopener">@place.Title</a>
+                        <span class="small muted">@Describe(place)</span>
+                    </span>
+                    @if (place.Phone.Any(char.IsDigit))
+                    {
+                        <a class="way-call" href="tel:@(new string([.. place.Phone.Where(c => char.IsDigit(c) || c == '+')]))" aria-label="Call @place.Title"><Icon Name="phone" Size="18" /></a>
+                    }
+                </li>
+            }
+        </ul>
+        @if (!_all && shown.Count > 8)
+        {
+            <button type="button" class="link small" @onclick="() => _all = true">Show all @shown.Count</button>
+        }
+        <p class="small muted" style="margin:14px 0 0">From OpenStreetMap, which misses places in remote areas and doesn't know what is open today. Check before you rely on one.</p>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public RideDetails Ride { get; set; } = null!;
+    [Parameter] public IReadOnlyList<RoadPlace>? Places { get; set; }
+    [Parameter] public RideClimb? Climb { get; set; }
+
+    private RoadHelp _help = new([], null);
+    private IReadOnlyList<RoadPlace>? _known;
+    private string _kind = "F";
+    private bool _all;
+
+    protected override void OnParametersSet()
+    {
+        if (_known == Places) return;
+        _known = Places;
+        _help = new RoadHelp(Places ?? [], TrailGuide.ForRoute(Ride.RouteGeometry, null)?.LengthKm);
+        if (Places?.Any(p => p.Kind == _kind) == false) _kind = PlaceKinds.All.Select(k => k.Key).FirstOrDefault(k => Places.Any(p => p.Kind == k), "F");
+    }
+
+    private static string Describe(RoadPlace p) => string.Join(" · ", new[]
+    {
+        p.Planned ? "Planned stop" : p.Name.Length > 0 && p.Name != p.Detail ? p.Detail : "",
+        p.Off >= 0.3 ? $"{new RiderDistance(p.Off, false).Text} off the road" : ""
+    }.Where(s => s.Length > 0));
+}

@@ -11,6 +11,7 @@
 @inject SessionKeeper Session
 @inject LiveRideFactory Live
 @inject TrailMode Trail
+@inject RoadGuides Guides
 
 <PageTitle>Live · @(_view?.Title ?? "Ride") · BBG MOTORRAD</PageTitle>
 
@@ -61,7 +62,7 @@
         <div class="live-layout">
             <LiveMap @ref="_map" Riders="_view.Riders" Gaps="_distances.Gaps(_view.Riders)" Alerts="_view.OpenAlerts" MeId="_me" Now="_now"
                      Route="@_ride?.RouteGeometry" Stops="_ride?.Stops" Ahead="_ahead.Values.ToList()"
-                     RideId="RideId" Guidance="TrailWords.For(Trail)" Fix="Trail.LastFix" BackTo="@(Trail.Place is { OnRoute: false } away ? away.NearestPoint : null)" Track="Trail.Track.Points" TrackVersion="Trail.TrackVersion"
+                     RideId="RideId" Guidance="TrailWords.For(Trail)" Fix="Trail.LastFix" BackTo="@(Trail.Place is { OnRoute: false } away ? away.NearestPoint : null)" Track="Trail.Track.Points" TrackVersion="Trail.TrackVersion" Places="_places"
                      EmptyText="@(_view.IsLive ? "No one is sharing their position yet." : "The map comes alive when the ride leader starts live tracking.")" />
 
             <div class="live-side">
@@ -118,7 +119,8 @@
                     </section>
                 }
 
-                <TrailCard Trail="Trail" OnStart="StartTrail" OnFollow="() => _map!.FollowAsync()" />
+                <TrailCard Trail="Trail" OnStart="StartTrail" OnFollow="() => _map!.FollowAsync()"
+                           Climb="_climb" Stops="_ride?.Stops" OnShow="p => _map!.FocusAsync(p.Latitude, p.Longitude)" />
 
                 <section class="card raised" aria-labelledby="sos-title">
                     <h2 id="sos-title" class="label" style="margin:0 0 12px">Emergency</h2>
@@ -239,6 +241,9 @@
 
     private LiveRideView? _view;
     private RideDetails? _ride;
+    private IReadOnlyList<RoadPlace> _places = [];
+    private RideClimb? _climb;
+    private string? _roadOf;
     private DateTimeOffset? _asOf;          // when the server last answered, for "what your phone last knew"
     private readonly DateTimeOffset _opened = DateTimeOffset.UtcNow;
     private bool _fresh;                    // the server answered in this visit
@@ -300,6 +305,7 @@
             (_view, _ride, _asOf) = (new LiveRideView(saved.Live), saved.Ride, saved.SavedAt);
             _distances = new RiderDistances(saved.Ride?.RouteGeometry);
             Trail.SetRoute(saved.Ride?.RouteGeometry, saved.Ride?.Stops);
+            if (saved.Ride is { } plan) _ = LoadRoadAsync(plan);
             StateHasChanged();
         }
         else
@@ -355,6 +361,25 @@
         }
         _ride = details;
         await SaveAsync();
+        _ = LoadRoadAsync(details);
+    }
+
+    /// <summary>Fuel, help and hills along the road, from the phone where it has them.</summary>
+    private async Task LoadRoadAsync(RideDetails ride)
+    {
+        var road = $"{ride.RouteGeometry}|{string.Join('|', (ride.Stops ?? []).Select(s => $"{s.Kind}{s.Latitude},{s.Longitude}"))}";
+        if (road == _roadOf) return;
+        _roadOf = road;
+        var climb = Guides.GetClimbAsync(ride);
+        var places = await Guides.GetPlacesAsync(ride);
+        if (road != _roadOf) return;
+        _places = places ?? [];
+        Trail.SetPlaces(_places);
+        await OnUi(() => { });
+        var hills = await climb;
+        if (road != _roadOf) return;
+        if (places is null || hills is null) _roadOf = null; // asks again when the ride is loaded anew
+        await OnUi(() => _climb = hills);
     }
 
     /// <summary>Kept on the phone for the next stretch without signal.</summary>

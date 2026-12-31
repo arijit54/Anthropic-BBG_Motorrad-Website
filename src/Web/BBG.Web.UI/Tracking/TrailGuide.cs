@@ -6,10 +6,11 @@ namespace BBG.Web.UI.Tracking;
 /// <param name="Km">Distance to the line, and <paramref name="Direction"/> to its nearest point ("north-east").</param>
 /// <param name="Joined">They have been on the line; before that, being away from it is no reason to warn.</param>
 /// <param name="NextStop">The next stop ahead, or null once the last one is passed.</param>
+/// <param name="KmFromStart">How far along the line they are; null while away from it.</param>
 /// <param name="KmToEnd">What is left of the line; null while away from it.</param>
 public sealed record TrailPlace(
     bool OnRoute, bool Joined, double Km, string Direction, double[] NearestPoint,
-    string? NextStop, RiderDistance? ToNextStop, double? KmToEnd);
+    string? NextStop, RiderDistance? ToNextStop, double? KmToEnd, double? KmFromStart = null);
 
 /// <summary>
 /// Follows a rider along a line, on the phone alone: the ride's planned road with its stops, or their own recorded
@@ -51,6 +52,8 @@ public sealed class TrailGuide
         var line = RiderDistances.Decode(geometry);
         return line.Count < 2 ? null : new TrailGuide(line, (stops ?? []).Select(s => (s.Name, s.Latitude, s.Longitude)));
     }
+
+    public double LengthKm => _along[^1];
 
     /// <summary>The way back along a recorded track.</summary>
     public static TrailGuide? BackAlong(IReadOnlyList<TrackPoint> track) =>
@@ -109,7 +112,7 @@ public sealed class TrailGuide
             : new RiderDistance(RiderDistances.StraightKm(fix.Latitude, fix.Longitude, next.Lat, next.Lon), ByRoad: false);
 
         return new TrailPlace(on, _progress is not null, here.Off, Direction(fix.Latitude, fix.Longitude, here.Lat, here.Lon),
-            [here.Lat, here.Lon], next.Name, toNext, on ? _along[^1] - here.Along : null);
+            [here.Lat, here.Lon], next.Name, toNext, on ? _along[^1] - here.Along : null, on ? here.Along : null);
     }
 
     private (double Off, double Along, double Lat, double Lon)? Nearest(double lat, double lon, double from, double to, double earliestWithinKm = 0)

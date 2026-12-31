@@ -1,4 +1,7 @@
 @page "/rides/{RideId:guid}"
+@using BBG.Web.UI.Tracking
+@using BBG.Web.UI.Offline
+@inject RoadGuides Guides
 @inject IRidesApi Rides
 @inject IRegistrationsApi Registrations
 @inject NavigationManager Nav
@@ -105,7 +108,15 @@ else
                                 }
                             </ul>
                         }
-                        <RouteMap Stops="_ride.Stops!" Geometry="@_ride.RouteGeometry" />
+                        <RouteMap Stops="_ride.Stops!" Geometry="@_ride.RouteGeometry" RideId="RideId" Places="_places ?? []" />
+                        @{ var parts = MapApps.GoogleRoute(_ride.Stops!); }
+                        <div class="map-apps">
+                            @foreach (var (from, to, url) in parts)
+                            {
+                                <a class="btn" href="@url" target="_blank" rel="noopener"><Icon Name="map" Size="18" StrokeWidth="2" /> @(parts.Count == 1 ? "Open the route in Google Maps" : $"Google Maps: {from.Name} to {to.Name}")</a>
+                            }
+                        </div>
+                        <p class="small muted" style="margin:10px 0 0">For live traffic. Google picks its own road between the stops, so it can differ from ours.</p>
                         <ol class="timeline readonly" style="margin-top:20px">
                             @for (var i = 0; i < _ride.Stops!.Count; i++)
                             {
@@ -121,12 +132,21 @@ else
                                         <span class="timeline-kind">@(kind == "start" ? "Start" : kind == "finish" ? "Finish" : $"Stop {i}")@(StopKinds.IsTyped(stopKind) ? $" · {StopKinds.Label(stopKind)}" : "")</span>
                                         <a class="timeline-name" target="_blank" rel="noopener"
                                            href="@FormattableString.Invariant($"https://www.google.com/maps/search/?api=1&query={_ride.Stops[i].Latitude:0.#####},{_ride.Stops[i].Longitude:0.#####}")">@_ride.Stops[i].Name</a>
+                                        @if (i > 0)
+                                        {
+                                            var (before, stop) = (_ride.Stops[i - 1], _ride.Stops[i]);
+                                            <span class="leg-apps small">Directions from @before.Name:
+                                                <a href="@MapApps.GoogleLeg(before, stop)" target="_blank" rel="noopener" aria-label="From @before.Name to @stop.Name in Google Maps">Google</a> ·
+                                                <a href="@MapApps.MapplsLeg(before.Latitude, before.Longitude, stop.Latitude, stop.Longitude)" target="_blank" rel="noopener" aria-label="From @before.Name to @stop.Name in Mappls">Mappls</a></span>
+                                        }
                                     </div>
                                 </li>
                             }
                         </ol>
                     </section>
                 }
+
+                <RideRoad Ride="_ride" Places="_places" Climb="_climb" />
 
                 @if (!string.IsNullOrEmpty(_ride.Description))
                 {
@@ -234,6 +254,9 @@ else
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private RideDetails? _ride;
+    private IReadOnlyList<RoadPlace>? _places;
+    private RideClimb? _climb;
+    private string? _roadOf;
     private Registration? _registration;
     private string? _error;
     private string _cancelReason = string.Empty;
@@ -257,14 +280,33 @@ else
         {
             (_ride, _savedAt, _canGoLive) = (plan, saved.SavedAt, true);
             StateHasChanged();
+            _ = LoadRoadAsync(plan);
         }
         var result = await asking;
         if (_savedAt is not null && WakeUpRetryHandler.IsWakingUp(result.Status)) return;
         _savedAt = null;
         (_ride, _error) = (result.Value, result.Error);
+        if (_ride is not null) _ = LoadRoadAsync(_ride);
         _registration = await FindMyRegistrationAsync();
         _isLeader = _ride is not null && await IsLeaderAsync(_ride);
         _canGoLive = _ride is { Status: "Scheduled" } && (_registration?.Status == "Confirmed" || _isLeader);
+    }
+
+    /// <summary>Fuel, help and hills come after the page itself: nobody waits for them.</summary>
+    private async Task LoadRoadAsync(RideDetails ride)
+    {
+        var road = $"{ride.Id}|{ride.RouteGeometry}|{string.Join('|', (ride.Stops ?? []).Select(s => $"{s.Kind}{s.Latitude},{s.Longitude}"))}";
+        if (road == _roadOf) return;
+        (_roadOf, _places, _climb) = (road, null, null);
+        var climb = Guides.GetClimbAsync(ride);
+        var places = await Guides.GetPlacesAsync(ride);
+        if (road != _roadOf) return;
+        _places = places;
+        StateHasChanged();
+        var hills = await climb;
+        if (road != _roadOf) return;
+        _climb = hills;
+        StateHasChanged();
     }
 
     /// <summary>The ride's captain and admins lead rides; the Tracking service applies the same rule.</summary>

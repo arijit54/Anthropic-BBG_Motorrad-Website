@@ -28,7 +28,7 @@ function database() {
         const request = indexedDB.open("bbg-offline-map", 1);
         request.onupgradeneeded = () => {
             request.result.createObjectStore("maps", { keyPath: "rideId" });
-            request.result.createObjectStore("tiles"); // key [ride, tile id], value the compressed tile
+            request.result.createObjectStore("tiles"); // key [ride, tile id], value the compressed tile; and [ride, name] for the rest
         };
         request.onsuccess = () => { request.result.onclose = () => { opening = null; }; resolve(request.result); };
         request.onerror = () => { opening = null; reject(request.error); };
@@ -53,6 +53,14 @@ export async function saved(rideId) {
 
 export async function remove(rideId) {
     await run(["maps", "tiles"], "readwrite", tx => { tx.objectStore("maps").delete(rideId); tx.objectStore("tiles").delete(tilesOf(rideId)); });
+}
+
+/** Other things a ride needs without signal: its hills ("dem/z/x/y", "climb") and the places along it ("places"). */
+export async function kept(rideId, name) {
+    try { return await run(["tiles"], "readonly", tx => tx.objectStore("tiles").get([rideId, name])) ?? null; } catch { return null; }
+}
+export async function keep(rideId, name, value) {
+    try { await run(["tiles"], "readwrite", tx => tx.objectStore("tiles").put(value, [rideId, name])); } catch { /* next time */ }
 }
 
 // ---- Which tiles a ride needs ----
@@ -130,10 +138,22 @@ async function plan(open, route) {
     }
 }
 
+// Heights for the shaded hills, from the Terrain Tiles open data set: the wide area coarsely, finer near the route.
+const terrain = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/", terrainTile = 65e3; // about, in bytes
+function terrainAlong(route) {
+    for (const fine of [12, 11, 10]) {
+        const tiles = tilesAlong(route, { wide: 6, near: 6, close: 6 }, 12).filter(t => t[0] === fine)
+            .concat(tilesAlong(route, { wide: 25, near: 25, close: 25 }, 10).filter(t => t[0] === 8 || t[0] === 10 && fine > 10));
+        if (tiles.length < 300 || fine === 10) return tiles.map(t => t.join("/"));
+    }
+}
+
 /** How large this ride's map is, in bytes; 0 when the club has no map file yet or it doesn't cover the ride. */
 export async function measure(url, route) {
     const open = await openArchive(url);
-    return open ? (await plan(open, route)).bytes : 0;
+    if (!open) return 0;
+    const { bytes } = await plan(open, route);
+    return bytes && bytes + terrainAlong(route).length * terrainTile;
 }
 
 // ---- Downloading ----
@@ -149,7 +169,8 @@ export async function download(url, rideId, route, routeKey, dotnet) {
     try {
         const open = await openArchive(url);
         if (!open) return { status: "failed" };
-        const { tiles, bytes } = await plan(open, route);
+        const { tiles, bytes: mapBytes } = await plan(open, route);
+        const hills = terrainAlong(route), bytes = mapBytes + hills.length * terrainTile;
         // Asks the browser not to clear the map when the phone runs low on space.
         try { await navigator.storage?.persist?.(); } catch { /* it may still keep it */ }
         await prune();
@@ -157,9 +178,10 @@ export async function download(url, rideId, route, routeKey, dotnet) {
         const about = { rideId, bytes, tiles: tiles.length, route: routeKey, file: open.file, savedAt: Date.now() };
         await run(["maps"], "readwrite", tx => tx.objectStore("maps").put({ ...about, complete: false, usable: before?.complete || before?.usable || false }));
 
-        const have = new Set((await run(["tiles"], "readonly", tx => tx.objectStore("tiles").getAllKeys(tilesOf(rideId)))).map(k => k[1]));
+        const have = new Set((await run(["tiles"], "readonly", tx => tx.objectStore("tiles").getAllKeys(tilesOf(rideId)))).map(k => k[1]).filter(k => typeof k === "number" || k.startsWith("dem/")));
+        const missingHills = hills.filter(t => !have.has("dem/" + t));
         const missing = tiles.filter(t => !have.has(t.id)).sort((a, b) => a.offset - b.offset);
-        let done = bytes - missing.reduce((a, t) => a + t.length, 0), told = 0;
+        let done = bytes - missingHills.length * terrainTile - missing.reduce((a, t) => a + t.length, 0), told = 0;
         const tell = force => {
             if (!force && Date.now() - told < 400) return;
             told = Date.now();
@@ -186,9 +208,17 @@ export async function download(url, rideId, route, routeKey, dotnet) {
                 tell(false);
             }
         }));
+        await Promise.all([0, 1, 2, 3].map(async () => {
+            for (let tile; (tile = missingHills.shift());) {
+                const data = await hill(tile, stop.signal);
+                if (data) await run(["tiles"], "readwrite", tx => tx.objectStore("tiles").put(data, [rideId, "dem/" + tile]));
+                done += terrainTile;
+                tell(false);
+            }
+        }));
 
         // A changed route leaves tiles behind that this ride no longer needs.
-        const wanted = new Set(tiles.map(t => t.id)), extra = [...have].filter(id => !wanted.has(id));
+        const wanted = new Set([...tiles.map(t => t.id), ...hills.map(t => "dem/" + t)]), extra = [...have].filter(id => !wanted.has(id));
         if (extra.length) await run(["tiles"], "readwrite", tx => { for (const id of extra) tx.objectStore("tiles").delete([rideId, id]); });
         await run(["maps"], "readwrite", tx => tx.objectStore("maps").put({ ...about, complete: true, usable: true }));
         await prepare();
@@ -217,6 +247,19 @@ async function range(url, start, length, signal) {
             await new Promise(r => setTimeout(r, attempt * 1500));
         }
     }
+}
+
+/** One tile of heights, or null: a map without some shading is still a map. */
+async function hill(tile, signal) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+            const answer = await fetch(`${terrain}${tile}.png`, { signal });
+            if (answer.ok) return await answer.arrayBuffer();
+            if (answer.status === 403 || answer.status === 404) return null;
+        } catch (e) { if (signal.aborted) throw e; }
+        await new Promise(r => setTimeout(r, attempt * 1000));
+    }
+    return null;
 }
 
 /** Maps of rides long gone make room for new ones. */
@@ -290,7 +333,7 @@ function labels() {
         { dataLayer: "places", symbolizer: new CenteredTextSymbolizer({ ...text("#ffffff"), font: (z, f) => (f?.props.population_rank > 8 ? "600 16px" : "600 13px") + " sans-serif" }),
             filter: town, sort: (a, b) => (b.population_rank ?? 0) - (a.population_rank ?? 0) },
         { dataLayer: "pois", minzoom: 12, symbolizer: dot("#d09a55", "#e8c79c", "500 12px sans-serif"), filter: where("peak", "saddle", "viewpoint", "mountain_pass") },
-        { dataLayer: "pois", minzoom: 13, symbolizer: dot("#5cc8ff", "#bfe6ff", "500 12px sans-serif"), filter: where("fuel", "hospital", "clinic", "doctors", "police", "pharmacy", "drinking_water") },
+        { dataLayer: "pois", minzoom: 13, symbolizer: dot("#5cc8ff", "#bfe6ff", "500 12px sans-serif"), filter: where("police", "drinking_water") },
         { dataLayer: "water", minzoom: 12, symbolizer: new CenteredTextSymbolizer(text("#7fb9dc", "italic 500 12px sans-serif")), filter: where("lake", "water", "reservoir") },
         { dataLayer: "roads", minzoom: 13, symbolizer: new LineLabelSymbolizer(text("#d5dadd", "500 11px sans-serif")), filter: where("highway", "major_road") },
         { dataLayer: "roads", minzoom: 15, symbolizer: new LineLabelSymbolizer(text("#e0b27a", "500 11px sans-serif")), filter: where("path", "minor_road") },

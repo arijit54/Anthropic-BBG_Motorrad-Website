@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject OfflineMaps Maps
 @inject SavedRides Saved
+@inject RoadGuides Guides
 @inject ITrackingApi Tracking
 
 @* Downloads the map along this ride's route, with the plan itself, so everything opens without signal. *@
@@ -18,7 +19,7 @@
         else if (_saved is { Complete: true } && !RouteChanged)
         {
             <p style="margin:0"><Icon Name="check" Size="18" StrokeWidth="2.2" /> <strong>Saved on this phone</strong> <span class="muted small">· @Size(_saved.Bytes)</span></p>
-            <p class="small muted" style="margin:6px 0 0">Roads, trails and villages along the route show without signal.</p>
+            <p class="small muted" style="margin:6px 0 0">Roads, trails, hills and places along the route show without signal.</p>
             <button type="button" class="link small" style="margin-top:10px" @onclick="RemoveAsync">Remove from this phone</button>
         }
         else
@@ -68,7 +69,7 @@
     {
         (_error, _progress) = (null, 0);
         _error = await Maps.DownloadAsync(Ride, share => InvokeAsync(() => { _progress = share; if (!_gone) StateHasChanged(); }));
-        if (_error is null) await SavePlanAsync();
+        if (_error is null) await Task.WhenAll(SavePlanAsync(), Guides.KeepAsync(Ride));
         _progress = null;
         _saved = await Maps.GetSavedAsync(Ride.Id);
         await OnChanged.InvokeAsync();

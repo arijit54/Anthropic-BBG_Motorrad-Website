@@ -69,15 +69,15 @@ public sealed class OfflineMaps(HttpClient gateway, IJSRuntime js)
         return hash.ToString("x");
     }
 
-    private static double[][] Line(RideDetails ride)
+    internal static double[][] Line(RideDetails ride)
     {
         var road = RiderDistances.Decode(ride.RouteGeometry);
         return road.Count > 1 ? [.. road.Select(p => new[] { p.Lat, p.Lon })] : [.. (ride.Stops ?? []).Select(s => new[] { s.Latitude, s.Longitude })];
     }
 
-    private async Task<string?> UrlAsync()
+    internal async Task<string?> UrlAsync(CancellationToken ct = default)
     {
-        using var answer = await gateway.GetAsync("api/offline-map");
+        using var answer = await gateway.GetAsync("api/offline-map", ct);
         return answer.StatusCode == HttpStatusCode.OK ? (await answer.Content.ReadFromJsonAsync<Where>())?.Url : null;
     }
 

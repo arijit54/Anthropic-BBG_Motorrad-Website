@@ -41,6 +41,9 @@ public sealed record RideDetails(
 /// <summary>A point on a ride's route, as the gateway sends and accepts it.</summary>
 public sealed record RouteStop(string Name, double Latitude, double Longitude, string Kind = "Waypoint");
 
+/// <summary>The hills along a ride's road: [km from the start, metres above the sea], and the climb and descent in all.</summary>
+public sealed record RideClimb(IReadOnlyList<double[]> Points, int UpMetres, int DownMetres);
+
 /// <summary>What riders do at a stop: its label and its icon on the map and in the stop list.</summary>
 public static class StopKinds
 {

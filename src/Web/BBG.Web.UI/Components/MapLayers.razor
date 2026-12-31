@@ -1,0 +1,81 @@
+@using BBG.Web.UI.Offline
+@using BBG.Web.UI.Tracking
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject IDeviceStore Store
+
+@* Hills and places over a map; what is switched on is remembered on this phone. *@
+<div class="map-layers @Class">
+    <button type="button" class="btn" @onclick="() => _open = !_open" aria-expanded="@(_open ? "true" : "false")" aria-label="Choose what the map shows"><Icon Name="layers" Size="18" /></button>
+    @if (_open)
+    {
+        <fieldset class="map-layers-panel">
+            <legend class="sr-only">Show on the map</legend>
+            @foreach (var (key, label, icon) in Choices)
+            {
+                <label><input type="checkbox" checked="@_on.Contains(key)" @onchange="() => ToggleAsync(key)" /> <Icon Name="@icon" Size="16" StrokeWidth="2" /> @label</label>
+            }
+        </fieldset>
+    }
+</div>
+
+@code {
+    /// <summary>The map's own state object from its script.</summary>
+    [Parameter] public IJSObjectReference? Map { get; set; }
+    [Parameter] public Guid? RideId { get; set; }
+    [Parameter] public IReadOnlyList<RoadPlace> Places { get; set; } = [];
+    [Parameter] public string Class { get; set; } = "";
+
+    private const string StoreKey = "bbg.map.layers", Hills = "H";
+    private IJSObjectReference? _module, _attached;
+    private IReadOnlyList<RoadPlace>? _drawn;
+    private HashSet<string> _on = [Hills, "F", "M", "R"];
+    private bool _open, _busy;
+
+    private IEnumerable<(string Key, string Label, string Icon)> Choices =>
+        PlaceKinds.All.Where(k => Places.Any(p => p.Kind == k.Key)).Prepend((Hills, "Hills", "mountain"));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Map is null || _busy) return;
+        _busy = true;
+        try
+        {
+            if (_attached != Map)
+            {
+                _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/BBG.Web.UI/js/map-extras.js");
+                if (await Store.GetAsync<List<string>>(StoreKey) is { } chosen) _on = [.. chosen];
+                await _module.InvokeVoidAsync("attach", Map, RideId, PlaceKinds.All.ToDictionary(k => k.Key, k => new { Path = Icon.PathFor(k.Icon), k.Label }));
+                _attached = Map;
+                await ShowAsync();
+            }
+            if (_drawn != Places)
+            {
+                _drawn = Places;
+                await _module!.InvokeVoidAsync("places", Map, Places);
+            }
+        }
+        catch (JSException) { /* the map does without */ }
+        catch (JSDisconnectedException) { }
+        finally { _busy = false; }
+        if (_drawn != Places && _attached is not null) StateHasChanged();
+    }
+
+    private async Task ToggleAsync(string key)
+    {
+        if (!_on.Remove(key)) _on.Add(key);
+        await ShowAsync();
+        await Store.SetAsync(StoreKey, _on.ToList());
+    }
+
+    private async Task ShowAsync()
+    {
+        if (_attached is not null) await _module!.InvokeVoidAsync("show", Map, _on.Where(k => k != Hills), _on.Contains(Hills));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { if (_module is not null) await _module.DisposeAsync(); }
+        catch (JSDisconnectedException) { }
+    }
+}

@@ -43,6 +43,8 @@ public interface IRidesApi
 {
     Task<ApiResult<List<RideSummary>>> ListUpcomingAsync(CancellationToken ct = default);
     Task<ApiResult<RideDetails>> GetAsync(Guid rideId, CancellationToken ct = default);
+    /// <summary>The hills along the ride's road; not found when they aren't known.</summary>
+    Task<ApiResult<RideClimb>> GetClimbAsync(Guid rideId, CancellationToken ct = default);
     Task<ApiResult<Guid>> ScheduleAsync(RideForm form, CancellationToken ct = default);
     Task<ApiResult> UpdateAsync(Guid rideId, RideForm form, CancellationToken ct = default);
 
@@ -153,6 +155,9 @@ internal sealed class RidesApi(HttpClient http, IJSRuntime js) : IRidesApi
 
     public async Task<ApiResult<RideDetails>> GetAsync(Guid rideId, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync<RideDetails>(await http.GetAsync($"api/rides/{rideId}", ct), ct);
+
+    public async Task<ApiResult<RideClimb>> GetClimbAsync(Guid rideId, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<RideClimb>(await http.GetAsync($"api/rides/{rideId}/climb", ct), ct);
 
     public async Task<ApiResult<Guid>> ScheduleAsync(RideForm f, CancellationToken ct = default)
     {

@@ -21,6 +21,7 @@
     {
         <button type="button" class="btn map-me" @onclick="FollowAsync" aria-label="Keep the map on me"><Icon Name="locate" Size="18" /></button>
     }
+    <MapLayers Map="_map" RideId="RideId" Places="Places" Class="@(Fix is null ? "" : "below-me")" />
     @if (Guidance is { } say)
     {
         <div class="map-guidance @(say.Warn ? "warn" : "")" aria-hidden="true"><strong>@say.Main</strong><span>@say.Detail</span></div>
@@ -51,6 +52,7 @@
     [Parameter] public double[]? BackTo { get; set; }
     [Parameter] public IReadOnlyList<TrackPoint> Track { get; set; } = [];
     [Parameter] public int TrackVersion { get; set; }
+    [Parameter] public IReadOnlyList<RoadPlace> Places { get; set; } = [];
     [Parameter] public string EmptyText { get; set; } = "No one is sharing their position yet.";
 
     private ElementReference _element;
@@ -131,6 +133,7 @@
                 return;
             }
             await LoadSavedAsync();
+            StateHasChanged(); // hands the map to its layers
         }
 
         if (_map is null) return;

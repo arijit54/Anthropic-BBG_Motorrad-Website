@@ -57,6 +57,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SavedRides>();
         services.AddHttpClient<OfflineMaps>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>();
         services.AddScoped<ITrailSignal, BrowserTrailSignal>();
+        services.AddScoped<RoadGuides>();
         services.AddTransient<TrackRecorder>();
         services.AddTransient<TrailMode>();
 

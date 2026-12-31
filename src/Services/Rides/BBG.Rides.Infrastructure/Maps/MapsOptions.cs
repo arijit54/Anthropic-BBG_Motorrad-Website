@@ -28,6 +28,10 @@ public sealed class MapsOptions
     /// Nominatim for names typed partly or misspelt. Empty leaves only Nominatim.</summary>
     public string PhotonBaseUrl { get; set; } = "https://photon.komoot.io/";
 
+    /// <summary>Heights as "terrarium" tiles, for the climb on a ride's page. Default: the Terrain Tiles open data set on
+    /// AWS, free to use. Empty turns it off.</summary>
+    public string TerrainTileUrl { get; set; } = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+
     /// <summary>Nominatim's usage policy asks every application to identify itself.</summary>
     public string UserAgent { get; set; } = "BBG-Motorrad-Rides/1.0 (+https://bbgmotorrad.com)";
 

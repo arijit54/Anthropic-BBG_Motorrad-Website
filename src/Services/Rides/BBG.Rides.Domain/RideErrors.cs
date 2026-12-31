@@ -5,6 +5,7 @@ namespace BBG.Rides.Domain;
 public static class RideErrors
 {
     public static readonly Error NotFound = Error.NotFound("rides.not_found", "Ride not found.");
+    public static readonly Error NoClimb = Error.NotFound("rides.no_climb", "The hills on this ride aren't known.");
     public static readonly Error InvalidTitle = Error.Validation("rides.invalid_title", "Title must be 3-120 characters.");
     public static readonly Error InvalidStopCount = Error.Validation("rides.invalid_stop_count", "A route needs a start and a finish.");
     public static readonly Error InvalidStopName = Error.Validation("rides.invalid_stop_name", $"Every stop needs a name of at most {RouteStop.MaxNameLength} characters.");

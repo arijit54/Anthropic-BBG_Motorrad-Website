@@ -25,7 +25,7 @@ public static class DependencyInjection
 
         services.AddMemoryCache();
         services.AddOptions<MapsOptions>().Bind(configuration.GetSection(MapsOptions.SectionName));
-        foreach (var name in new[] { OsrmRoadRouter.HttpClientName, ValhallaRoadRouter.HttpClientName, NominatimPlaceDirectory.HttpClientName, PhotonPlaceDirectory.HttpClientName, GoogleMapLinkResolver.HttpClientName })
+        foreach (var name in new[] { OsrmRoadRouter.HttpClientName, ValhallaRoadRouter.HttpClientName, NominatimPlaceDirectory.HttpClientName, PhotonPlaceDirectory.HttpClientName, GoogleMapLinkResolver.HttpClientName, TerrainRoadHeights.HttpClientName })
         {
             var builder = services.AddHttpClient(name, (sp, http) =>
             {
@@ -48,6 +48,8 @@ public static class DependencyInjection
         services.AddScoped(sp => ActivatorUtilities.CreateInstance<PhotonPlaceDirectory>(sp,
             sp.GetRequiredService<IHttpClientFactory>().CreateClient(PhotonPlaceDirectory.HttpClientName)));
         services.AddScoped<IPlaceDirectory, CombinedPlaceDirectory>();
+        services.AddScoped<IRoadHeights>(sp => ActivatorUtilities.CreateInstance<TerrainRoadHeights>(sp,
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(TerrainRoadHeights.HttpClientName)));
         services.AddScoped<IMapLinkResolver>(sp => ActivatorUtilities.CreateInstance<GoogleMapLinkResolver>(sp,
             sp.GetRequiredService<IHttpClientFactory>().CreateClient(GoogleMapLinkResolver.HttpClientName)));
         return services;

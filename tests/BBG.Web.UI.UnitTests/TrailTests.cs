@@ -156,6 +156,25 @@ public sealed class TrailTests
     }
 
     [Fact]
+    public async Task Says_once_to_fill_up_before_a_long_stretch_without_fuel()
+    {
+        var (gps, sound) = (new Gps(), new Sound());
+        await using var trail = new TrailMode(gps, new TrackRecorder(_phone), sound);
+        await trail.LoadAsync(Ride, Me);
+        trail.SetRoute(Encode((27, 88), (28.8, 88)), [new("Start", 27, 88), new("Finish", 28.8, 88)]); // 200 km north
+        trail.SetPlaces([new("F", 27.27, 88, "Rongli pump", "", "", false, 0, [30])]);
+        await trail.StartAsync();
+
+        await gps.Emit(At(27.1, 88));
+        Assert.EndsWith("fuel in 19 km", TrailWords.For(trail)!.Detail);
+        Assert.Empty(sound.Heard);
+        for (var i = 0; i < 4; i++) await gps.Emit(At(27.24 + i * 0.002, 88, i));
+        Assert.Equal([false], sound.Heard);
+        Assert.Contains("Fill up in", TrailWords.For(trail)!.Detail);
+        Assert.Contains("(Rongli pump): no fuel known for 170 km after it", TrailWords.For(trail)!.Detail);
+    }
+
+    [Fact]
     public async Task The_way_back_follows_the_riders_own_track()
     {
         var gps = new Gps();

@@ -1,0 +1,87 @@
+@using BBG.Web.UI.Tracking
+@using System.Globalization
+@using System.Text
+@inject IJSRuntime JS
+
+@* Height along the road. The plot is a slider: touch, drag, point or use the arrow keys to read a place on it. *@
+<figure class="climb-chart">
+    <figcaption>
+        <span class="climb-read">@Number(_at is null && Here is null ? Top[1] : ClimbAhead.HeightAt(Climb, (_at ?? Here)!.Value)) m</span>
+        <span class="small muted">@(_at is { } where ? $"at km {where:0}" : Here is not null ? "where you are" : $"highest point, at km {Top[0]:0}")</span>
+    </figcaption>
+    <div class="climb-plot">
+        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+            @foreach (var line in Lines)
+            {
+                <line class="climb-grid" x1="0" x2="1000" y1="@F(Y(line))" y2="@F(Y(line))" />
+            }
+            <path class="climb-area" d="@(_path + "L1000 100L0 100Z")" />
+            <path class="climb-line" d="@_path" />
+        </svg>
+        @foreach (var line in Lines)
+        {
+            <span class="climb-scale" style="top:@F(Y(line))%">@Number(line) m</span>
+        }
+        @if (Here is { } me)
+        {
+            <span class="climb-here" style="left:@F(X(me) / 10)%;top:@F(Y(ClimbAhead.HeightAt(Climb, me)))%" title="You are here"></span>
+        }
+        @if (_at is { } at)
+        {
+            <span class="climb-cross" style="left:@F(X(at) / 10)%"></span>
+            <span class="climb-dot" style="left:@F(X(at) / 10)%;top:@F(Y(ClimbAhead.HeightAt(Climb, at)))%"></span>
+        }
+        <input @ref="_input" type="range" min="0" max="@F(Length)" step="any" value="@F(_at ?? Top[0])" @oninput="e => _at = double.Parse((string)e.Value!, CultureInfo.InvariantCulture)"
+               aria-label="Height along the route" aria-valuetext="@($"Km {_at ?? Top[0]:0}: {Number(ClimbAhead.HeightAt(Climb, _at ?? Top[0]))} metres")" />
+    </div>
+    <div class="climb-ends small muted"><span>Start</span><span>@Length.ToString("0") km</span></div>
+</figure>
+
+@code {
+    [Parameter, EditorRequired] public RideClimb Climb { get; set; } = null!;
+    /// <summary>The rider's own place, km from the start.</summary>
+    [Parameter] public double? Here { get; set; }
+
+    private ElementReference _input;
+    private RideClimb? _drawn;
+    private string _path = "";
+    private double? _at;
+    private double _low, _high;
+    private double[] Top = [0, 0];
+    private List<double> Lines = [];
+
+    private double Length => Climb.Points[^1][0];
+    private double X(double km) => km / Length * 1000;
+    private double Y(double metres) => 100 - (metres - _low) / (_high - _low) * 100;
+
+    protected override void OnParametersSet()
+    {
+        if (_drawn == Climb) return;
+        (_drawn, _at) = (Climb, null);
+        Top = Climb.Points.MaxBy(p => p[1])!;
+        // Round lines around the heights; a flat ride must look flat, so the scale spans at least 300 m.
+        var (least, most) = (Climb.Points.Min(p => p[1]), Math.Max(Top[1], Climb.Points.Min(p => p[1]) + 300));
+        var step = new double[] { 100, 200, 250, 500, 1000, 2000 }.First(s => (most - least) / s <= 4.2 || s == 2000);
+        _low = Math.Floor(least / step) * step;
+        _high = most + (most - _low) * 0.06;
+        Lines = [.. Enumerable.Range(0, 10).Select(i => _low + i * step).Where(m => m < _high)];
+        var path = new StringBuilder();
+        foreach (var p in Climb.Points) path.Append(path.Length == 0 ? 'M' : 'L').Append(F(X(p[0]))).Append(' ').Append(F(Y(p[1])));
+        _path = path.ToString();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/BBG.Web.UI/js/climb-chart.js");
+            await module.InvokeVoidAsync("attach", _input);
+        }
+        catch (JSException) { /* touch and keys still work */ }
+        catch (JSDisconnectedException) { }
+    }
+
+    private static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    private static string Number(double value) => ClimbAhead.Number(Math.Round(value));
+}

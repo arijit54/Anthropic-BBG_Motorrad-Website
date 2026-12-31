@@ -1,9 +1,21 @@
 namespace BBG.Web.UI.Tracking;
 
 /// <summary>What trail mode says right now, the same on the card and over the map.</summary>
-public sealed record TrailWords(string Main, string Detail, bool Warn = false)
+public sealed record TrailWords(string Main, string Detail, bool Warn = false, bool FillUp = false)
 {
     public static TrailWords? For(TrailMode trail)
+    {
+        var words = ForPlace(trail);
+        if (words is null or { Warn: true } || trail.LastFix is not { } fix || trail.KmFromStart is not { } km) return words;
+        if (trail.Help.FillUpFor(km) is { Station: { } station } gap)
+        {
+            var away = gap.FromKm - km;
+            return words with { Detail = $"{words.Detail}. Fill up{(away < 0.1 ? " here" : $" in {Text(away)}")} ({station.Title}): no fuel known for {gap.Km:0} km after it", FillUp = true };
+        }
+        return trail.Help.Next("F", fix, km) is { Direction: null, Back: false } fuel ? words with { Detail = $"{words.Detail} · fuel in {fuel.Distance.Text}" } : words;
+    }
+
+    private static TrailWords? ForPlace(TrailMode trail)
     {
         if (!trail.IsOn) return null;
         if (trail.Problem is { } problem) return new("No position", problem, Warn: true);

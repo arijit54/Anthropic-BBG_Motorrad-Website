@@ -617,6 +617,66 @@ button.chip.on { background: var(--bbg-text); color: var(--bbg-bg-base); border-
 .live-map.big .map-guidance span { font-size: 18px; }
 .live-map.big .map-fit, .live-map.big .map-switch { margin-top: env(safe-area-inset-top); }
 .live-map.big .leaflet-top { top: env(safe-area-inset-top); }
+.map-layers { position: absolute; top: 108px; right: 12px; z-index: 501; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 8px; }
+.map-layers.below-me { top: 156px; }
+.map-layers > .btn { min-height: 40px; padding: 0 12px; background: var(--bbg-bg-raised); }
+.route-map .map-layers { top: 72px; right: 16px; }
+.route-map .map-layers > .btn { width: 48px; min-height: 48px; padding: 0; justify-content: center; }
+.route-map .map-layers-panel { margin-top: -56px; }
+.map-layers.below-me .map-layers-panel { margin-top: -96px; }
+.map-layers-panel { min-width: 0; margin: 0; padding: 6px 16px 6px 12px; border: 1px solid var(--bbg-border); border-radius: 14px; background: var(--bbg-bg-raised); box-shadow: 0 8px 24px rgb(0 0 0 / .5); }
+.map-layers-panel label { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; min-height: 40px; white-space: nowrap; margin: 0; font-size: 14px; color: var(--bbg-text); cursor: pointer; }
+.map-layers-panel input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--bbg-accent); }
+.place-pin-host { display: grid; place-items: center; }
+.place-pin { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: #14181B; color: #fff; border: 1.5px solid currentColor; box-shadow: 0 1px 6px rgb(0 0 0 / .6); }
+.place-pin.kind-F { background: #fff; color: #0A0A0A; border-color: #0A0A0A; }
+.place-pin.kind-M { color: #FF8A8A; }
+.place-pin.kind-R { color: #8CCBFF; }
+.place-pin.kind-E, .place-pin.kind-S { color: #D7DDE0; }
+.leaflet-popup.place-card .leaflet-popup-content-wrapper, .leaflet-popup.place-card .leaflet-popup-tip { background: var(--bbg-bg-raised); color: var(--bbg-text); }
+.place-card .leaflet-popup-content > div { display: grid; gap: 4px; font: 14px/1.4 var(--bbg-font-body); }
+.place-card strong { font-size: 15px; }
+.place-card span { color: var(--bbg-text-muted); }
+.place-card .leaflet-popup-content a { color: var(--bbg-accent); padding: 6px 0; font-weight: 600; }
+.map-apps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.map-apps .btn { white-space: normal; text-align: left; }
+.leg-apps { display: block; margin-top: 2px; color: var(--bbg-text-muted); }
+.leg-apps a { display: inline-block; padding: 6px 2px; color: var(--bbg-silver); }
+.climb-chart { margin: 0; }
+.climb-chart figcaption { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.climb-read { font: 700 26px/1.1 var(--bbg-font-display); color: var(--bbg-text); }
+.climb-plot { position: relative; height: 150px; }
+.trail .climb-plot { height: 90px; }
+.climb-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.climb-grid { stroke: rgb(255 255 255 / .1); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.climb-line { fill: none; stroke: var(--bbg-accent); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.climb-area { fill: var(--bbg-accent); fill-opacity: .12; }
+.climb-scale { position: absolute; left: 0; transform: translateY(-100%); padding: 0 4px 1px 0; font-size: 11px; color: var(--bbg-text-muted); text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
+.climb-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: rgb(255 255 255 / .5); pointer-events: none; }
+.climb-dot, .climb-here { position: absolute; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--bbg-accent); border: 2px solid var(--bbg-bg-card); pointer-events: none; }
+.climb-here { width: 16px; height: 16px; background: #2F9BFF; border-color: #fff; }
+.climb-plot input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; background: none; appearance: none; -webkit-appearance: none; cursor: crosshair; touch-action: pan-y; }
+.climb-plot input::-webkit-slider-runnable-track { height: 100%; background: none; }
+.climb-plot input::-webkit-slider-thumb { -webkit-appearance: none; width: 1px; height: 100%; background: none; border: 0; box-shadow: none; }
+.climb-plot input::-moz-range-track { background: none; }
+.climb-plot input::-moz-range-thumb { width: 1px; height: 100%; background: none; border: 0; }
+.climb-plot input:focus-visible { outline: 2px solid var(--bbg-accent); outline-offset: 4px; border-radius: 4px; }
+.climb-ends { display: flex; justify-content: space-between; margin-top: 6px; }
+.fuel-note { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 10px; }
+.fuel-note svg { flex: none; margin-top: 2px; }
+.fuel-note.warn { padding: 12px 14px; border: 1px solid var(--bbg-warning); border-radius: 12px; }
+.fuel-note.warn svg { color: var(--bbg-warning); }
+.way-kinds { margin: 0 0 6px; padding-top: 6px; }
+.way-list, .help-ahead { list-style: none; margin: 0; padding: 0; }
+.way-list li { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--bbg-border); }
+.way-list .grow { display: grid; min-width: 0; }
+.way-list .grow a { color: var(--bbg-text); font-weight: 600; text-decoration: none; }
+.way-list .grow a:hover { color: var(--bbg-accent); }
+.way-km { flex: none; width: 58px; font-variant-numeric: tabular-nums; color: var(--bbg-text-muted); font-size: 14px; }
+.way-call { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--bbg-text); }
+.trail-hill { display: flex; gap: 8px; align-items: center; margin: 14px 0 10px; }
+.help-ahead { margin-top: 12px; }
+.help-ahead button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 0; border: 0; border-top: 1px solid var(--bbg-border); background: none; color: var(--bbg-text); font: inherit; text-align: left; cursor: pointer; }
 .trail.on { border-color: color-mix(in srgb, var(--bbg-accent) 55%, transparent); }
 .trail.off-route { border-color: var(--bbg-warning); background: color-mix(in srgb, var(--bbg-warning) 14%, var(--bbg-bg-card)); }
 .trail-main { margin: 0 0 4px; font: 700 30px/1.15 var(--bbg-font-display); }

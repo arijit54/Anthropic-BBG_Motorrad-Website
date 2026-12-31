@@ -41,6 +41,10 @@ internal sealed class RideEndpoints : IEndpointModule
                 (await handler.HandleAsync(new GetRideQuery(rideId), ct)).ToHttpResult(r => Results.Ok(r)))
             .AllowAnonymous();
 
+        rides.MapGet("/{rideId:guid}/climb", async (Guid rideId, IQueryHandler<GetRideClimbQuery, RideClimbDto> handler, CancellationToken ct) =>
+                (await handler.HandleAsync(new GetRideClimbQuery(rideId), ct)).ToHttpResult(r => Results.Ok(r)))
+            .AllowAnonymous();
+
         rides.MapPost("/", async (RideRequest body, ClaimsPrincipal user, ICommandHandler<ScheduleRideCommand, Guid> handler, CancellationToken ct) =>
                 (await handler.HandleAsync(new ScheduleRideCommand(Details(body), body.Stops ?? [], user.GetUserId()), ct))
                     .ToHttpResult(id => Results.Created($"/api/rides/{id}", new { id })))

@@ -16,4 +16,7 @@
     <ProjectReference Include="../../src/Services/Rides/BBG.Rides.Application/BBG.Rides.Application.csproj" />
     <ProjectReference Include="../../src/Services/Rides/BBG.Rides.Infrastructure/BBG.Rides.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="terrain-zuluk.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
