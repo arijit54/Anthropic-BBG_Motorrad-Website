@@ -171,7 +171,7 @@ public sealed class TrailTests
         for (var i = 0; i < 4; i++) await gps.Emit(At(27.24 + i * 0.002, 88, i));
         Assert.Equal([false], sound.Heard);
         Assert.Contains("Fill up in", TrailWords.For(trail)!.Detail);
-        Assert.Contains("(Rongli pump): no fuel known for 170 km after it", TrailWords.For(trail)!.Detail);
+        Assert.Contains("(Rongli pump): no other pump on our map for 170 km", TrailWords.For(trail)!.Detail);
     }
 
     [Fact]

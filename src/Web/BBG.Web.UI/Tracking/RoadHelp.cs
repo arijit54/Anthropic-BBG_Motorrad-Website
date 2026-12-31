@@ -24,9 +24,14 @@ public static class PlaceKinds
     public static string? OfStop(string? stopKind) => stopKind switch { "Fuel" => "F", "Food" => "E", "Overnight" => "S", _ => null };
 }
 
-/// <summary>A stretch of the ride with no fuel station known; <paramref name="Station"/> is the last one before it, null at the start.</summary>
+/// <summary>
+/// A stretch of the ride with no fuel station on the map, which knows only some of them: never say there is none.
+/// <paramref name="Station"/> is the last one before it, null at the start.
+/// </summary>
 public sealed record FuelGap(double FromKm, double ToKm, RoadPlace? Station, bool ToTheEnd)
 {
+    /// <summary>The shortest detour to one within the stretch, and where along the road to turn off.</summary>
+    public (double Km, RoadPlace Place)? Detour { get; init; }
     public double Km => ToKm - FromKm;
 }
 
@@ -59,10 +64,16 @@ public sealed class RoadHelp
         var (at, last) = (0.0, (RoadPlace?)null);
         foreach (var (km, place) in _passes.Where(p => p.Place.Kind == "F" && p.Place.Off <= ByTheRoadKm))
         {
-            if (km - at >= LongKm) LongGaps.Add(new FuelGap(at, km, last, false));
+            if (km - at >= LongKm) AddGap(new FuelGap(at, km, last, false));
             (at, last) = (km, place);
         }
-        if (end - at >= LongKm) LongGaps.Add(new FuelGap(at, end, last, true));
+        if (end - at >= LongKm) AddGap(new FuelGap(at, end, last, true));
+    }
+
+    private void AddGap(FuelGap gap)
+    {
+        var within = _passes.Where(p => p.Place.Kind == "F" && p.Place.Off > ByTheRoadKm && p.Km > gap.FromKm && p.Km < gap.ToKm).ToList();
+        LongGaps.Add(gap with { Detour = within.Count == 0 ? null : within.MinBy(p => p.Place.Off) });
     }
 
     public IReadOnlyList<RoadPlace> Places { get; }

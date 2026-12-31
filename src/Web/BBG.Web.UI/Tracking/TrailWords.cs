@@ -10,7 +10,7 @@ public sealed record TrailWords(string Main, string Detail, bool Warn = false, b
         if (trail.Help.FillUpFor(km) is { Station: { } station } gap)
         {
             var away = gap.FromKm - km;
-            return words with { Detail = $"{words.Detail}. Fill up{(away < 0.1 ? " here" : $" in {Text(away)}")} ({station.Title}): no fuel known for {gap.Km:0} km after it", FillUp = true };
+            return words with { Detail = $"{words.Detail}. Fill up{(away < 0.1 ? " here" : $" in {Text(away)}")} ({station.Title}): no other pump on our map for {gap.Km:0} km", FillUp = true };
         }
         return trail.Help.Next("F", fix, km) is { Direction: null, Back: false } fuel ? words with { Detail = $"{words.Detail} · fuel in {fuel.Distance.Text}" } : words;
     }

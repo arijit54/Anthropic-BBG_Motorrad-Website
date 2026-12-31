@@ -15,20 +15,26 @@
         <h2 id="on-the-way-title" style="margin-bottom:16px">Fuel and help on the way</h2>
         @if (!_help.KnowsFuel)
         {
-            <p class="fuel-note warn"><Icon Name="fuel" Size="20" StrokeWidth="2" /> <span><strong>No fuel station known on this route.</strong> Fill up before the start.</span></p>
+            <p class="fuel-note warn"><Icon Name="fuel" Size="20" StrokeWidth="2" /> <span><strong>No fuel station on our map for this route.</strong> Fill up before the start and ask locally.</span></p>
         }
         else if (_help.LongGaps.Count == 0)
         {
-            <p class="fuel-note"><Icon Name="fuel" Size="20" StrokeWidth="2" /> <span>No stretch of @RoadHelp.LongKm.ToString("0") km or more without a fuel station.</span></p>
+            <p class="fuel-note"><Icon Name="fuel" Size="20" StrokeWidth="2" /> <span>Our map shows a fuel station at least every @RoadHelp.LongKm.ToString("0") km.</span></p>
         }
         else
         {
-            @foreach (var gap in _help.LongGaps)
-            {
-                <p class="fuel-note warn"><Icon Name="fuel" Size="20" StrokeWidth="2" />
-                    <span><strong>@gap.Km.ToString("0") km without fuel</strong>, @(gap.ToTheEnd ? $"from km {gap.FromKm:0} to the end" : $"km {gap.FromKm:0} to {gap.ToKm:0}").
-                        @(gap.Station is { } last ? $"Fill up at {last.Title}, km {gap.FromKm:0}." : "Fill up before the start.")</span></p>
-            }
+            <p class="fuel-note warn"><Icon Name="fuel" Size="20" StrokeWidth="2" />
+                <span><strong>@(_help.LongGaps.Count == 1 ? "One long stretch" : $"{_help.LongGaps.Count} long stretches") with no pump on our map.</strong>
+                    The map is missing many pumps, so there may well be some. Check these before the ride; a captain can add known pumps as Fuel stops.</span></p>
+            <ul class="fuel-gaps">
+                @foreach (var gap in _help.LongGaps)
+                {
+                    <li>
+                        <strong>@gap.Km.ToString("0") km</strong>, @(gap.ToTheEnd ? $"from km {gap.FromKm:0} to the end" : $"km {gap.FromKm:0} to {gap.ToKm:0}")
+                        <span class="small muted">@(gap.Station is { } last ? $"Last pump before it: {Pump(last)} at km {gap.FromKm:0}" : "Fill up before the start")@(gap.Detour is { } off ? $". {Pump(off.Place, true)} {new RiderDistance(off.Place.Off, false).Text} off the road at km {off.Km:0}" : "")</span>
+                    </li>
+                }
+            </ul>
         }
         <div class="chips way-kinds" role="group" aria-label="Show">
             @foreach (var (key, label, icon) in PlaceKinds.All.Where(k => Places.Any(p => p.Kind == k.Key)))
@@ -80,6 +86,8 @@
         _help = new RoadHelp(Places ?? [], TrailGuide.ForRoute(Ride.RouteGeometry, null)?.LengthKm);
         if (Places?.Any(p => p.Kind == _kind) == false) _kind = PlaceKinds.All.Select(k => k.Key).FirstOrDefault(k => Places.Any(p => p.Kind == k), "F");
     }
+
+    private static string Pump(RoadPlace p, bool first = false) => p.Name.Length > 0 || p.Detail.Length > 0 ? p.Title : first ? "A pump" : "a pump";
 
     private static string Describe(RoadPlace p) => string.Join(" · ", new[]
     {

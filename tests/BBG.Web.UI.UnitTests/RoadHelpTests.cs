@@ -15,6 +15,8 @@ public sealed class RoadHelpTests
         var help = new RoadHelp([Fuel("Rongli", 0.1, 40, 260), Fuel("Far side", 6, 150)], 420); // out and back past Rongli; the other is a 6 km detour
         Assert.Equal([(40.0, 260.0, "Rongli", false), (260.0, 420.0, "Rongli", true)],
             help.LongGaps.Select(g => (g.FromKm, g.ToKm, g.Station!.Name, g.ToTheEnd)));
+        Assert.Equal((150.0, "Far side"), (help.LongGaps[0].Detour!.Value.Km, help.LongGaps[0].Detour!.Value.Place.Name));
+        Assert.Null(help.LongGaps[1].Detour);
         Assert.Empty(new RoadHelp([Fuel("A", 0, 90), Fuel("B", 0, 180)], 250).LongGaps);
         Assert.Null(Assert.Single(new RoadHelp([Fuel("A", 0, 130)], 200).LongGaps).Station); // nothing before it: from the start
         Assert.Empty(new RoadHelp([Fuel("A", 0, 130)], null).LongGaps); // straight lines only: no distances
