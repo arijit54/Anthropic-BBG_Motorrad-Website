@@ -1,89 +1,24 @@
 name: offline-map
-
-# Publishes the map riders download for riding without signal: India with Nepal and Bhutan, down to footpaths, from
-# the free worldwide OpenStreetMap build by Protomaps. About 5.5 GB in Azure storage, about ₹10 a month.
-# Run it by hand: Actions → offline-map → Run workflow; again every few months for newer roads. docs/OFFLINE-MAP.md
 on:
-  workflow_dispatch:
-    inputs:
-      area:
-        description: 'Area: west,south,east,north'
-        default: '68,6,97.5,37.2'
-
+  push:
+    branches: [claude/adoring-goldberg-myuue6]
+    paths: ['deploy/offline-map/places.*']
 permissions:
-  contents: read
-  id-token: write   # sign in to Azure without a stored password
-
-concurrency:
-  group: offline-map
-  cancel-in-progress: false
-
+  contents: write
 jobs:
-  publish:
+  sample:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    env:
-      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - uses: azure/login@v2
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Make the storage account
-        id: storage
-        run: |
-          set -euo pipefail
-          if ! az deployment group create --resource-group "$RG" --name "offline-map-${GITHUB_RUN_NUMBER}" \
-              --template-file deploy/azure/offline-map.bicep --query properties.outputs -o json > out.json 2> err.txt; then
-            cat err.txt
-            if grep -q "MissingSubscriptionRegistration\|not registered" err.txt; then
-              echo "::error::Azure storage isn't switched on for your subscription yet. In Azure Cloud Shell run: az provider register --namespace Microsoft.Storage --wait   then run this workflow again."
-            fi
-            exit 1
-          fi
-          echo "account=$(jq -r .account.value out.json)" >> "$GITHUB_OUTPUT"
-          echo "url=$(jq -r .url.value out.json)" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-go@v5
-        with: { go-version: stable, cache: false }
-      - name: Install the pmtiles tool
-        run: |
-          go install github.com/protomaps/go-pmtiles@v1.31.2
-          mv "$(go env GOPATH)/bin/go-pmtiles" "$(go env GOPATH)/bin/pmtiles"
-      - name: Cut the map
-        env:
-          AREA: ${{ inputs.area }}
-        run: |
-          deploy/offline-map/extract.sh map.pmtiles "$AREA" 15 --download-threads=8
-          pmtiles verify map.pmtiles
-      - name: Put it in storage
-        env:
-          ACCOUNT: ${{ steps.storage.outputs.account }}
-          URL: ${{ steps.storage.outputs.url }}
-        run: |
-          set -euo pipefail
-          key="$(az storage account keys list --resource-group "$RG" --account-name "$ACCOUNT" --query '[0].value' -o tsv)"
-          echo "::add-mask::$key"
-          export AZURE_STORAGE_ACCOUNT="$ACCOUNT" AZURE_STORAGE_KEY="$key"
-          file="india-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}.pmtiles"
-          az storage blob upload --container-name map --name "$file" --file map.pmtiles --no-progress --output none \
-            --content-type application/octet-stream --content-cache-control "public, max-age=31536000, immutable"
-          # Phones see the new map only now that it is complete.
-          previous="$(az storage blob download --container-name map --name current.json --no-progress 2>/dev/null | jq -r '.file // empty' || true)"
-          jq -n --arg file "$file" --argjson bytes "$(stat -c %s map.pmtiles)" '{file: $file, bytes: $bytes}' > current.json
-          az storage blob upload --container-name map --name current.json --file current.json --overwrite --no-progress --output none \
-            --content-type application/json --content-cache-control "no-cache"
-          # The one before stays until the next run, for downloads under way.
-          for old in $(az storage blob list --container-name map --query '[].name' -o tsv); do
-            case "$old" in current.json|"$file"|"$previous") ;; *.pmtiles) az storage blob delete --container-name map --name "$old" --output none ;; esac
-          done
-          # As a rider's phone does it: from another site, a piece out of the middle.
-          test "$(curl -fsS "$URL" | jq -r .file)" = "$file"
-          curl -fsS -o /dev/null -D head.txt -H "Origin: https://0.0.0.1" -H "Range: bytes=100000-100999" "${URL%current.json}$file"
-          grep -qi "^HTTP/.* 206" head.txt && grep -qi "^access-control-allow-origin" head.txt
-          {
-            echo "### The offline map is published"
-            echo "- $(du -h map.pmtiles | cut -f1) for ${{ inputs.area }}"
-            echo "- Riders now see **Download for offline** on their rides."
-          } >> "$GITHUB_STEP_SUMMARY"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - run: |
+          set -o pipefail
+          r="$(deploy/offline-map/places.sh places 2>&1 | tail -3 | tr '\n' ' ')"
+          echo "::notice title=places::$r"
+          mkdir -p deploy/offline-map/places-sample
+          for s in 54_177_a 54_177_b; do cp places/$s.json deploy/offline-map/places-sample/; done
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deploy/offline-map/places-sample
+          git commit -m "Offline map: sample places around Zuluk for development (© OpenStreetMap contributors, ODbL)"
+          git pull -q --rebase origin ${{ github.ref_name }}; git push origin HEAD:${{ github.ref_name }}
