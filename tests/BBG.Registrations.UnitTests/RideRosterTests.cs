@@ -18,6 +18,7 @@ public class RideRosterTests
         public Task<RegistrationDto?> GetForMemberAsync(Guid registrationId, Guid memberId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<RegistrationDto>> ListForMemberAsync(Guid memberId, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<Guid>> ListConfirmedMemberIdsAsync(Guid rideId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<RidesJoined>> CountRidesJoinedAsync(DateTimeOffset? from, DateTimeOffset until, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class Rides : IRideCatalog

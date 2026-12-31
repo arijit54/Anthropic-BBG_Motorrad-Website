@@ -31,6 +31,17 @@ internal sealed class BikeLogRepository(MembersDbContext db) : IBikeLogRepositor
     public void Remove(BikeLog log) => db.BikeLogs.Remove(log);
 }
 
+internal sealed class RideLogRepository(MembersDbContext db) : IRideLogRepository
+{
+    public Task<RideLog?> GetAsync(Guid id, CancellationToken cancellationToken) => db.RideLogs.SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+    public Task<bool> OverlapsAsync(Guid memberId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        db.RideLogs.AnyAsync(r => r.MemberId == memberId && r.StartedAt < to.ToUniversalTime() && r.EndedAt > from.ToUniversalTime(), cancellationToken);
+
+    public void Add(RideLog log) => db.RideLogs.Add(log);
+    public void Remove(RideLog log) => db.RideLogs.Remove(log);
+}
+
 internal sealed class MotorcyclePhotoStore(MembersDbContext db) : IMotorcyclePhotoStore
 {
     public void Add(IEnumerable<MotorcyclePhoto> photos) => db.MotorcyclePhotos.AddRange(photos);

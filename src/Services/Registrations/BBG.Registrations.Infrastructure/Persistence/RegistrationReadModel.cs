@@ -25,6 +25,13 @@ internal sealed class RegistrationReadModel(RegistrationsDbContext db) : IRegist
             .Select(r => r.MemberId)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<RidesJoined>> CountRidesJoinedAsync(DateTimeOffset? from, DateTimeOffset until, CancellationToken cancellationToken)
+    {
+        var ridden = db.Registrations.AsNoTracking().Where(r => r.Status == RegistrationStatus.Confirmed && r.RideStartsAt < until);
+        if (from is { } start) ridden = ridden.Where(r => r.RideStartsAt >= start);
+        return await ridden.GroupBy(r => r.MemberId).Select(g => new RidesJoined(g.Key, g.Select(r => r.RideId).Distinct().Count())).ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<RosterEntry>> ListActiveForRideAsync(Guid rideId, CancellationToken cancellationToken) =>
         await db.Registrations.AsNoTracking()
             .Where(r => r.RideId == rideId

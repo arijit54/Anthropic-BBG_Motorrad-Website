@@ -31,7 +31,7 @@ public interface IMemberDirectory
 }
 
 /// <summary>A rider as the Members service describes them.</summary>
-public sealed record RiderContact(Guid Id, string FullName, string? City, string Handle, string PhoneNumber);
+public sealed record RiderContact(Guid Id, string FullName, string? City, string Handle, string PhoneNumber, bool OnLeaderboard = false);
 
 /// <summary>One active registration on a ride's list.</summary>
 public sealed record RosterEntry(Guid MemberId, RegistrationStatus Status, int WaitlistPosition, DateTimeOffset SubmittedAt);
@@ -54,8 +54,16 @@ public sealed record RegistrationDto(
     Guid Id, Guid RideId, string RideTitle, DateTimeOffset RideStartsAt, string Status, string? StatusReason, DateTimeOffset SubmittedAt,
     int WaitlistPosition = 0);
 
+/// <summary>How many club rides a rider took part in.</summary>
+public sealed record RidesJoined(Guid MemberId, int Count);
+
+/// <summary>One rider on the leaderboard, best first; the same shape as the Members service's. Only riders who chose to be on it.</summary>
+public sealed record LeaderboardRowDto(string Handle, string FullName, decimal Value, bool Me);
+
 public interface IRegistrationReadModel
 {
+    /// <summary>Confirmed seats on rides that started between two moments, by rider.</summary>
+    Task<IReadOnlyList<RidesJoined>> CountRidesJoinedAsync(DateTimeOffset? from, DateTimeOffset until, CancellationToken cancellationToken);
     Task<RegistrationDto?> GetForMemberAsync(Guid registrationId, Guid memberId, CancellationToken cancellationToken);
     Task<IReadOnlyList<RegistrationDto>> ListForMemberAsync(Guid memberId, CancellationToken cancellationToken);
     Task<IReadOnlyList<Guid>> ListConfirmedMemberIdsAsync(Guid rideId, CancellationToken cancellationToken);

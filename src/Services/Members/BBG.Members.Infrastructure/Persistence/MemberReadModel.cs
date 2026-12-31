@@ -39,7 +39,7 @@ internal sealed class MemberReadModel(MembersDbContext db) : IMemberReadModel
     public async Task<IReadOnlyList<RosterMemberDto>> ListRosterAsync(IReadOnlyCollection<Guid> memberIds, CancellationToken cancellationToken) =>
         await db.Members.AsNoTracking()
             .Where(m => memberIds.Contains(m.Id))
-            .Select(m => new RosterMemberDto(m.Id, m.FullName, m.City, m.Handle, m.PhoneNumber))
+            .Select(m => new RosterMemberDto(m.Id, m.FullName, m.City, m.Handle, m.PhoneNumber, m.OnLeaderboard))
             .ToListAsync(cancellationToken);
 
     public async Task<Page<RiderCardDto>> ListPublicRidersAsync(string? search, int pageNumber, int pageSize, CancellationToken cancellationToken)
@@ -104,6 +104,44 @@ internal sealed class MemberReadModel(MembersDbContext db) : IMemberReadModel
                 where stage != ReminderStage.Fine
                 select new DueReminderDto(r.NoticeId(stage), bike.MemberId, bike.Id, bike.Name, r.Kind, r.Label, stage,
                     r.DueOn, r.DueOn?.DayNumber - today.DayNumber, r.DueKm - bike.OdometerKm)).ToList();
+    }
+
+    private const int RidesShown = 200, LeaderboardShown = 50;
+
+    public async Task<RidingDto> GetRidingAsync(Guid memberId, DateOnly monthFrom, CancellationToken cancellationToken)
+    {
+        var mine = db.RideLogs.AsNoTracking().Where(r => r.MemberId == memberId);
+        var shown = await db.Members.AnyAsync(m => m.Id == memberId && m.OnLeaderboard, cancellationToken);
+        var rides = await mine.OrderByDescending(r => r.StartedAt).Take(RidesShown)
+            .Select(r => new RideLogDto(r.Id, r.Name, r.StartedAt, r.EndedAt, r.Km, r.MovingMinutes, r.Stops, r.ClimbMetres, r.HighestMetres, r.NewPlaces))
+            .ToListAsync(cancellationToken);
+        return new RidingDto(shown, await TotalsAsync(mine, cancellationToken), await TotalsAsync(mine.Where(r => r.RodeOn >= monthFrom), cancellationToken), rides);
+    }
+
+    private static async Task<RidingTotalsDto> TotalsAsync(IQueryable<RideLog> rides, CancellationToken cancellationToken) =>
+        await rides.GroupBy(_ => 1).Select(g => new RidingTotalsDto(
+                g.Count(), g.Sum(r => r.Km), g.Select(r => r.RodeOn).Distinct().Count(), g.Sum(r => r.ClimbMetres), g.Sum(r => r.NewPlaces),
+                g.Max(r => r.Km), g.Max(r => r.HighestMetres)))
+            .SingleOrDefaultAsync(cancellationToken) ?? new RidingTotalsDto(0, 0, 0, 0, 0, 0, null);
+
+    public async Task<IReadOnlyList<LeaderboardRowDto>> ListLeaderboardAsync(LeaderboardBy by, DateOnly? from, Guid viewerId, CancellationToken cancellationToken)
+    {
+        var rides = db.RideLogs.AsNoTracking();
+        if (from is { } day) rides = rides.Where(r => r.RodeOn >= day);
+        var byRider = rides.GroupBy(r => r.MemberId);
+        var totals = by switch
+        {
+            LeaderboardBy.Days => byRider.Select(g => new { MemberId = g.Key, Value = (decimal)g.Select(r => r.RodeOn).Distinct().Count() }),
+            LeaderboardBy.Climb => byRider.Select(g => new { MemberId = g.Key, Value = (decimal)g.Sum(r => r.ClimbMetres) }),
+            LeaderboardBy.Places => byRider.Select(g => new { MemberId = g.Key, Value = (decimal)g.Sum(r => r.NewPlaces) }),
+            _ => byRider.Select(g => new { MemberId = g.Key, Value = g.Sum(r => r.Km) })
+        };
+        return await (from t in totals
+                      join m in db.Members.AsNoTracking() on t.MemberId equals m.Id
+                      where m.OnLeaderboard && t.Value > 0
+                      orderby t.Value descending, m.FullName
+                      select new LeaderboardRowDto(m.Handle, m.FullName, t.Value, m.Id == viewerId))
+            .Take(LeaderboardShown).ToListAsync(cancellationToken);
     }
 
     /// <summary>The first lines of a bio for a rider's card; the profile shows it whole.</summary>

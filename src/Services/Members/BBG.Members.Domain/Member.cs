@@ -32,6 +32,9 @@ public sealed partial class Member
     public string Handle { get; private set; } = string.Empty;
     public string? Bio { get; private set; }
     public int? RidingSince { get; private set; }
+
+    /// <summary>The rider chose to be seen on the club's leaderboard. Off until they do.</summary>
+    public bool OnLeaderboard { get; private set; }
     public IReadOnlyCollection<Motorcycle> Motorcycles => _motorcycles.AsReadOnly();
 
     /// <summary>A new profile. <paramref name="handle"/> is its address on the riders page; uniqueness is checked by the caller.</summary>
@@ -80,6 +83,8 @@ public sealed partial class Member
         RidingSince = ridingSince;
         return Result.Success();
     }
+
+    public void ShowOnLeaderboard(bool show) => OnLeaderboard = show;
 
     /// <summary>
     /// A first handle from the rider's name: "Asha Rao" becomes "asha-rao", accents dropped. Names with too few

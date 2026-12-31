@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<ListMyRegistrationsQuery, IReadOnlyList<RegistrationDto>>, ListMyRegistrationsHandler>();
         services.AddScoped<IQueryHandler<ListConfirmedRidersQuery, IReadOnlyList<Guid>>, ListConfirmedRidersHandler>();
         services.AddScoped<IQueryHandler<GetRideRosterQuery, RideRosterDto>, GetRideRosterHandler>();
+        services.AddScoped<IQueryHandler<GetClubRidesLeaderboardQuery, IReadOnlyList<LeaderboardRowDto>>, GetClubRidesLeaderboardHandler>();
         return services;
     }
 }

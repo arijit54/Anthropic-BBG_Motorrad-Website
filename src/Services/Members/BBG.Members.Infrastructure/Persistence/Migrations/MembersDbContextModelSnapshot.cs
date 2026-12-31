@@ -81,6 +81,9 @@ namespace BBG.Members.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("JoinedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("OnLeaderboard")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -125,6 +128,56 @@ namespace BBG.Members.Infrastructure.Persistence.Migrations
                     b.HasIndex("MemberId");
 
                     b.ToTable("motorcycle_photos", "members");
+                });
+
+            modelBuilder.Entity("BBG.Members.Domain.RideLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ClimbMetres")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("HighestMetres")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Km")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("numeric(6,1)");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("MovingMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<int>("NewPlaces")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("RodeOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Stops")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RodeOn");
+
+                    b.HasIndex("MemberId", "StartedAt");
+
+                    b.ToTable("ride_logs", "members");
                 });
 
             modelBuilder.Entity("BBG.Members.Domain.BikeLog", b =>

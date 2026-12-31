@@ -8,6 +8,7 @@ public sealed class MembersDbContext(DbContextOptions<MembersDbContext> options)
 {
     public DbSet<Member> Members => Set<Member>();
     public DbSet<BikeLog> BikeLogs => Set<BikeLog>();
+    public DbSet<RideLog> RideLogs => Set<RideLog>();
     public DbSet<MotorcyclePhoto> MotorcyclePhotos => Set<MotorcyclePhoto>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -50,6 +51,17 @@ public sealed class MembersDbContext(DbContextOptions<MembersDbContext> options)
             b.Property(x => x.ContentType).HasMaxLength(20).IsRequired();
             b.Property(x => x.Data).IsRequired();
             b.HasIndex(x => x.MemberId);
+        });
+
+        modelBuilder.Entity<RideLog>(b =>
+        {
+            b.ToTable("ride_logs");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.Property(x => x.Name).HasMaxLength(RideLog.MaxNameLength).IsRequired();
+            b.Property(x => x.Km).HasPrecision(6, 1);
+            b.HasIndex(x => new { x.MemberId, x.StartedAt });
+            b.HasIndex(x => x.RodeOn);
         });
 
         modelBuilder.Entity<BikeLog>(b =>

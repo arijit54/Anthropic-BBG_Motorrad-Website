@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<IMemberRepository, MemberRepository>();
         services.AddScoped<IMotorcyclePhotoStore, MotorcyclePhotoStore>();
         services.AddScoped<IBikeLogRepository, BikeLogRepository>();
+        services.AddScoped<IRideLogRepository, RideLogRepository>();
         services.AddScoped<IMemberReadModel, MemberReadModel>();
         return services;
     }

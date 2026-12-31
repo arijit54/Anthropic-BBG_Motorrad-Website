@@ -20,6 +20,15 @@ public interface IBikeLogRepository
     void Remove(BikeLog log);
 }
 
+/// <summary>Write-side persistence for the rides riders recorded.</summary>
+public interface IRideLogRepository
+{
+    Task<RideLog?> GetAsync(Guid id, CancellationToken cancellationToken);
+    Task<bool> OverlapsAsync(Guid memberId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+    void Add(RideLog log);
+    void Remove(RideLog log);
+}
+
 /// <summary>The bytes of bikes' photos, kept apart from the members so a profile never loads them.</summary>
 public interface IMotorcyclePhotoStore
 {
@@ -41,7 +50,7 @@ public sealed record MemberProfileDto(
 public sealed record MemberContactDto(Guid Id, string FullName, string Email, string PhoneNumber);
 
 /// <summary>A rider on a ride's list, for another service: name, city, handle (for their rider page) and phone.</summary>
-public sealed record RosterMemberDto(Guid Id, string FullName, string? City, string Handle, string PhoneNumber);
+public sealed record RosterMemberDto(Guid Id, string FullName, string? City, string Handle, string PhoneNumber, bool OnLeaderboard);
 
 public sealed record Page<T>(IReadOnlyList<T> Items, int PageNumber, int PageSize, bool HasMore);
 
@@ -80,6 +89,19 @@ public sealed record DueReminderDto(
     Guid NoticeId, Guid MemberId, Guid MotorcycleId, string Bike, ReminderKind Kind, string? Label, ReminderStage Stage,
     DateOnly? DueOn, int? DaysLeft, int? KmLeft);
 
+public sealed record RideLogDto(
+    Guid Id, string Name, DateTimeOffset StartedAt, DateTimeOffset EndedAt, decimal Km, int MovingMinutes, int Stops, int ClimbMetres, int? HighestMetres, int NewPlaces);
+
+public sealed record RidingTotalsDto(int Rides, decimal Km, int Days, int ClimbMetres, int NewPlaces, decimal LongestKm, int? HighestMetres);
+
+/// <summary>A rider's own recorded rides, for them only: the latest first, and what they add up to.</summary>
+public sealed record RidingDto(bool OnLeaderboard, RidingTotalsDto AllTime, RidingTotalsDto ThisMonth, IReadOnlyList<RideLogDto> Rides);
+
+public enum LeaderboardBy { Km, Days, Climb, Places }
+
+/// <summary>One rider on the leaderboard, best first. Only riders who chose to be on it.</summary>
+public sealed record LeaderboardRowDto(string Handle, string FullName, decimal Value, bool Me);
+
 /// <summary>Read-side queries (projections, no tracking). Segregated from the repository on purpose.</summary>
 public interface IMemberReadModel
 {
@@ -89,6 +111,9 @@ public interface IMemberReadModel
     Task<IReadOnlyList<RosterMemberDto>> ListRosterAsync(IReadOnlyCollection<Guid> memberIds, CancellationToken cancellationToken);
     Task<Page<RiderCardDto>> ListPublicRidersAsync(string? search, int pageNumber, int pageSize, CancellationToken cancellationToken);
     Task<RiderProfileDto?> GetPublicRiderAsync(string handle, CancellationToken cancellationToken);
+    Task<RidingDto> GetRidingAsync(Guid memberId, DateOnly monthFrom, CancellationToken cancellationToken);
+    /// <param name="from">Rides from this day on; null counts all.</param>
+    Task<IReadOnlyList<LeaderboardRowDto>> ListLeaderboardAsync(LeaderboardBy by, DateOnly? from, Guid viewerId, CancellationToken cancellationToken);
     Task<IReadOnlyList<DueReminderDto>> ListDueRemindersAsync(DateOnly today, CancellationToken cancellationToken);
     Task<PhotoFileDto?> GetPhotoAsync(Guid photoId, PhotoVariant variant, CancellationToken cancellationToken);
 }
