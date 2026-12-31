@@ -128,7 +128,7 @@ with the URL `https://bbgmotorrad.onrender.com/delete-account`.
 
 | Data type | Collected | Optional? | Purpose |
 |---|---|---|---|
-| Location → Precise location | Yes | Optional (only when sharing on a live ride or raising an SOS) | App functionality |
+| Location → Precise location | Yes | Optional (only when sharing on a live ride or raising an SOS; recorded routes stay on the phone) | App functionality |
 | Personal info → Name | Yes | Required | App functionality, Account management |
 | Personal info → E-mail address | Yes | Required | Account management |
 | Personal info → Phone number | Yes | Required for rides | App functionality |
@@ -152,5 +152,7 @@ production**. Google reviews the app (usually a few days), then run the workflow
 - **Version code:** minutes since 1 January 2026 when the build ran, the same scheme as the GitHub Releases APKs,
   so it always goes up. Play refuses a code it has already seen; a rerun gets a new one.
 - **Target SDK:** Android 16 (API 36), from .NET 10. Play requires the latest or the one before.
-- **Permissions:** internet, notifications, and location only while the app is open (no background
-  location), so no special permission declarations are needed.
+- **Permissions:** internet, notifications, and location while the app is open or while the rider records a ride: a
+  foreground service of type *location*, started by tapping **Start ride** (no background location permission).
+  Play Console asks for a declaration for it: App content → **Foreground service permissions** → *Location* →
+  user-initiated, "records the rider's own route until they tap Finish", with a short screen recording.

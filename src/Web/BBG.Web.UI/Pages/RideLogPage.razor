@@ -73,22 +73,6 @@
         </dl>
         <p class="muted small log-hint">In all: @RideText.Km((double)riding.AllTime.Km) km on @RideText.Count(riding.AllTime.Rides, "ride", "rides"). A new place is an area of about 10 by 10 km you hadn't recorded a ride in before.</p>
         <LeaderboardSwitch On="riding.OnLeaderboard" OnChanged="on => _riding = riding with { OnLeaderboard = on }" />
-
-        <section class="card" aria-labelledby="badges-title">
-            <div class="log-head"><h2 id="badges-title">Badges</h2><span class="muted small">@_badges.Count(b => b.Earned) of @_badges.Count</span></div>
-            <ul class="badges">
-                @foreach (var b in _badges.OrderByDescending(b => b.Earned).ThenByDescending(b => b.Share))
-                {
-                    <li class="@(b.Earned ? "earned" : "")" @key="b.Key">
-                        <span class="badge-icon" aria-hidden="true"><Icon Name="@b.Icon" Size="22" StrokeWidth="1.8" /></span>
-                        <strong>@b.Name</strong>
-                        <span class="small muted">@b.What</span>
-                        @if (b.Earned) { <span class="small badge-won">Earned</span> }
-                        else if (b.Need > 1) { <span class="badge-bar" aria-hidden="true"><i style="width:@((b.Share * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></i></span><span class="small muted">@b.Progress</span> }
-                    </li>
-                }
-            </ul>
-        </section>
     }
     else if (_error is null) { <Placeholders Kind="row" Count="2" /> }
     @if (_error is not null) { <p class="updating" role="status"><span class="dot off" aria-hidden="true"></span><span>Couldn't update your totals. <span class="muted">Your rides are safe on this phone and count as soon as there is signal.</span></span></p> }
@@ -112,6 +96,24 @@
             </ul>
             @if (!_all && rides.Count > Shown) { <button type="button" class="btn" style="margin-top:14px" @onclick="() => _all = true">Show all @rides.Count rides</button> }
         </section>
+        @if (_riding is not null)
+        {
+            <section class="card" aria-labelledby="badges-title">
+                <div class="log-head"><h2 id="badges-title">Badges</h2><span class="muted small">@_badges.Count(b => b.Earned) of @_badges.Count</span></div>
+                <ul class="badges">
+                    @foreach (var b in _badges.OrderByDescending(b => b.Earned).ThenByDescending(b => b.Share))
+                    {
+                        <li class="@(b.Earned ? "earned" : "")" @key="b.Key">
+                            <span class="badge-icon" aria-hidden="true"><Icon Name="@b.Icon" Size="22" StrokeWidth="1.8" /></span>
+                            <strong>@b.Name</strong>
+                            <span class="small muted">@b.What</span>
+                            @if (b.Earned) { <span class="small badge-won">Earned</span> }
+                            else if (b.Need > 1) { <span class="badge-bar" aria-hidden="true"><i style="width:@((b.Share * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></i></span><span class="small muted">@b.Progress</span> }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
         <p class="muted small">Only you see your rides. Routes stay on this phone, so signing out or changing phones removes them; the numbers stay in your account.</p>
     }
 </div>
@@ -146,6 +148,7 @@
         try { _clubRides = Badges.ClubRides((await club).Value ?? [], DateTimeOffset.UtcNow); }
         catch (HttpRequestException) { /* the badge waits */ }
         await ShowAsync();
+        if (answer.IsSuccess) await Book.NewBadgesAsync(_badges); // seen here, so the next ride doesn't announce them
     }
 
     private async Task ShowAsync()

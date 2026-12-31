@@ -40,7 +40,7 @@
                 <li class="@(row.Me ? "me" : "")" @key="row.Handle">
                     <span class="board-rank">@(1 + _rows.Count(r => r.Value > row.Value))</span>
                     <a class="grow" href="riders/@row.Handle">@row.FullName@(row.Me ? " (you)" : "")</a>
-                    <span class="log-kml">@RideText.Number((double)row.Value) <small>@Kinds.First(k => k.Key == _by).Unit</small></span>
+                    <span class="log-kml">@RideText.Number((double)row.Value) <small>@(Kinds.First(k => k.Key == _by).Unit is var unit && row.Value == 1 ? unit.TrimEnd('s') : unit)</small></span>
                 </li>
             }
         </ol>

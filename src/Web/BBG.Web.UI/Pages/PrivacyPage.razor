@@ -9,7 +9,7 @@
 <div class="container narrow-page legal">
     <p class="eyebrow">BBG MOTORRAD</p>
     <h1>Privacy policy</h1>
-    <p class="muted">Last updated 30 December 2026. This covers the BBG MOTORRAD website and the BBG MOTORRAD app for Android and iPhone.</p>
+    <p class="muted">Last updated 31 December 2026. This covers the BBG MOTORRAD website and the BBG MOTORRAD app for Android and iPhone.</p>
 
     <p>BBG MOTORRAD is a motorcycle riding club based in @Club.Value.City. We run this website and app so members can plan rides, ride
         together safely and share the road with each other. We collect only what that needs, we never sell it, and there are no ads or tracking.</p>
@@ -25,10 +25,14 @@
         <dd>If you use it: your fill-ups, odometer, fuel costs, and service, insurance and PUC dates. Used to work out your mileage and to remind you. Only you can see it.</dd>
         <dt>Rides</dt>
         <dd>The rides you register for, and your place on a waitlist. Used to hold your seat and to tell you about changes.</dd>
-        <dt>Your location, only on a live ride</dt>
+        <dt>Your location on a live ride</dt>
         <dd>When you choose to share your position on a live ride, or raise an SOS, the app sends your precise location while it is open.
-            It never tracks you in the background. Positions are deleted when the ride leader ends the ride; an SOS you raise is kept with
+            Live tracking never runs in the background. Positions are deleted when the ride leader ends the ride; an SOS you raise is kept with
             the ride's record.</dd>
+        <dt>Rides you record</dt>
+        <dd>When you tap Start ride, your phone records your route until you tap Finish. The Android app goes on with the screen off and shows
+            a notification all the while. The route, your top speed and your g-force stay on your phone. We receive only each ride's name, times, distance, riding time, stops, metres
+            climbed, highest point and number of new places, for your totals and badges. Only you can see them, unless you choose to be on the leaderboard.</dd>
         <dt>Photos and stories</dt>
         <dd>Photos you upload to the gallery, your gear listings or your garage, and stories you write. Location data is removed from photos before upload.</dd>
         <dt>Gear exchange</dt>
@@ -42,6 +46,7 @@
         <li><strong>Signed-in members</strong> see the rider list and rider pages (name, city, bio, motorcycles). Visitors who are not signed in don't.</li>
         <li><strong>Ride captains</strong> see the name and phone number of every rider registered for their ride, so they can reach you on the road. They also see every member's name, e-mail address and joining date, and can remove an account.
             Riders on the same ride see each other's names, not phone numbers.</li>
+        <li><strong>The leaderboard</strong> shows signed-in members your name and totals (distance, riding days, metres climbed, new places, club rides) only if you turn it on. It is off until you do, and never shows routes or speed.</li>
         <li><strong>On a live ride</strong>, the riders in that ride and its captains see your position while you share it.</li>
         <li><strong>Gear exchange:</strong> when you show interest in an item, its owner (and the captains) see your name, message and phone number.</li>
         <li><strong>The club's admins</strong> can see what is needed to run the club, such as registrations and gear waiting for approval.</li>
@@ -51,7 +56,7 @@
     <h2>Services that handle it for us</h2>
     <p>These providers store or carry data on our behalf, only to run the club's system:</p>
     <ul>
-        <li><strong>Render</strong> (hosting the website and the services), <strong>Neon</strong> (the database) and <strong>CloudAMQP</strong> (internal messages between the services).</li>
+        <li><strong>Microsoft Azure</strong> (hosting the website and the services, the database and internal messages between the services).</li>
         <li><strong>Google Firebase Cloud Messaging</strong> and <strong>Apple Push Notification service</strong>: deliver alerts to your phone. Browsers deliver website alerts through their own push services.</li>
         <li>An <strong>e-mail provider</strong>, if the club sends account e-mails (confirming your address, resetting your password).</li>
         <li><strong>OpenStreetMap</strong> map tiles, the <strong>Terrain Tiles</strong> heights on Amazon's open data servers and <strong>Google Fonts</strong>: your browser or the app loads these directly, so those services see your IP address.</li>
@@ -60,7 +65,8 @@
     <p>For riding without signal, phones on a live ride keep a copy of the ride's plan and the group's last known positions. The positions
         are removed when the phone hears the ride has ended, after a day at the latest, and when you sign out. The track that trail mode records, the
         offline maps you download and the emergency contact you
-        set for SOS text messages stay on your phone and are never sent to us.</p>
+        set for SOS text messages stay on your phone and are never sent to us. Routes of rides you record are removed when you sign out.
+        A picture of a ride leaves your phone only when you share or post it, without the first and last kilometre.</p>
 
     <h2>How long we keep it</h2>
     <p>We keep your data while you have an account. Live ride positions are deleted when the ride ends. When you delete your account,
