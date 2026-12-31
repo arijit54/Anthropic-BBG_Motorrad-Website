@@ -15,7 +15,7 @@
         <h2 id="listed-title" class="h3">Listed by me</h2>
         @if (_mine is null && _error is null)
         {
-            <div class="gear-grid">@for (var i = 0; i < 3; i++) { <div class="skeleton" style="height:320px"></div> }</div>
+            <Placeholders Kind="gear" Count="3" Class="gear-grid" />
         }
         else if (_mine is { Count: 0 })
         {

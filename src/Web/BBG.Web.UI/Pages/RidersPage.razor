@@ -29,9 +29,7 @@
 
     @if (_riders is null && _error is null)
     {
-        <div class="rider-grid">
-            @for (var i = 0; i < 6; i++) { <div class="skeleton" style="height:340px"></div> }
-        </div>
+        <Placeholders Kind="rider" Count="6" Class="rider-grid" />
     }
     else if (_riders is { Count: 0 })
     {

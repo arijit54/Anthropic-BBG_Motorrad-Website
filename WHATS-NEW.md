@@ -4,6 +4,7 @@ What riders are told about each new version of the app: in the alert, in the Inb
 Newest first, one short line per change that a rider notices, in plain words. Never edit or remove old lines: a
 release announces the lines that were not here at the release before it (`deploy/whats-new.sh`).
 
+- Opens straight away with your last rides, photos and stories while the server wakes up
 - See what changed in each new version before you update
 - See your app version and check for updates in Profile
 - Shorter ride page: Google and Mappls links beside each stop

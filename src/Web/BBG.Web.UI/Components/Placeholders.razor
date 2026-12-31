@@ -1,0 +1,40 @@
+@* The outline of what is loading, in the shape it will have: "ride", "story", "rider" and "gear" cards, "row"s of a
+   list, a "page" with its picture, or a "form". A long wait brings the WarmingUp scene above it. *@
+@if (Waking) { <WarmingUp /> }
+<div class="@Class" style="@Style" role="status" aria-label="Loading">
+    @if (Lead) { @Card("ride", true) }
+    @if (Lead && Count > 0) { <div class="grid">@Cards</div> }
+    else { @Cards }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Kind { get; set; } = "";
+    [Parameter] public int Count { get; set; } = 1;
+    /// <summary>The grid the real cards will sit in.</summary>
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Style { get; set; }
+    /// <summary>The large card first, as on the ride pages.</summary>
+    [Parameter] public bool Lead { get; set; }
+    [Parameter] public bool Waking { get; set; } = true;
+
+    private RenderFragment Cards => @<text>@for (var i = 0; i < Count; i++) { @Card(Kind, false) }</text>;
+
+    private static RenderFragment Card(string kind, bool lead) => @<div class="ph @kind @(lead ? "lead" : "")" aria-hidden="true">
+        @if (kind is "row") { <i class="skeleton ph-dot"></i> }
+        else if (kind is not "form") { <div class="skeleton ph-art"></div> }
+        <div class="ph-text">
+            @if (kind is "form")
+            {
+                <i class="skeleton ph-field"></i><i class="skeleton ph-field"></i><i class="skeleton ph-field"></i><i class="skeleton ph-button"></i>
+            }
+            else
+            {
+                @if (kind is not "row") { <i class="skeleton ph-kicker"></i> }
+                <i class="skeleton ph-title"></i>
+                <i class="skeleton ph-line"></i>
+                @if (kind is "story" or "page") { <i class="skeleton ph-line"></i><i class="skeleton ph-line short"></i> }
+                @if (kind is "ride" or "gear") { <i class="skeleton ph-button"></i> }
+            }
+        </div>
+    </div>;
+}

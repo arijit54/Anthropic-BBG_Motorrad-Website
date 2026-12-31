@@ -6,8 +6,10 @@
         @if (Ride.Poster is { } poster)
         {
             @* The whole poster, on a softened copy of itself: cropping it to the card would cut its headline. *@
-            <img class="ride-poster-backdrop" src="@Images.PosterThumb(poster.Id)" alt="" loading="lazy" decoding="async" />
-            <img class="ride-poster-img" src="@Images.PosterThumb(poster.Id)" alt="" loading="lazy" decoding="async" width="@poster.Width" height="@poster.Height"
+            @* Until it arrives, club artwork; a picture that failed while the servers slept is asked for again once they answer. *@
+            <MountainScene Class="ride-poster-wait" Seed="@Seed" Road="true" />
+            <img class="ride-poster-backdrop" @key="@((poster.Id, "b", Saved))" src="@Images.PosterThumb(poster.Id)" alt="" loading="lazy" decoding="async" />
+            <img class="ride-poster-img" @key="@((poster.Id, "p", Saved))" src="@Images.PosterThumb(poster.Id)" alt="" loading="lazy" decoding="async" width="@poster.Width" height="@poster.Height"
                  srcset="@(Featured ? $"{Images.PosterThumb(poster.Id)} 640w, {Images.PosterLarge(poster.Id)} 1920w" : null)"
                  sizes="@(Featured ? "(min-width: 900px) 40vw, 100vw" : null)" />
         }
@@ -21,7 +23,7 @@
             {
                 <span class="badge featured-badge">@(Ride.Featured ? "Featured" : "Next ride")</span>
             }
-            <RideAvailability Ride="Ride" />
+            @Seats
             <span class="badge @Ride.Difficulty.ToLowerInvariant()">@Ride.Difficulty</span>
         </span>
         <span class="ride-km">@Ride.DistanceKm<small>KM</small></span>
@@ -35,7 +37,7 @@
                 {
                     <span class="badge featured-badge">@(Ride.Featured ? "Featured" : "Next ride")</span>
                 }
-                <RideAvailability Ride="Ride" />
+                @Seats
                 <span class="badge @Ride.Difficulty.ToLowerInvariant()">@Ride.Difficulty</span>
                 <span class="badge">@Ride.DistanceKm km</span>
             </div>
@@ -55,14 +57,14 @@
             <dl class="facts">
                 <div><dt>Distance</dt><dd>@Ride.DistanceKm km</dd></div>
                 <div><dt>Difficulty</dt><dd>@Ride.Difficulty</dd></div>
-                <div><dt>Seats left</dt><dd>@Ride.SeatsAvailable<span class="muted" style="font-size:.6em"> / @Ride.Capacity</span></dd></div>
+                <div><dt>Seats left</dt><dd>@(Saved ? "…" : Ride.SeatsAvailable)<span class="muted" style="font-size:.6em"> / @Ride.Capacity</span></dd></div>
             </dl>
             <span class="btn primary" style="align-self:flex-start">View expedition <Icon Name="arrow" Size="18" StrokeWidth="2" /></span>
         }
         else
         {
             <div class="chips">
-                <span class="chip y">@(Ride.SeatsAvailable > 0 ? $"{Ride.SeatsAvailable} of {Ride.Capacity} seats" : "Full")</span>
+                <span class="chip y">@(Saved ? $"{Ride.Capacity} seats in all" : Ride.SeatsAvailable > 0 ? $"{Ride.SeatsAvailable} of {Ride.Capacity} seats" : "Full")</span>
             </div>
         }
     </div>
@@ -71,6 +73,10 @@
 @code {
     [Parameter, EditorRequired] public RideSummary Ride { get; set; } = default!;
     [Parameter] public bool Featured { get; set; }
+    /// <summary>From an earlier visit: how many seats are left isn't known until the server answers.</summary>
+    [Parameter] public bool Saved { get; set; }
+
+    private RenderFragment Seats => @<text>@if (Saved) { <span class="badge">Checking seats…</span> } else { <RideAvailability Ride="Ride" /> }</text>;
 
     private int Seed => Ride.Id.GetHashCode();
 }

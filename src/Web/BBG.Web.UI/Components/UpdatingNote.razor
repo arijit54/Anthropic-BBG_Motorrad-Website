@@ -1,0 +1,29 @@
+@implements IDisposable
+
+@* Above a list the phone kept from last time: it is being updated, or couldn't be. Quick answers never show it. *@
+@if (SavedAt is { } at && (_late || Failed))
+{
+    <p class="updating" role="status">
+        <span class="dot @(Failed ? "off" : "")" aria-hidden="true"></span>
+        <span>@(Failed ? "Couldn't update." : "Updating…") <span class="muted">Saved on this phone @When(at.LocalDateTime).</span></span>
+    </p>
+}
+
+@code {
+    [Parameter] public DateTimeOffset? SavedAt { get; set; }
+    [Parameter] public bool Failed { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private bool _late;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { await Task.Delay(1500, _gone.Token); } catch (TaskCanceledException) { return; }
+        _late = true;
+    }
+
+    private static string When(DateTime at) =>
+        at.Date == DateTime.Today ? $"today at {at:HH:mm}" : at.Date == DateTime.Today.AddDays(-1) ? $"yesterday at {at:HH:mm}" : $"on {at:d MMM}";
+
+    public void Dispose() { _gone.Cancel(); _gone.Dispose(); }
+}

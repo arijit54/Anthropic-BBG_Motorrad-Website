@@ -5,7 +5,7 @@
         <div class="story-media">
             @if (Story.CoverPhotoId is { } cover)
             {
-                <img src="@(Lead ? Images.Large(cover) : Images.Thumb(cover))" alt="" loading="lazy" decoding="async" />
+                <img @key="Saved" src="@(Lead ? Images.Large(cover) : Images.Thumb(cover))" alt="" loading="lazy" decoding="async" />
             }
             else
             {
@@ -24,6 +24,8 @@
 @code {
     [Parameter, EditorRequired] public StorySummary Story { get; set; } = default!;
     [Parameter] public bool Lead { get; set; }
+    /// <summary>From an earlier visit: the picture is asked for again once the server answers.</summary>
+    [Parameter] public bool Saved { get; set; }
 
     private int Seed => Math.Abs(Story.Id.GetHashCode());
 }

@@ -14,7 +14,7 @@
 
     @if (_pending is null && _error is null)
     {
-        <div class="gear-grid">@for (var i = 0; i < 3; i++) { <div class="skeleton" style="height:320px"></div> }</div>
+        <Placeholders Kind="gear" Count="3" Class="gear-grid" />
     }
     else if (_pending is { Count: 0 })
     {

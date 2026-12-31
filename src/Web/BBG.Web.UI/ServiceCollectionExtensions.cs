@@ -55,6 +55,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SessionKeeper>();
         services.AddScoped<SosOutbox>();
         services.AddScoped<SavedRides>();
+        services.AddScoped(sp => new LastSeen(sp.GetRequiredService<IDeviceStore>()));
         services.AddHttpClient<OfflineMaps>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>();
         services.AddScoped<ITrailSignal, BrowserTrailSignal>();
         services.AddScoped<RoadGuides>();

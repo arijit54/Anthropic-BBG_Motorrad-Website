@@ -10,7 +10,7 @@
 {
     <div class="container narrow-page">
         <ErrorAlert Message="@_error" />
-        @if (_error is null) { <div class="skeleton" style="height:420px"></div> }
+        @if (_error is null) { <Placeholders Kind="page" Style="margin-top:24px" /> }
     </div>
 }
 else

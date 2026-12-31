@@ -13,7 +13,7 @@
     @if (_form is null)
     {
         <ErrorAlert Message="@_error" />
-        @if (_error is null) { <div class="skeleton" style="height:480px" aria-label="Loading ride"></div> }
+        @if (_error is null) { <Placeholders Kind="form" Style="margin-top:24px" /> }
     }
     else if (!_editable)
     {

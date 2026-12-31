@@ -32,7 +32,7 @@
 
     @if (_items is null && _error is null)
     {
-        <div class="skeleton" style="height:96px" aria-label="Loading notifications"></div>
+        <Placeholders Kind="row" Count="4" />
     }
     else if (_items is { Count: 0 } && _update is null)
     {

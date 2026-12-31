@@ -19,7 +19,7 @@
         else
         {
             <ErrorAlert Message="@_error" />
-            @if (_error is null) { <div class="skeleton" style="height:420px" aria-label="Loading rider"></div> }
+            @if (_error is null) { <Placeholders Kind="page" Style="margin-top:24px" /> }
         }
     </div>
 }

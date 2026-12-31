@@ -1,5 +1,6 @@
 @page "/community"
 @inject ICommunityApi Community
+@inject LastSeen Seen
 @inject IMembersApi Members
 
 <PageTitle>Community · BBG MOTORRAD</PageTitle>
@@ -51,12 +52,11 @@
     </div>
 
     <ErrorAlert Message="@_error" />
+    <UpdatingNote SavedAt="_savedAt" Failed="_notUpdated" />
 
     @if (_stories is null && _error is null)
     {
-        <div class="story-grid" style="margin-top:28px">
-            @for (var i = 0; i < 3; i++) { <div class="skeleton" style="height:360px"></div> }
-        </div>
+        <div style="margin-top:28px"><Placeholders Kind="story" Count="3" Class="story-grid" /></div>
     }
     else if (_stories is { Count: 0 })
     {
@@ -70,7 +70,7 @@
         <div class="story-grid" style="margin-top:28px">
             @for (var i = 0; i < _stories.Count; i++)
             {
-                <div data-reveal class="@(i == 0 ? "lead-cell" : "")"><StoryCard Story="_stories[i]" Lead="@(i == 0)" /></div>
+                <div data-reveal class="@(i == 0 ? "lead-cell" : "")"><StoryCard Story="_stories[i]" Lead="@(i == 0)" Saved="_savedAt is not null" /></div>
             }
         </div>
     }
@@ -109,6 +109,8 @@
     private List<RiderCard>? _riders;
     private string? _error;
     private string? _kind;
+    private DateTimeOffset? _savedAt;
+    private bool _notUpdated;
 
     protected override async Task OnInitializedAsync()
     {
@@ -130,7 +132,13 @@
 
     private async Task LoadAsync()
     {
-        var result = await Community.ListStoriesAsync(_kind);
-        (_stories, _error) = (result.Value, result.Error);
+        var kind = _kind;
+        await foreach (var answer in Seen.ReadAsync($"stories-{kind}", Community.ListStoriesAsync(kind), LastSeen.Any))
+        {
+            if (kind != _kind) return; // another filter was tapped meanwhile
+            (_stories, _savedAt) = (answer.Value, answer.SavedAt);
+            (_error, _notUpdated) = answer.SavedAt is null ? (answer.Error, false) : (null, answer.Error is not null);
+            StateHasChanged();
+        }
     }
 }

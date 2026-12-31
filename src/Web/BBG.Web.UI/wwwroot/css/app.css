@@ -1222,6 +1222,8 @@ a.badge.y:hover { background: color-mix(in srgb, var(--bbg-yellow) 10%, transpar
    lays out the same way. */
 .ride-pills-below { display: none; }
 .ride-art.has-poster { background: var(--bbg-charcoal); }
+.ride-poster-wait { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ride-art .ride-poster-img { position: relative; }
 .ride-art .ride-poster-backdrop { display: none; }
 @media (max-width: 719px) {
   .ride-art.has-poster, .featured .ride-art.has-poster { aspect-ratio: auto; min-height: 0; }
@@ -1344,9 +1346,6 @@ a.badge.y:hover { background: color-mix(in srgb, var(--bbg-yellow) 10%, transpar
     .ticker-track { animation: none; }
     .route-ticker { overflow-x: auto; }
 }
-.waking { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; color: var(--bbg-light-grey); font-size: 14px; }
-.waking .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bbg-yellow); animation: waking 1.2s ease-in-out infinite; }
-@keyframes waking { 50% { opacity: .25; } }
 
 /* ================= About ================= */
 .about > section + section { margin-top: clamp(72px, 10vw, 144px); }
@@ -1583,3 +1582,70 @@ html.home-screen .get-app-link { display: none !important; }
 .manage-rider:first-child, .manage-rider .roster-rider { border-top: 0; }
 .manage-rider .security-form { margin: 0 0 16px; }
 .manage-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+
+/* ================= Loading ================= */
+.updating { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; font-size: 14px; color: var(--bbg-light-grey); }
+.updating .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--bbg-yellow); animation: waking 1.2s ease-in-out infinite; }
+.updating .dot.off { background: var(--bbg-steel); animation: none; }
+@keyframes waking { 50% { opacity: .25; } }
+
+/* Outlines in the shape of what is coming */
+.ph { min-width: 0; overflow: hidden; border: 1px solid var(--bbg-border); border-radius: var(--bbg-radius-card-web); background: var(--bbg-bg-card); }
+.ph i { display: block; }
+.ph .skeleton { border-radius: 8px; }
+.ph .ph-art { border-radius: 0; aspect-ratio: 16 / 10; }
+.ph.rider .ph-art { aspect-ratio: 4 / 3; }
+.ph.gear .ph-art { aspect-ratio: 1; }
+.ph-text { display: grid; gap: 14px; padding: 22px; }
+.ph-kicker { width: 34%; height: 12px; }
+.ph-title { width: 78%; height: 24px; }
+.ph-line { width: 92%; height: 13px; }
+.ph-line.short { width: 58%; }
+.ph .ph-button { width: 132px; height: 38px; margin-top: 4px; border-radius: 19px; }
+.ph-field { height: 48px; }
+.ph.row { display: flex; align-items: center; margin-bottom: 12px; }
+.ph.row .ph-dot { flex: none; width: 40px; height: 40px; margin-left: 20px; border-radius: 50%; }
+.ph.row .ph-text { flex: 1; gap: 10px; }
+.ph.row .ph-title { width: 46%; height: 18px; }
+.ph.page { border: 0; background: none; }
+.ph.page .ph-art { border-radius: var(--bbg-radius-card-web); max-height: 420px; width: 100%; }
+.ph.page .ph-text { padding: 28px 0; max-width: 640px; }
+.ph.page .ph-title { height: 36px; }
+.ph.lead { margin-bottom: clamp(16px, 2vw, 28px); }
+@media (min-width: 900px) {
+    .ph.lead { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+    .ph.lead .ph-art { aspect-ratio: auto; min-height: 420px; }
+    .ph.lead .ph-text { align-content: center; padding: 48px; }
+}
+
+/* A rider on the road while the servers wake */
+.warming { overflow: hidden; margin: 0 0 24px; border: 1px solid var(--bbg-border); border-radius: var(--bbg-radius-card-web); background: linear-gradient(180deg, #0D0D0D, #17130A 62%, #0D0D0D); animation: warming-in .5s ease-out both; }
+.warming-road { display: block; width: 100%; height: 170px; }
+.warming .ridge { animation: warming-by 40s linear infinite; }
+.warming .ridge.far { fill: #1C1A15; }
+.warming .ridge.near { fill: #12110E; animation-duration: 18s; }
+.warming .tar { fill: #0A0A0A; }
+.warming .dashes { stroke: var(--bbg-yellow); stroke-width: 2.5; stroke-dasharray: 22 18; opacity: .75; animation: warming-dash .55s linear infinite; }
+.warming .beam { fill: var(--bbg-yellow); opacity: .1; }
+.warming .bike { animation: warming-bob .5s ease-in-out infinite alternate; }
+.warming .wheel { fill: #0A0A0A; stroke: #8C8C8C; stroke-width: 1; animation: warming-spin .7s linear infinite; }
+.warming .wheel circle { stroke: #3A3A3A; stroke-width: 5; }
+.warming .metal { fill: none; stroke: #9A9A9A; stroke-width: 3.5; stroke-linecap: round; }
+.warming .body { fill: #3A3A3A; }
+.warming .box { fill: #555; }
+.warming .paint { fill: var(--bbg-yellow); }
+.warming .glass { fill: #D1D1D1; opacity: .35; }
+.warming .rider { fill: #6E6E6E; }
+.warming .sleeve { fill: none; stroke: #858585; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.warming .helmet { fill: #E8E8E8; }
+.warming .visor { fill: #161616; }
+.warming-text { padding: 16px 20px 18px; }
+.warming-text p { margin: 0; }
+.warming-text strong { color: var(--bbg-white); }
+.warming-text .warming-tip { margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--bbg-yellow); color: var(--bbg-light-grey); animation: warming-in .6s ease-out both; }
+@keyframes warming-in { from { opacity: 0; } }
+@keyframes warming-by { to { transform: translateX(-400px); } }
+@keyframes warming-dash { to { stroke-dashoffset: 40; } }
+@keyframes warming-bob { to { transform: translateY(-1.5px); } }
+@keyframes warming-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .warming *, .updating .dot, .ph .skeleton { animation: none !important; } }

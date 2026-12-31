@@ -60,9 +60,7 @@
 
     @if (_items is null && _error is null)
     {
-        <div class="gear-grid">
-            @for (var i = 0; i < 4; i++) { <div class="skeleton" style="height:340px"></div> }
-        </div>
+        <Placeholders Kind="gear" Count="4" Class="gear-grid" />
     }
     else if (_items is { Count: 0 })
     {

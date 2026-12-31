@@ -1,0 +1,70 @@
+@implements IDisposable
+
+@* The club's servers sleep when nobody uses them and take a minute or two to wake. When a page has waited a few
+   seconds, a rider sets off along the road, with something worth reading. *@
+@if (_shown)
+{
+    <div class="warming">
+        <svg class="warming-road" viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+            <path class="ridge far" d="M0 72 L40 70 L66 86 L108 48 L140 78 L176 56 L214 92 L256 52 L292 82 L334 58 L372 88 L400 72 L440 70 L466 86 L508 48 L540 78 L576 56 L614 92 L656 52 L692 82 L734 58 L772 88 L800 72 V120 H0Z" />
+            <path class="ridge near" d="M0 110 L52 88 L92 106 L150 82 L204 108 L262 90 L310 107 L356 92 L400 110 L452 88 L492 106 L550 82 L604 108 L662 90 L710 107 L756 92 L800 110 V126 H0Z" />
+            <rect y="122" width="400" height="28" class="tar" />
+            <path d="M0 139H440" class="dashes" />
+            <g transform="translate(140 66)">
+                <path class="beam" d="M101 27 L250 12 V62 Z" />
+                <g class="bike">
+                    <g class="wheel" style="transform-origin:22px 49px"><circle cx="22" cy="49" r="12.5" /><path d="M22 38V60M11 49H33M14.2 41.2L29.8 56.8M29.8 41.2L14.2 56.8" /></g>
+                    <g class="wheel" style="transform-origin:94px 49px"><circle cx="94" cy="49" r="12.5" /><path d="M94 38V60M83 49H105M86.2 41.2L101.8 56.8M101.8 41.2L86.2 56.8" /></g>
+                    <path class="metal" d="M22 49L48 47M94 49L82 22M74 20L88 17" />
+                    <path class="body" d="M40 49L44 35H70L74 49L66 54H48Z" />
+                    <path class="box" d="M10 24H31V38H12Z" />
+                    <path class="paint" d="M28 27L52 28L60 20L78 19L86 30L70 38H46Z" />
+                    <path class="body" d="M80 26L92 22L101 27L92 32Z" />
+                    <path class="glass" d="M82 20L87 7L92 21Z" />
+                    <path class="rider" d="M46 28L48 6L58 3L63 10L58 24L66 30L62 48L56 48L57 34L48 31Z" />
+                    <path class="sleeve" d="M56 9L68 18L80 17" />
+                    <circle class="helmet" cx="60" cy="-5" r="8.5" /><path class="visor" d="M61 -8H68.5L67.5 -2H62Z" />
+                </g>
+            </g>
+        </svg>
+        <div class="warming-text">
+            <p role="status"><strong>Warming up the engines…</strong> <span class="muted">After a quiet spell this takes a minute or two.</span></p>
+            <p class="warming-tip" @key="_tip">@Tips[_tip]</p>
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly string[] Tips =
+    [
+        "Keep the rider behind you in your mirror.",
+        "Check tyre pressure while the tyres are cold.",
+        "Rain in the forecast? The first ten minutes are the most slippery.",
+        "Never overtake the ride leader.",
+        "In the hills, fill up whenever you can, not when you must.",
+        "Look through the corner to where you want to go.",
+        "Download the offline map on Wi-Fi before you leave.",
+        "Drink water at every halt, even when it's cold.",
+        "Feeling sleepy? Stop. The brotherhood waits.",
+    ];
+
+    private readonly CancellationTokenSource _gone = new();
+    private bool _shown;
+    private int _tip = Random.Shared.Next(Tips.Length);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Task.Delay(2500, _gone.Token);
+            for (_shown = true; ; _tip = (_tip + 1) % Tips.Length)
+            {
+                StateHasChanged();
+                await Task.Delay(6000, _gone.Token);
+            }
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    public void Dispose() { _gone.Cancel(); _gone.Dispose(); }
+}

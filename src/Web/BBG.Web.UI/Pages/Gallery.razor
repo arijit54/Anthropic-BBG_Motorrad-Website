@@ -1,6 +1,7 @@
 @page "/gallery"
 @implements IAsyncDisposable
 @inject ICommunityApi Community
+@inject LastSeen Seen
 @inject GalleryImages Images
 @inject IJSRuntime JS
 
@@ -88,6 +89,7 @@
 
     @if (_photos is null && _error is null)
     {
+        <WarmingUp />
         <div class="gallery-grid" aria-hidden="true">
             @for (var i = 0; i < 8; i++) { <div class="tile skeleton @(i % 5 == 0 ? "big" : "")"></div> }
         </div>
@@ -107,6 +109,7 @@
     }
     else if (_photos is not null)
     {
+        <UpdatingNote SavedAt="_savedAt" Failed="_notUpdated" />
         <ul class="gallery-grid" role="list">
             @for (var i = 0; i < _photos.Count; i++)
             {
@@ -114,7 +117,7 @@
                 var p = _photos[i];
                 <li class="tile @Shape(p, i)">
                     <button type="button" class="tile-button" @onclick="() => Open(index)" aria-label="View @p.Caption">
-                        <img src="@Images.Thumb(p.Id)" alt="" loading="@(i < 4 ? "eager" : "lazy")" decoding="async" width="@p.Width" height="@p.Height" />
+                        <img @key="_savedAt" src="@Images.Thumb(p.Id)" alt="" loading="@(i < 4 ? "eager" : "lazy")" decoding="async" width="@p.Width" height="@p.Height" />
                         <span class="tile-caption">
                             <strong>@p.Caption</strong>
                             @if (p.Place is not null) { <span><Icon Name="pin" Size="14" /> @p.Place</span> }
@@ -170,6 +173,8 @@
     private List<GalleryPhoto>? _mine;
     private string? _error;
     private bool _more;
+    private DateTimeOffset? _savedAt;
+    private bool _notUpdated;
     private bool _loading;
     private bool _sharing;
     private bool _reviewing;
@@ -182,9 +187,16 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var result = await Community.ListPhotosAsync(take: Page);
-        (_photos, _error) = (result.Value, result.Error);
-        _more = _photos?.Count == Page;
+        await foreach (var answer in Seen.ReadAsync("gallery", Community.ListPhotosAsync(take: Page), LastSeen.Any))
+        {
+            // A photo being looked at stays open when the fresh list replaces the kept one.
+            var looking = _open is { } open ? _photos?.ElementAtOrDefault(open)?.Id : null;
+            (_photos, _savedAt) = (answer.Value, answer.SavedAt);
+            (_error, _notUpdated) = answer.SavedAt is null ? (answer.Error, false) : (null, answer.Error is not null);
+            if (_open is not null) _open = _photos?.FindIndex(p => p.Id == looking) is >= 0 and var at ? at : null;
+            _more = _savedAt is null && _photos?.Count == Page;
+            StateHasChanged();
+        }
 
         if (AuthState is not null && (await AuthState).User is { Identity.IsAuthenticated: true } user)
         {

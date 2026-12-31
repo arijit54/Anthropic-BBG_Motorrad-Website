@@ -1,5 +1,6 @@
 @page "/rides"
 @inject IRidesApi Rides
+@inject LastSeen Seen
 
 <PageTitle>Expeditions & rides · BBG MOTORRAD</PageTitle>
 
@@ -17,7 +18,7 @@
         @foreach (var (key, label) in Filters)
         {
             <button type="button" class="filter @(_filter == key ? "on" : "")" aria-pressed="@(_filter == key ? "true" : "false")" @onclick="() => _filter = key">
-                @label<span class="n">@Count(key)</span>
+                @label<span class="n">@(key == "open" && _savedAt is not null ? "…" : Count(key))</span>
             </button>
         }
     </div>
@@ -26,9 +27,7 @@
 
     @if (_rides is null && _error is null)
     {
-        <div class="grid" style="margin-top:32px">
-            @for (var i = 0; i < 3; i++) { <div class="skeleton" style="height:420px"></div> }
-        </div>
+        <div style="margin-top:32px"><Placeholders Kind="ride" Count="3" Lead="true" /></div>
     }
     else if (_rides is not null)
     {
@@ -44,13 +43,14 @@
         else
         {
             <div class="ride-list" style="margin-top:32px">
-                <RideCard Ride="shown[0]" Featured="true" />
+                <UpdatingNote SavedAt="_savedAt" Failed="_notUpdated" />
+                <RideCard Ride="shown[0]" Featured="true" Saved="_savedAt is not null" />
                 @if (shown.Count > 1)
                 {
                     <div class="grid">
                         @foreach (var ride in shown.Skip(1))
                         {
-                            <div data-reveal><RideCard Ride="ride" /></div>
+                            <div data-reveal><RideCard Ride="ride" Saved="_savedAt is not null" /></div>
                         }
                     </div>
                 }
@@ -74,6 +74,8 @@
 
     private List<RideSummary>? _rides;
     private string? _error;
+    private DateTimeOffset? _savedAt;
+    private bool _notUpdated;
     private string _filter = "all";
 
     protected override void OnParametersSet()
@@ -83,8 +85,12 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var result = await Rides.ListUpcomingAsync();
-        (_rides, _error) = (result.Value, result.Error);
+        await foreach (var answer in Seen.ReadAsync("rides", Rides.ListUpcomingAsync(), LastSeen.StillAhead))
+        {
+            (_rides, _savedAt) = (answer.Value, answer.SavedAt);
+            (_error, _notUpdated) = answer.SavedAt is null ? (answer.Error, false) : (null, answer.Error is not null);
+            StateHasChanged();
+        }
     }
 
     private IEnumerable<RideSummary> Matching(string key) => (_rides ?? []).Where(r => key switch

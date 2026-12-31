@@ -3,6 +3,7 @@
 @inject ICommunityApi Community
 @inject IMembersApi Members
 @inject GalleryImages Images
+@inject LastSeen Seen
 
 <PageTitle>BBG MOTORRAD · The road is ours</PageTitle>
 
@@ -73,19 +74,11 @@
         </header>
 
         <ErrorAlert Message="@_error" />
+        <UpdatingNote SavedAt="_savedAt" Failed="_notUpdated" />
 
         @if (_rides is null && _error is null)
         {
-            @if (_slow)
-            {
-                <p class="waking" role="status"><span class="dot"></span> Waking up the club's servers. After a quiet spell this takes a minute or two.</p>
-            }
-            <div class="skeleton" style="height:380px;margin-bottom:24px" aria-label="Loading rides"></div>
-            <div class="grid">
-                <div class="skeleton" style="height:360px"></div>
-                <div class="skeleton" style="height:360px"></div>
-                <div class="skeleton" style="height:360px"></div>
-            </div>
+            <Placeholders Kind="ride" Count="3" Lead="true" />
         }
         else if (_rides is { Count: 0 })
         {
@@ -96,13 +89,13 @@
         }
         else if (_rides is not null)
         {
-            <div data-reveal="zoom"><RideCard Ride="Lead" Featured="true" /></div>
+            <div data-reveal="zoom"><RideCard Ride="Lead" Featured="true" Saved="_savedAt is not null" /></div>
             @if (_rides.Count > 1)
             {
                 <div class="grid">
                     @foreach (var (ride, i) in _rides.Where(r => r != Lead).Take(6).Select((r, i) => (r, i)))
                     {
-                        <div data-reveal style="--d:@((i % 3) * .08)s"><RideCard Ride="ride" /></div>
+                        <div data-reveal style="--d:@((i % 3) * .08)s"><RideCard Ride="ride" Saved="_savedAt is not null" /></div>
                     }
                 </div>
             }
@@ -115,7 +108,7 @@
             <div class="stat" data-reveal><strong>@_rides.Count</strong><span>@(_rides.Count == 1 ? "Ride" : "Rides") ahead</span></div>
             <div class="stat" data-reveal style="--d:.08s"><strong>@_rides.Sum(r => r.DistanceKm).ToString("N0")</strong><span>Kilometres planned</span></div>
             <div class="stat" data-reveal style="--d:.16s"><strong>@Places.Count</strong><span>Places on the route</span></div>
-            <div class="stat" data-reveal style="--d:.24s"><strong>@_rides.Sum(r => r.SeatsAvailable)</strong><span>Seats open</span></div>
+            <div class="stat" data-reveal style="--d:.24s"><strong>@(_savedAt is null ? _rides.Sum(r => r.SeatsAvailable) : "…")</strong><span>Seats open</span></div>
         </section>
     }
 </div>
@@ -163,7 +156,7 @@
                     var p = _photos[i];
                     <li class="tile @(i == 0 ? "big" : "")" data-reveal="zoom" style="--d:@(i * .06)s">
                         <a class="tile-button" href="gallery" aria-label="@p.Caption, in the gallery">
-                            <img src="@Images.Thumb(p.Id)" alt="" loading="lazy" decoding="async" width="@p.Width" height="@p.Height" />
+                            <img @key="_photosSaved" src="@Images.Thumb(p.Id)" alt="" loading="lazy" decoding="async" width="@p.Width" height="@p.Height" />
                             <span class="tile-caption">
                                 <strong>@p.Caption</strong>
                                 @if (p.Place is not null) { <span><Icon Name="pin" Size="14" /> @p.Place</span> }
@@ -188,7 +181,7 @@
             <div class="story-grid rail">
                 @foreach (var (story, i) in _stories.Select((s, i) => (s, i)))
                 {
-                    <div data-reveal style="--d:@(i * .08)s"><StoryCard Story="story" /></div>
+                    <div data-reveal style="--d:@(i * .08)s"><StoryCard Story="story" Saved="_storiesSaved" /></div>
                 }
             </div>
         </section>
@@ -221,7 +214,8 @@
     private List<StorySummary>? _stories;
     private List<RiderCard>? _riders;
     private string? _error;
-    private bool _slow;
+    private DateTimeOffset? _savedAt;
+    private bool _notUpdated, _photosSaved, _storiesSaved;
 
     /// <summary>The big card: the ride the captains featured, otherwise the next one.</summary>
     private RideSummary Lead => _rides!.FirstOrDefault(r => r.Featured) ?? _rides![0];
@@ -236,34 +230,42 @@
 
     protected override async Task OnInitializedAsync()
     {
-        // The rides matter most; the rest of the page fills in as it arrives and stays hidden on failure.
-        var photos = Community.ListPhotosAsync(take: 5);
-        var stories = Community.ListStoriesAsync(take: 3);
-        // The riders are for members only.
-        var riders = await SignedInAsync() ? Members.ListRidersAsync(pageSize: 4) : null;
+        // Everything is asked for at once and fills in as it arrives. What the phone kept from last time shows meanwhile.
+        await Task.WhenAll(LoadRidesAsync(), LoadPhotosAsync(), LoadStoriesAsync(), LoadRidersAsync());
+    }
 
-        _ = NoteSlowStartAsync();
-        var result = await Rides.ListUpcomingAsync();
-        (_rides, _error) = (result.Value, result.Error);
+    private async Task LoadRidesAsync()
+    {
+        await foreach (var answer in Seen.ReadAsync("rides", Rides.ListUpcomingAsync(), LastSeen.StillAhead))
+        {
+            (_rides, _savedAt) = (answer.Value, answer.SavedAt);
+            (_error, _notUpdated) = answer.SavedAt is null ? (answer.Error, false) : (null, answer.Error is not null);
+            StateHasChanged();
+        }
+    }
+
+    // The rest of the page stays hidden until there is something to show.
+    private async Task LoadPhotosAsync()
+    {
+        await foreach (var answer in Seen.ReadAsync("home-photos", Community.ListPhotosAsync(take: 5), LastSeen.Any)) { (_photos, _photosSaved) = (answer.Value, answer.SavedAt is not null); StateHasChanged(); }
+    }
+
+    private async Task LoadStoriesAsync()
+    {
+        await foreach (var answer in Seen.ReadAsync("home-stories", Community.ListStoriesAsync(take: 3), LastSeen.Any)) { (_stories, _storiesSaved) = (answer.Value, answer.SavedAt is not null); StateHasChanged(); }
+    }
+
+    /// <summary>The riders are for members only, and aren't kept on the phone.</summary>
+    private async Task LoadRidersAsync()
+    {
+        if (!await SignedInAsync()) return;
+        _riders = (await Members.ListRidersAsync(pageSize: 4)).Value?.Items;
         StateHasChanged();
-
-        _photos = (await photos).Value;
-        _stories = (await stories).Value;
-        _riders = riders is null ? null : (await riders).Value?.Items;
     }
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private async Task<bool> SignedInAsync() => AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true;
-
-    /// <summary>If the rides take more than a few seconds, the servers are waking from sleep: say so.</summary>
-    private async Task NoteSlowStartAsync()
-    {
-        await Task.Delay(4000);
-        if (_rides is not null || _error is not null) return;
-        _slow = true;
-        StateHasChanged();
-    }
 
     private static int DaysTo(RideSummary r) => Math.Max(0, (r.StartsAt.LocalDateTime.Date - DateTime.Now.Date).Days);
 
