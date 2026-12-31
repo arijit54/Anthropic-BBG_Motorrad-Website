@@ -646,9 +646,8 @@ button.chip.on { background: var(--bbg-text); color: var(--bbg-bg-base); border-
 .place-card strong { font-size: 15px; }
 .place-card span { color: var(--bbg-text-muted); }
 .place-card .leaflet-popup-content a { color: var(--bbg-accent); padding: 6px 0; font-weight: 600; }
-.map-apps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.map-apps .btn { white-space: normal; text-align: left; }
 .leg-apps { display: block; margin-top: 2px; color: var(--bbg-text-muted); }
+.leg-links { white-space: nowrap; }
 .leg-apps a { display: inline-block; padding: 6px 2px; color: var(--bbg-silver); }
 .climb-chart { margin: 0; }
 .climb-chart figcaption { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }

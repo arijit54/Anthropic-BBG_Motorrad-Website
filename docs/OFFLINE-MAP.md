@@ -33,7 +33,7 @@ Run it again every few months to get newer roads. Maps already on phones stay as
 - **Climb**: the Rides service reads heights along the road (`GET /api/rides/{id}/climb`, `Maps__TerrainTileUrl`; empty turns it off).
   The data has a reading about every 30 m, so on roads cut into steep slopes the totals are rough.
 - **Shaded hills** are drawn on the phone (`wwwroot/js/map-extras.js`); the tiles along the route are part of the offline download.
-- Google Maps opens at most three stops between start and finish, so longer routes are offered in parts. Mappls gets one leg at a time.
+- Google Maps and Mappls open one leg at a time, from the links beside each stop, and pick their own road.
 
 ## Switch it off
 

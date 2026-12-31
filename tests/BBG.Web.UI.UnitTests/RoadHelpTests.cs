@@ -60,14 +60,9 @@ public sealed class RoadHelpTests
     }
 
     [Fact]
-    public void Google_gets_the_whole_route_in_parts_and_Mappls_one_leg()
+    public void Google_and_Mappls_open_one_leg()
     {
-        RouteStop[] stops = [.. Enumerable.Range(0, 7).Select(i => new RouteStop($"S{i}", 27 + i * 0.1, 88.5))];
-        var parts = MapApps.GoogleRoute(stops);
-        Assert.Equal([("S0", "S4"), ("S4", "S6")], parts.Select(p => (p.From.Name, p.To.Name)));
-        Assert.Equal("https://www.google.com/maps/dir/?api=1&origin=27.4,88.5&destination=27.6,88.5&waypoints=27.5,88.5", parts[1].Url);
-        Assert.Equal(2, parts[0].Url.Split("%7C").Length - 1);
-        Assert.Equal("https://www.google.com/maps/dir/?api=1&origin=27,88.5&destination=27.1,88.5", Assert.Single(MapApps.GoogleRoute(stops[..2])).Url);
+        Assert.Equal("https://www.google.com/maps/dir/?api=1&destination=27.1,88.5&origin=27,88.5", MapApps.GoogleLeg(new("S", 27, 88.5), new("F", 27.1, 88.5)));
         Assert.Equal("https://mappls.com/direction?places=27,88.5;27.1,88.5", MapApps.MapplsLeg(27, 88.5, 27.1, 88.5));
     }
 }

@@ -109,14 +109,6 @@ else
                             </ul>
                         }
                         <RouteMap Stops="_ride.Stops!" Geometry="@_ride.RouteGeometry" RideId="RideId" Places="_places ?? []" />
-                        @{ var parts = MapApps.GoogleRoute(_ride.Stops!); }
-                        <div class="map-apps">
-                            @foreach (var (from, to, url) in parts)
-                            {
-                                <a class="btn" href="@url" target="_blank" rel="noopener"><Icon Name="map" Size="18" StrokeWidth="2" /> @(parts.Count == 1 ? "Open the route in Google Maps" : $"Google Maps: {from.Name} to {to.Name}")</a>
-                            }
-                        </div>
-                        <p class="small muted" style="margin:10px 0 0">For live traffic. Google picks its own road between the stops, so it can differ from ours.</p>
                         <ol class="timeline readonly" style="margin-top:20px">
                             @for (var i = 0; i < _ride.Stops!.Count; i++)
                             {
@@ -136,13 +128,14 @@ else
                                         {
                                             var (before, stop) = (_ride.Stops[i - 1], _ride.Stops[i]);
                                             <span class="leg-apps small">Directions from @before.Name:
-                                                <a href="@MapApps.GoogleLeg(before, stop)" target="_blank" rel="noopener" aria-label="From @before.Name to @stop.Name in Google Maps">Google</a> ·
-                                                <a href="@MapApps.MapplsLeg(before.Latitude, before.Longitude, stop.Latitude, stop.Longitude)" target="_blank" rel="noopener" aria-label="From @before.Name to @stop.Name in Mappls">Mappls</a></span>
+                                                <span class="leg-links"><a href="@MapApps.GoogleLeg(before, stop)" target="_blank" rel="noopener" aria-label="From @before.Name to @stop.Name in Google Maps">Google</a> ·
+                                                <a href="@MapApps.MapplsLeg(before.Latitude, before.Longitude, stop.Latitude, stop.Longitude)" target="_blank" rel="noopener" aria-label="From @before.Name to @stop.Name in Mappls">Mappls</a></span></span>
                                         }
                                     </div>
                                 </li>
                             }
                         </ol>
+                        <p class="small muted" style="margin:10px 0 0">Google and Mappls pick their own road, so it can differ from ours.</p>
                     </section>
                 }
 
