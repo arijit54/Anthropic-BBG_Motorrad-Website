@@ -180,14 +180,14 @@ public class PushTests
 
     private static readonly long FreshBuild = (Now.ToUnixTimeSeconds() - 1767225600) / 60 - 30; // built half an hour ago
 
-    private static Task<BBG.BuildingBlocks.Common.Results.Result> Announce(Releases releases, FakeSender sender, long build, string version = "1.08")
+    private static Task<BBG.BuildingBlocks.Common.Results.Result> Announce(Releases releases, FakeSender sender, long build, string version = "1.08", DispatcherTests.InMemoryNotifications? inbox = null)
     {
         var devices = new Devices();
         devices.Add(PushDevice.Register(Asha, PushPlatform.Fcm, "ashas-android", null, null, Now).Value);
         devices.Add(PushDevice.Register(Vikram, PushPlatform.Fcm, "vikrams-android", null, null, Now).Value);
         devices.Add(PushDevice.Register(Vikram, PushPlatform.WebPush, ChromeEndpoint, "k", "a", Now).Value);
         var push = new PushNotificationChannel(devices, [sender], new CountingUnitOfWork(), Microsoft.Extensions.Logging.Abstractions.NullLogger<PushNotificationChannel>.Instance);
-        return new AnnounceAppReleaseHandler(releases, releases, push, new FixedClock(Now), Microsoft.Extensions.Logging.Abstractions.NullLogger<AnnounceAppReleaseHandler>.Instance)
+        return new AnnounceAppReleaseHandler(releases, releases, push, devices, inbox ?? new(), new CountingUnitOfWork(), new FixedClock(Now), Microsoft.Extensions.Logging.Abstractions.NullLogger<AnnounceAppReleaseHandler>.Instance)
             .HandleAsync(new AnnounceAppReleaseCommand(build, version), CancellationToken.None);
     }
 
@@ -206,6 +206,21 @@ public class PushTests
         Assert.True((await Announce(releases, sender, FreshBuild)).IsSuccess);     // again
         Assert.True((await Announce(releases, sender, FreshBuild - 1)).IsSuccess); // an older one afterwards
         Assert.Equal(2, sender.Sent.Count);
+    }
+
+    [Fact]
+    public async Task The_new_version_is_in_the_inbox_of_riders_with_the_app_and_replaces_the_one_before()
+    {
+        var (releases, inbox) = (new Releases(FreshBuild - 1, FreshBuild), new DispatcherTests.InMemoryNotifications());
+        inbox.Add(Notification.Create(Asha, Guid.NewGuid(), NotificationCategory.RideScheduled, "New ride", "", Now));
+        await Announce(releases, new FakeSender(PushPlatform.Fcm, PushOutcome.Delivered), FreshBuild - 1, "1.11", inbox);
+        await Announce(releases, new FakeSender(PushPlatform.Fcm, PushOutcome.Failed), FreshBuild, "1.12", inbox); // no phone reachable…
+        await Announce(releases, new FakeSender(PushPlatform.Fcm, PushOutcome.Delivered), FreshBuild, "1.12", inbox); // …and tried again
+
+        var updates = inbox.Items.Where(n => n.Category == NotificationCategory.AppUpdate).ToList();
+        Assert.Equal(new[] { Asha, Vikram }.Order(), updates.Select(n => n.RecipientId).Order());
+        Assert.All(updates, n => Assert.Equal("App version 1.12 is available", n.Title));
+        Assert.Contains(inbox.Items, n => n.Title == "New ride");
     }
 
     [Fact]

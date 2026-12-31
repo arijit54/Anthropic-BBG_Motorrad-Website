@@ -1,6 +1,8 @@
 @page "/notifications"
 @attribute [Authorize]
 @inject INotificationsApi NotificationsApi
+@inject IAppUpdates Updates
+@inject NavigationManager Nav
 
 <PageTitle>Inbox · BBG MOTORRAD</PageTitle>
 
@@ -9,16 +11,29 @@
         <div><p class="eyebrow">Notifications</p><h1>Inbox</h1></div>
         @if (_items is not null)
         {
-            <span class="muted small">@_items.Count(n => !n.IsRead) unread</span>
+            <span class="muted small">@(_items.Count(n => !n.IsRead) + (_update is null ? 0 : 1)) unread</span>
         }
     </div>
     <ErrorAlert Message="@_error" />
+
+    @* In the app: stays until the phone has the new version. *@
+    @if (_update is not null)
+    {
+        <button type="button" class="card list-item inbox-item unread inbox-update" @onclick="OpenUpdate">
+            <span class="unread-dot" aria-hidden="true"></span>
+            <span class="grow">
+                <strong>App version @_update.Version is available</strong>
+                <p>You are using an older version. Tap to update.</p>
+            </span>
+            <Icon Name="up" Size="20" StrokeWidth="2.2" />
+        </button>
+    }
 
     @if (_items is null && _error is null)
     {
         <div class="skeleton" style="height:96px" aria-label="Loading notifications"></div>
     }
-    else if (_items is { Count: 0 })
+    else if (_items is { Count: 0 } && _update is null)
     {
         <div class="card empty"><h3>All quiet</h3><p>Ride updates and confirmations will land here.</p></div>
     }
@@ -48,13 +63,28 @@
 
 @code {
     private List<NotificationItem>? _items;
+    private AppUpdate? _update;
     private string? _error;
 
     protected override async Task OnInitializedAsync()
     {
+        var checking = CheckForUpdateAsync();
         var result = await NotificationsApi.ListMineAsync();
-        (_items, _error) = (result.Value, result.Error);
+        // The app knows itself whether it is out of date; the club's message about a version may be done with.
+        (_items, _error) = (Updates.IsApp ? result.Value?.Where(n => n.Category != "AppUpdate").ToList() : result.Value, result.Error);
+        await checking;
     }
+
+    private async Task CheckForUpdateAsync()
+    {
+        if (!Updates.IsApp) return;
+        try { _update = await Updates.CheckAsync(refresh: true); }
+        catch { return; } // never worth an error
+        StateHasChanged();
+    }
+
+    /// <summary>Brings back the update notice at the top of the page (AppUpdateBanner), even if it was closed.</summary>
+    private void OpenUpdate() => Nav.NavigateTo("app?update=inbox");
 
     private async Task MarkRead(NotificationItem item)
     {

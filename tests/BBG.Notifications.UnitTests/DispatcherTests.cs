@@ -32,13 +32,18 @@ public class DispatcherTests
         }
     }
 
-    private sealed class InMemoryNotifications : INotificationRepository
+    internal sealed class InMemoryNotifications : INotificationRepository
     {
         public List<Notification> Items { get; } = [];
         public Task<Notification?> GetAsync(Guid id, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(n => n.Id == id));
         public Task<bool> ExistsAsync(Guid sourceEventId, Guid recipientId, CancellationToken ct) =>
             Task.FromResult(Items.Any(n => n.SourceEventId == sourceEventId && n.RecipientId == recipientId));
         public void Add(Notification notification) => Items.Add(notification);
+        public Task RemoveOlderAsync(NotificationCategory category, Guid exceptSourceEventId, CancellationToken ct)
+        {
+            Items.RemoveAll(n => n.Category == category && n.SourceEventId != exceptSourceEventId);
+            return Task.CompletedTask;
+        }
     }
 
     private static readonly RecipientContact Asha = new(Guid.NewGuid(), "Asha", "asha@bbg.example");

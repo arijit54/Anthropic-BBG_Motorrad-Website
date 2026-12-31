@@ -13,6 +13,9 @@ internal sealed class NotificationRepository(NotificationsDbContext db) : INotif
         db.Notifications.AnyAsync(n => n.SourceEventId == sourceEventId && n.RecipientId == recipientId, cancellationToken);
 
     public void Add(Notification notification) => db.Notifications.Add(notification);
+
+    public Task RemoveOlderAsync(NotificationCategory category, Guid exceptSourceEventId, CancellationToken cancellationToken) =>
+        db.Notifications.Where(n => n.Category == category && n.SourceEventId != exceptSourceEventId).ExecuteDeleteAsync(cancellationToken);
 }
 
 internal sealed class NotificationReadModel(NotificationsDbContext db) : INotificationReadModel

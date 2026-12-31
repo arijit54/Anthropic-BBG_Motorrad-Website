@@ -444,6 +444,8 @@ html.menu-open .verify-banner { display: none; }
 .inbox-item.unread { border-color: rgb(255 212 0 / .18); background: linear-gradient(90deg, rgb(255 212 0 / .07), rgb(255 255 255 / .02) 40%); }
 .inbox-item.read { opacity: .62; }
 .inbox-item p { margin: 6px 0 0; color: var(--bbg-text-muted); }
+.inbox-update { margin-bottom: 12px; }
+.icon-dot { position: absolute; top: 9px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--bbg-yellow); border: 2px solid var(--bbg-black); box-sizing: content-box; }
 .unread-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bbg-yellow); flex: none; }
 
 .avatar { width: 96px; height: 96px; border-radius: 50%; background: var(--bbg-yellow); display: grid; place-items: center; flex: none; overflow: hidden;

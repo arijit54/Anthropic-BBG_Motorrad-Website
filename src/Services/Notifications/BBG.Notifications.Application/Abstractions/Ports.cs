@@ -42,6 +42,9 @@ public interface INotificationRepository
     Task<Notification?> GetAsync(Guid notificationId, CancellationToken cancellationToken);
     Task<bool> ExistsAsync(Guid sourceEventId, Guid recipientId, CancellationToken cancellationToken);
     void Add(Notification notification);
+
+    /// <summary>Deletes everyone's notifications of a kind except those from one event, at once.</summary>
+    Task RemoveOlderAsync(NotificationCategory category, Guid exceptSourceEventId, CancellationToken cancellationToken);
 }
 
 public sealed record NotificationDto(Guid Id, string Category, string Title, string Body, DateTimeOffset CreatedAt, bool IsRead);

@@ -17,6 +17,9 @@ public sealed partial class AppRelease
     public string Version { get; private set; } = string.Empty;
     public DateTimeOffset AnnouncedAt { get; private set; }
 
+    /// <summary>The same for every announcement of this build, so its inbox message comes once.</summary>
+    public Guid EventId => new((int)Build, 0x4242, 0x4147, 0x41, 0x50, 0x50, 0x52, 0x45, 0x4C, 0x45, 0x41);
+
     /// <summary>Only a build made in the last day is news: an old release can't be announced again.</summary>
     public static Result<AppRelease> Announce(long build, string? version, DateTimeOffset now)
     {

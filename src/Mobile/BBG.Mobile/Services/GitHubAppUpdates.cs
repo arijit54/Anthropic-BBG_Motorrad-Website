@@ -5,13 +5,15 @@ using BBG.Web.UI.Apps;
 namespace BBG.Mobile.Services;
 
 /// <summary>
-/// Checks the repository's latest GitHub Release (published by the android-apk workflow) once per start, and again when a rider taps the "Update available" notification.
+/// Checks the repository's latest GitHub Release (published by the android-apk workflow) once per start, and again when a rider
+/// opens the inbox or taps the "Update available" notification.
 /// Its tag is "android-{versionCode}": newer than this app's version code means an update is waiting.
 /// Builds without -p:UpdateRepository=owner/name (local and Play Store builds) never check.
 /// </summary>
 internal sealed class GitHubAppUpdates : IAppUpdates
 {
     private Task<AppUpdate?>? _check;
+    private AppUpdate? _known; // found earlier in this visit; stays when a later check has no signal
 
     public bool IsApp => true;
 
@@ -47,7 +49,7 @@ internal sealed class GitHubAppUpdates : IAppUpdates
         return _check.WaitAsync(cancellationToken);
     }
 
-    private static async Task<AppUpdate?> LatestAsync()
+    private async Task<AppUpdate?> LatestAsync()
     {
         var repository = MauiProgram.BuildSetting("UpdateRepository");
         if (repository is null || !OperatingSystem.IsAndroid() || !long.TryParse(AppInfo.Current.BuildString, out var current)) return null;
@@ -58,14 +60,14 @@ internal sealed class GitHubAppUpdates : IAppUpdates
             http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("BBG-Motorrad-App", AppInfo.Current.VersionString));
             http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
             using var response = await http.GetAsync($"https://api.github.com/repos/{repository}/releases/latest");
-            if (!response.IsSuccessStatusCode) return null;
+            if (!response.IsSuccessStatusCode) return _known;
 
             using var release = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
-            return GitHubReleases.UpdateFrom(release.RootElement, current);
+            return _known = GitHubReleases.UpdateFrom(release.RootElement, current);
         }
         catch (Exception)
         {
-            return null; // offline or GitHub unreachable: try again next start
+            return _known; // offline or GitHub unreachable: try again next time
         }
     }
 }

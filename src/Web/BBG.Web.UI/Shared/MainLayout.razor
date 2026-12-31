@@ -33,7 +33,7 @@
     <div class="nav-actions">
         <AuthorizeView>
             <Authorized>
-                <a class="icon-link" href="notifications" aria-label="Inbox"><Icon Name="bell" Size="22" /></a>
+                <a class="icon-link" href="notifications" aria-label="@(_updateWaiting ? "Inbox: an app update is available" : "Inbox")"><Icon Name="bell" Size="22" />@if (_updateWaiting) { <span class="icon-dot" aria-hidden="true"></span> }</a>
                 <details class="account desktop-only" @key="_menuKey">
                     <summary aria-label="Your account">
                         <span class="initials" aria-hidden="true">@Initials(context.User.Identity?.Name)</span>
@@ -187,6 +187,7 @@
     // The iPhone route (Add to Home Screen) always works, so the link shows even without an Android download.
     private bool ShowGetApp => !AppUpdates.IsApp;
     private int _menuKey;
+    private bool _updateWaiting;
 
     private string SkipHref => Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0] + "#content";
 
@@ -198,7 +199,21 @@
         _menuKey++;
         if (_menuOpen) _ = SetMenuAsync(false);
         InvokeAsync(StateHasChanged);
+        _ = InvokeAsync(LookForUpdateAsync);
     }
+
+    /// <summary>A dot on the bell while a newer version of the app waits (uses the answer the app already has).</summary>
+    private async Task LookForUpdateAsync()
+    {
+        if (!AppUpdates.IsApp) return;
+        bool waiting;
+        try { waiting = await AppUpdates.CheckAsync() is not null; }
+        catch { return; }
+        if (waiting == _updateWaiting) return;
+        _updateWaiting = waiting;
+        StateHasChanged();
+    }
+
 
     private Task ToggleMenu() => SetMenuAsync(!_menuOpen);
 
@@ -220,6 +235,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
+        _ = LookForUpdateAsync();
 
         // Start-up extras: none of them may take the page down with them.
         try
