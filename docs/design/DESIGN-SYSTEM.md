@@ -92,6 +92,7 @@ Rules for new styles (values in `wwwroot/css/tokens.css`, under "Themes"):
   `--bbg-card-fill`, `--bbg-border`, and `rgb(var(--bbg-lift) / .06)` for a tint.
 - Yellow (`--bbg-accent`, black text on it) is for fills and routes. Words, icons and thin lines use `--bbg-ink`:
   yellow in Dark, dark gold `#7A5C00` in Light, because yellow on white is only 1.4:1.
+- The logo and the name BBG MOTORRAD never change colour: the yellow stays `#FFD400`, with a thin dark edge in Light.
 - Everything follows the theme, bars, heroes and footer included. Shades between a picture and its words use
   `rgb(var(--bbg-scrim) / …)`; the mountain artwork has a daylight set (`--art-*`). Only map pins and captions lying
   on riders' own photos keep the dark colours (the second selector list in `tokens.css`).

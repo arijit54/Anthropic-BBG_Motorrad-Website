@@ -72,7 +72,7 @@ h1 em, h2 em { background: var(--bbg-ink-gradient); -webkit-background-clip: tex
 .brand .patch { width: 40px; height: 40px; transition: width .35s var(--bbg-ease), height .35s var(--bbg-ease); }
 .scrolled .brand .patch { width: 34px; height: 34px; }
 .brand-name { font: 700 19px/1 var(--bbg-font-display); letter-spacing: -.02em; white-space: nowrap; }
-.brand-name span { color: var(--bbg-ink); }
+.brand-name span { color: var(--bbg-yellow); }
 .topnav { display: none; }
 .topnav a, .topnav button.link { position: relative; font: 500 14px/1 var(--bbg-font-condensed); letter-spacing: -.005em; color: var(--bbg-silver); padding: 10px 14px; border-radius: 999px;
     transition: color .2s, background .2s; }
@@ -1442,7 +1442,7 @@ a.badge.y:hover { background: color-mix(in srgb, var(--bbg-yellow) 10%, transpar
 
 /* Boot screen: the wordmark under the badge, as on the splash. */
 .boot strong { font: 700 26px/1 var(--bbg-font-display, sans-serif); letter-spacing: -.02em; color: var(--bbg-strong); margin-top: -8px; }
-.boot strong em { font-style: normal; color: var(--bbg-ink); }
+.boot strong em { font-style: normal; color: var(--bbg-yellow); }
 
 /* Errors: the detail line a rider can screenshot; the last-resort bar clears the phone's own navigation bar. */
 .crash-detail { font: 500 12px/1.5 ui-monospace, monospace; color: var(--bbg-text-muted); background: var(--bbg-bg-base); border: 1px solid var(--bbg-border);
@@ -1811,3 +1811,5 @@ html:not([data-theme="light"]) .theme-toggle .to-dark, [data-theme="light"] .the
 [data-theme="light"] .contact-band { background: radial-gradient(ellipse at 100% 0%, rgb(255 212 0 / .2), transparent 60%), #fff; }
 [data-theme="light"] .gallery-grid .tile { background: var(--bbg-frame); }
 [data-theme="light"] .live-route { stroke-opacity: 1; }
+/* The name BBG MOTORRAD keeps the brand yellow in both themes; on light, a thin dark edge keeps it readable. */
+[data-theme="light"] :is(.brand-name span, .boot strong em) { -webkit-text-stroke: 1.6px #141414; paint-order: stroke fill; }
