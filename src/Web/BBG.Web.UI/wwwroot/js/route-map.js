@@ -186,4 +186,7 @@ export function scrollToElement(id) {
 
 export function resize(state) { state.map.invalidateSize(); }
 
-export function dispose(state) { state.map.remove(); }
+export function dispose(state) {
+    state.map._animatingZoom = false; // or Leaflet finishes a zoom under way on the map that is gone
+    state.map.remove();
+}

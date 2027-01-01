@@ -29,9 +29,14 @@
         <dd>When you choose to share your position on a live ride, or raise an SOS, the app sends your precise location while it is open.
             Live tracking never runs in the background. Positions are deleted when the ride leader ends the ride; an SOS you raise is kept with
             the ride's record.</dd>
+        <dt>Your location on a ride of your own</dt>
+        <dd>When you record a ride you can choose to let other riders see where you are. Only then the app sends your precise position every few
+            seconds, with your destination if you set one, in the Android app also with the screen off. We keep only the latest position. It is
+            deleted when you finish the ride or switch sharing off, or after about an hour without news from your phone. The choice is off at the start of every ride.
+            A place you search for or pick as a destination is looked up through our server, and the road to it is measured from where you are.</dd>
         <dt>Rides you record</dt>
         <dd>When you tap Start ride, your phone records your route until you tap Finish. The Android app goes on with the screen off and shows
-            a notification all the while. The route, your top speed and your g-force stay on your phone. We receive only each ride's name, times, distance, riding time, stops, metres
+            a notification all the while. The route, your top speed and your g-force stay on your phone (your position alone is sent while you let others see it, as above). We receive only each ride's name, times, distance, riding time, stops, metres
             climbed, highest point and number of new places, for your totals and badges. Only you can see them, unless you choose to be on the leaderboard.</dd>
         <dt>Photos and stories</dt>
         <dd>Photos you upload to the gallery, your gear listings or your garage, and stories you write. Location data is removed from photos before upload.</dd>
@@ -47,6 +52,7 @@
         <li><strong>Ride captains</strong> see the name and phone number of every rider registered for their ride, so they can reach you on the road. They also see every member's name, e-mail address and joining date, and can remove an account.
             Riders on the same ride see each other's names, not phone numbers.</li>
         <li><strong>The leaderboard</strong> shows signed-in members your name and totals (distance, riding days, metres climbed, new places, club rides) only if you turn it on. It is off until you do, and never shows routes or speed.</li>
+        <li><strong>On a ride of your own</strong>, every signed-in member sees your name, position and destination while you share it. Never your speed or the way you came.</li>
         <li><strong>On a live ride</strong>, the riders in that ride and its captains see your position while you share it.</li>
         <li><strong>Gear exchange:</strong> when you show interest in an item, its owner (and the captains) see your name, message and phone number.</li>
         <li><strong>The club's admins</strong> can see what is needed to run the club, such as registrations and gear waiting for approval.</li>
@@ -59,6 +65,7 @@
         <li><strong>Microsoft Azure</strong> (hosting the website and the services, the database and internal messages between the services).</li>
         <li><strong>Google Firebase Cloud Messaging</strong> and <strong>Apple Push Notification service</strong>: deliver alerts to your phone. Browsers deliver website alerts through their own push services.</li>
         <li>An <strong>e-mail provider</strong>, if the club sends account e-mails (confirming your address, resetting your password).</li>
+        <li><strong>Photon</strong> (komoot) and <strong>OpenStreetMap</strong>'s place search and road routing: our server asks them for the places you look up and the road to your destination. They get the places and your position at that moment, but not your name, account or IP address.</li>
         <li><strong>OpenStreetMap</strong> map tiles, the <strong>Terrain Tiles</strong> heights on Amazon's open data servers and <strong>Google Fonts</strong>: your browser or the app loads these directly, so those services see your IP address.</li>
     </ul>
     <p>Data is sent over encrypted connections (HTTPS). Your sign-in token is kept in your device's secure storage in the app.</p>

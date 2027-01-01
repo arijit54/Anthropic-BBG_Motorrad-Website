@@ -4,6 +4,8 @@ What riders are told about each new version of the app: in the alert, in the Inb
 Newest first, one short line per change that a rider notices, in plain words. Never edit or remove old lines: a
 release announces the lines that were not here at the release before it (`deploy/whats-new.sh`).
 
+- Start ride now lets you pick where you're riding to, on the map or by search, and shows how far is left
+- New: let other riders see where you are on your own rides. You choose for each ride, and it ends when you finish
 - New: record any ride with Start ride. It goes on with the screen off, then shows your distance, climb and stops
 - New: share your ride as a picture on WhatsApp, Instagram or in the club's gallery
 - New: badges, and a club leaderboard for distance, riding days and climbs. You choose whether you're on it

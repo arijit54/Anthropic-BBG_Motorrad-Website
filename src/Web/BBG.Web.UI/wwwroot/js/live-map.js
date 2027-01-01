@@ -235,4 +235,7 @@ export function focus(state, latitude, longitude) {
 
 export function resize(state) { requestAnimationFrame(() => state.map.invalidateSize({ animate: false })); }
 
-export function dispose(state) { state.map.remove(); }
+export function dispose(state) {
+    state.map._animatingZoom = false; // or Leaflet finishes a zoom under way on the map that is gone
+    state.map.remove();
+}

@@ -1738,6 +1738,7 @@ html.home-screen .get-app-link { display: none !important; }
 .picked .grow, .way-head .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 .way-head { flex-wrap: wrap; margin-bottom: 14px; }
 .way-head .grow { flex-basis: 150px; }
+@media (max-width: 599px) { .way-head.to .grow { flex-basis: calc(100% - 40px); } }
 .share-ride { display: flex; align-items: flex-start; gap: 12px; margin: 18px 0; cursor: pointer; }
 .share-ride input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 2px 0 0; accent-color: var(--bbg-yellow); }
 .under-way .share-ride { margin-bottom: 0; }

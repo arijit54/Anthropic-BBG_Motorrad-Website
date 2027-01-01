@@ -17,7 +17,7 @@
     }
     else
     {
-        <div class="way-head">
+        <div class="way-head @(Sharer.Plan?.To is null ? "" : "to")">
             <Icon Name="finish" Size="20" />
             @if (Sharer.Plan?.To is { } to)
             {

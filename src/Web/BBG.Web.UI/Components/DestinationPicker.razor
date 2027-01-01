@@ -92,14 +92,14 @@
         var here = Here ?? await Location.GetCurrentAsync(TimeSpan.FromSeconds(15));
         if (here is null || _gone) return;
         _from = new RouteStop("You", here.Latitude, here.Longitude);
-        if (_to is null) { if (_map is not null) await _module!.InvokeVoidAsync("focus", _map, here.Latitude, here.Longitude); }
+        if (_to is null) { await MapAsync("focus", here.Latitude, here.Longitude); }
         else await MeasureAsync();
     }
 
     private async Task GoToMeAsync()
     {
         if (_from is null && _locating is null or { IsCompleted: true }) await (_locating = LocateAsync());
-        if (_from is { } at && _map is not null) await _module!.InvokeVoidAsync("focus", _map, at.Latitude, at.Longitude);
+        if (_from is { } at) await MapAsync("focus", at.Latitude, at.Longitude);
     }
 
     [JSInvokable]
@@ -122,7 +122,7 @@
     {
         (_to, _road) = (to, null);
         await TellAsync(fit);
-        if (fit && _from is null && _map is not null) await _module!.InvokeVoidAsync("focus", _map, to.Latitude, to.Longitude);
+        if (fit && _from is null) await MapAsync("focus", to.Latitude, to.Longitude);
         await Task.WhenAll(name ? NameAsync(to) : Task.CompletedTask, MeasureAsync());
     }
 
@@ -172,12 +172,18 @@
         await RedrawAsync(fit);
     }
 
+    private async Task MapAsync(string call, params object?[] args)
+    {
+        if (_map is null || _gone) return;
+        try { await _module!.InvokeVoidAsync(call, [_map, .. args]); }
+        catch (Exception ex) when (_gone && ex is (JSException or ObjectDisposedException)) { /* closed meanwhile */ }
+    }
+
     private List<RouteStop> Stops => [.. new[] { _to is null ? null : _from, _to }.OfType<RouteStop>()];
 
     private async Task RedrawAsync(bool fit)
     {
-        if (_map is null || _gone) return;
-        await _module!.InvokeVoidAsync("render", _map, Stops.Select(s => RoutePlanner.MapStop(s.Name, s.Latitude, s.Longitude, null)).ToList(), _road?.Geometry, -1, fit);
+        await MapAsync("render", Stops.Select(s => RoutePlanner.MapStop(s.Name, s.Latitude, s.Longitude, null)).ToList(), _road?.Geometry, -1, fit);
     }
 
     private async Task QueryChanged()

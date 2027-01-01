@@ -60,7 +60,7 @@
     private ElementReference _element;
     private IJSObjectReference? _module;
     private IJSObjectReference? _map;
-    private bool _failed, _hasSaved, _savedOn, _big, _onMe;
+    private bool _failed, _hasSaved, _savedOn, _big, _onMe, _gone;
     private (int Version, int Points) _track;
     private GeoFix? _fix;
     private (string?, IReadOnlyList<RouteStop>?) _drawn;
@@ -116,6 +116,13 @@
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_gone) return;
+        try { await DrawAsync(firstRender); }
+        catch (Exception ex) when (_gone && ex is (JSException or ObjectDisposedException)) { /* the page took the map away while it was being drawn */ }
+    }
+
+    private async Task DrawAsync(bool firstRender)
     {
         if (firstRender)
         {
@@ -179,6 +186,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        _gone = true;
         try
         {
             if (_map is not null)

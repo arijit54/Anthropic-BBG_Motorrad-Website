@@ -62,7 +62,7 @@ flowchart LR
 | **Rides** | Rides, **seat capacity**, seat reservations, ride posters | `GET /api/rides`, `GET /api/rides/{id}`, `POST /api/rides` (admin), `POST /api/rides/{id}/cancel` (admin), `PUT`/`DELETE /api/rides/{id}/poster` (admin), public `GET /api/rides/posters/{id}/{variant}` | `GET /internal/rides/{id}` | consumes `RideRegistrationSubmitted`, `RideRegistrationCancelled`; publishes `RideRegistrationConfirmed/Rejected`, `RideScheduled`, `RideCancelled` |
 | **Registrations** | A member's request to join a ride and its status | `POST /api/registrations`, `GET /me`, `GET /{id}`, `POST /{id}/cancel`, `GET /rides/{id}/roster` (who's riding: the ride's captain and admins see every active registration with phone numbers; riders registered for the ride see the confirmed riders' names) | `GET /internal/registrations/rides/{id}/confirmed-members` | publishes `RideRegistrationSubmitted`, `RideRegistrationCancelled`; consumes `Confirmed`, `Rejected`, `RideCancelled` |
 | **Notifications** | In-app inbox; e-mail; push (SOS) to the app and website | `GET /api/notifications/me`, `POST /{id}/read`, `PUT /push/devices` | – | consumes `Confirmed`, `Rejected`, `RideScheduled`, `RideCancelled`, `SosRaised`, `SosResolved`, Identity's account e-mail events and the Gear events (no push for gear: the push channel is kept for SOS) |
-| **Tracking** | Live sessions, each rider's latest position, SOS alerts | `GET /api/tracking/rides/{id}`, `POST …/session/start` and `…/end` (leader), `POST …/positions`, `POST …/sos`, `POST /api/tracking/sos/{id}/acknowledge` and `/resolve`; SignalR hub `/api/tracking/hub` | – | publishes `SosRaised`, `SosResolved` (outbox) |
+| **Tracking** | Live sessions, each rider's latest position, SOS alerts, and riders on rides of their own who let others see them | `GET /api/tracking/rides/{id}`, `POST …/session/start` and `…/end` (leader), `POST …/positions`, `POST …/sos`, `POST /api/tracking/sos/{id}/acknowledge` and `/resolve`; `GET /api/tracking/riders-out`, `PUT`/`DELETE …/me`; SignalR hub `/api/tracking/hub` | – | publishes `SosRaised`, `SosResolved` (outbox) |
 | **Community** | Gallery photos (shared by riders, published by captains) and brotherhood stories | `GET /api/community/photos`, `POST` (rider), `/mine`, `/pending` and `POST /{id}/publish` (admin), `DELETE /{id}`, public `GET /photos/{id}/{variant}`; `GET /api/community/stories`, `/{id}`, `POST`/`PUT`/`DELETE` (admin) | – | – |
 | **Gear** | The gear exchange: riders' listings of riding gear for rent and/or sale, their photos, captain review (pending → approved/rejected → closed), and which riders are interested | Public: `GET /api/gear/listings` (approved only; `category`, `offer`, `search`), `GET /{id}`, `GET /api/gear/photos/{id}/{variant}`. Signed in: `POST`, `PUT /{id}` (back to review), `POST /{id}/close`, `POST`/`DELETE /{id}/photos`, `GET /mine`, `/interested`, `PUT`/`DELETE /{id}/interest`, `GET /{id}/interests` (owner and captains: name, message, phone). Admin: `GET /pending`, `POST /{id}/approve`, `/reject` | calls Members `GET /internal/members/{id}/contact` for the interested rider's name and phone | publishes `GearListingApproved`, `GearListingRejected`, `GearInterestShown` (outbox), consumed by Notifications only (inbox and e-mail to the owner) |
 | **Gateway** | Nothing (no business logic) | Routes `/api/**` only | – | – |
@@ -156,6 +156,15 @@ sequenceDiagram
   leader ends the session; a multi-day expedition is ended each evening and started again the next morning.
 - **Push is best effort.** The change is committed before it is pushed. A client that reconnects
   calls `JoinRide` (or `GET /api/tracking/rides/{id}`) to catch up.
+
+### Riders out (rides of one's own)
+
+Recording a ride (`/ride-log`) can have a destination and, if the rider ticks it for that ride, be seen by every signed-in member
+at `/riders-out`. It shares nothing with club rides: no session, no SOS, its own table `riders_out` with one row per member.
+`RideSharer` sends the recorder's newest reading every 10 s (in the Android app with the screen off too), without speed. The row
+goes on finishing, switching off or signing out (`DELETE`, tried until it succeeds, also at the next start), and an hour after the last report
+(`ForgetSilentRiders`). Pages that show it ask every 15 s, only while visible, so nobody keeps the service awake by accident.
+Place search and `GET /api/rides/way` are open to signed-in members for this; planning club routes stays with captains.
 
 ### Riding without signal
 
