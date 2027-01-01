@@ -5,6 +5,7 @@ Newest first, one short line per change that a rider notices, in plain words. Ne
 release announces the lines that were not here at the release before it (`deploy/whats-new.sh`).
 
 - Planning a ride: the distance and ride time no longer cover the map, so searching and picking places is easier
+- Signing in and joining now show what is happening while the club's servers wake up, and the wait is shorter
 - New: light themes, easier to read in the sun. Keep Dark, or pick one of six light looks under Themes in the menu
 - Riders out now is on the home page too, with a map of everyone sharing their ride
 - Start ride now lets you pick where you're riding to, on the map or by search, and shows how far is left

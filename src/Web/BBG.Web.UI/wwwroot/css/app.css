@@ -368,6 +368,9 @@ input.invalid, .invalid input { border-color: var(--bbg-danger); }
 .inline-form input { width: auto; flex: 1 1 120px; }
 .auth-card { padding: clamp(24px, 4vw, 44px); }
 .auth-card .patch { margin-bottom: 20px; }
+/* A long wait for the servers: the scene takes the place of the fields, which come back filled in if it fails. */
+.auth-card form:has(.warming) > :not(.warming, button) { display: none; }
+.auth-card .btn .spinner { border-color: rgb(var(--bbg-lift) / .2); border-top-color: var(--bbg-ink); }
 .auth-card h1 { margin-bottom: 24px; font-size: clamp(31px, 3.9vw, 44px); }
 
 /* ================= Alerts ================= */

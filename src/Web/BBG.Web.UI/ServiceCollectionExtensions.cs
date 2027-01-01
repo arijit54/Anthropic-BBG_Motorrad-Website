@@ -36,6 +36,7 @@ public static class ServiceCollectionExtensions
 
         services.AddHttpClient<IIdentityApi, IdentityApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddScoped<AccountStatus>();
+        services.AddTransient(sp => new FrontDoor(sp.GetRequiredService<IIdentityApi>(), sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>()));
         services.AddHttpClient<IRidesApi, RidesApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<IRegistrationsApi, RegistrationsApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<IMembersApi, MembersApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();

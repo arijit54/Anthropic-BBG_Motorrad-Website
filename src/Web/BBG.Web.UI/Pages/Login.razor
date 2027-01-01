@@ -2,6 +2,7 @@
 @inject IIdentityApi Identity
 @inject JwtAuthenticationStateProvider Auth
 @inject NavigationManager Nav
+@inject FrontDoor Door
 @inject Microsoft.Extensions.Options.IOptions<AccountEmailsOption> Emails
 
 <PageTitle>Sign in · BBG MOTORRAD</PageTitle>
@@ -15,7 +16,8 @@
         <label>E-mail <InputText type="email" @bind-Value="_form.Email" autocomplete="username" /></label>
         <label><span class="label-row">Password @if (Emails.Value.Enabled) { <a class="small" href="@ForgotHref">Forgot password?</a> }</span>
             <InputText type="password" @bind-Value="_form.Password" autocomplete="current-password" /></label>
-        <button class="btn primary block" type="submit" disabled="@_busy">Sign in</button>
+        @if (_busy) { <WarmingUp Note="Keep this page open and you'll be signed in by itself." /> }
+        <button class="btn primary block" type="submit" disabled="@_busy">@if (_busy) { <span class="spinner" aria-hidden="true"></span> } @(_busy ? "Signing you in…" : "Sign in")</button>
     </EditForm>
     <p class="muted small" style="margin:20px 0 0">New here? <a href="join">Join BBG MOTORRAD</a>.</p>
 </div></div>
@@ -29,12 +31,15 @@
     private string? _error;
     private bool _busy;
 
+    // The servers may be asleep: start waking them while the rider types.
+    protected override void OnInitialized() => _ = Door.KnockAsync();
+
     private async Task Submit()
     {
-        _busy = true;
-        var result = await Identity.LoginAsync(_form.Email, _form.Password);
-        _busy = false;
-        if (!result.IsSuccess) { _error = result.Error; return; }
+        if (_busy) return;
+        (_busy, _error) = (true, null);
+        var result = await Door.SendAsync(() => Identity.LoginAsync(_form.Email, _form.Password));
+        if (!result.IsSuccess) { (_busy, _error) = (false, result.Error); return; }
 
         await Auth.SignInAsync(result.Value!.AccessToken);
         Nav.NavigateTo(SafeReturnUrl(ReturnUrl));

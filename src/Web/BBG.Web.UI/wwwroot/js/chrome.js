@@ -11,6 +11,7 @@
         android: root.classList.contains("android"),
         homeScreen: root.classList.contains("home-screen"),
     });
+    window.bbgOnline = () => navigator.onLine;
     window.bbgHint = {
         seen: key => { try { return localStorage.getItem("bbg-hint-" + key) === "1"; } catch { return false; } },
         dismiss: key => { try { localStorage.setItem("bbg-hint-" + key, "1"); } catch { } },

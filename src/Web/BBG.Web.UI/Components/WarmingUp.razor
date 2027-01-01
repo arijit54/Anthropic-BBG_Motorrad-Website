@@ -28,13 +28,16 @@
             </g>
         </svg>
         <div class="warming-text">
-            <p role="status"><strong>Warming up the engines…</strong> <span class="muted">After a quiet spell this takes a minute or two.</span></p>
+            <p role="status"><strong>Warming up the engines…</strong> <span class="muted">After a quiet spell this takes a minute or two. @Note</span></p>
             <p class="warming-tip" @key="_tip">@Tips[_tip]</p>
         </div>
     </div>
 }
 
 @code {
+    /// <summary>What happens when they are ready, where the rider might wonder.</summary>
+    [Parameter] public string? Note { get; set; }
+
     private static readonly string[] Tips =
     [
         "Keep the rider behind you in your mirror.",
