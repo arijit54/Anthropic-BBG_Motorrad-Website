@@ -145,6 +145,10 @@
                             <Icon Name="pin" Size="18" /> @(Sharer.IsOn ? "Stop sharing my position" : "Share my position")
                         </button>
                         <p class="small muted" style="margin:10px 0 0">@SharingText</p>
+                        @if (Sharer.IsOn)
+                        {
+                            <div style="margin-top:14px"><PocketScreen Problem="@(Sharer.State == SharingState.Sharing ? null : SharingText)" Says="Your group can see you" Urgent="_view.OpenAlerts.Count(a => a.MemberId != _me)" /></div>
+                        }
                     }
                     else
                     {

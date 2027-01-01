@@ -1,0 +1,102 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@*
+    For a phone whose GPS stops when it is locked: a black screen to use instead of locking it. It ignores touches, so the
+    phone can go into a pocket, and saves battery. It also says so when the page was away and the GPS with it.
+*@
+@if (_away is { } gone)
+{
+    <p class="security-note pocket-away" role="status">
+        <span>Your phone was locked, or in another app, from @gone.From.ToLocalTime().ToString("HH:mm") to @gone.To.ToLocalTime().ToString("HH:mm"). @WhatWasMissed</span>
+        <button type="button" class="link" @onclick="() => _away = null">OK</button>
+    </p>
+}
+<button type="button" class="btn block" @onclick="OpenAsync"><Icon Name="moon" Size="18" StrokeWidth="2" /> Dark screen for riding</button>
+<p class="small muted" style="margin:10px 0 0">Use this instead of locking your phone. Once it is locked, your location stops and others no longer see you move.</p>
+
+<dialog @ref="_dialog" class="pocket" aria-label="Dark screen">
+    @if (_open)
+    {
+        <div class="pocket-drift">
+            <p class="pocket-clock">@DateTime.Now.ToString("HH:mm")</p>
+            <p class="pocket-says"><span class="rec-dot @(Problem is null ? "" : "off")" aria-hidden="true"></span> @(Problem ?? Says)</p>
+            @if (_mayLock)
+            {
+                <p class="pocket-warn">This phone may still lock by itself. Before you ride, set Auto-Lock to Never in Settings, Display &amp; Brightness, and switch Low Power Mode off.</p>
+            }
+            <p class="pocket-tip">Don't press the side button: it locks the phone.</p>
+        </div>
+    }
+    <button type="button" @ref="_button" class="pocket-hold"><span>Hold to open</span></button>
+</dialog>
+
+@code {
+    /// <summary>What goes on behind the dark screen, in a few words.</summary>
+    [Parameter, EditorRequired] public string Says { get; set; } = "";
+    [Parameter] public string? Problem { get; set; }
+    /// <summary>What a pause in the GPS means here.</summary>
+    [Parameter] public string WhatWasMissed { get; set; } = "Others couldn't see you move in that time.";
+    /// <summary>When this goes up (an SOS comes in), the rider gets the page back.</summary>
+    [Parameter] public int Urgent { get; set; }
+
+    private ElementReference _dialog, _button;
+    private IJSObjectReference? _module, _watch;
+    private DotNetObjectReference<PocketScreen>? _me;
+    private (DateTimeOffset From, DateTimeOffset To)? _away;
+    private int _urgent;
+    private bool _open, _mayLock;
+
+    /// <summary>Loaded with the page: there may be no signal when it is needed.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/BBG.Web.UI/js/pocket.js");
+            _watch = await _module.InvokeAsync<IJSObjectReference>("watch", _dialog, _button, _me = DotNetObjectReference.Create(this));
+        }
+        catch (JSException) { }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var more = Urgent > _urgent;
+        _urgent = Urgent;
+        if (more && _open && _watch is not null) await _watch.InvokeVoidAsync("close");
+    }
+
+    private async Task OpenAsync()
+    {
+        if (_watch is null) return;
+        (_open, _mayLock, _away) = (true, false, null);
+        try { _mayLock = !await _watch.InvokeAsync<bool>("open"); }
+        catch (JSException) { _open = false; }
+    }
+
+    [JSInvokable]
+    public void Closed()
+    {
+        _open = false;
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void WasAway(double from, double to)
+    {
+        _away = (DateTimeOffset.FromUnixTimeMilliseconds((long)from), DateTimeOffset.FromUnixTimeMilliseconds((long)to));
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_watch is not null) await _watch.InvokeVoidAsync("dispose");
+            if (_watch is not null) await _watch.DisposeAsync();
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException) { }
+        _me?.Dispose();
+    }
+}

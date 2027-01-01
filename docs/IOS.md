@@ -44,6 +44,14 @@ notifications service needs a Web Push (VAPID) key pair:
 Riders then turn alerts on in the Home Screen app: *Profile → SOS alerts → Turn on → Allow*. If the keys ever
 change, everyone turns alerts on again.
 
+### Riding with the phone in a pocket
+
+iPhones stop a website's GPS as soon as they are locked or another app is opened. No setting or code changes that; only a
+native app may go on. So while a ride is recorded or shared, the pages offer a **dark screen** (`Components/PocketScreen.razor`,
+`js/pocket.js`): black, deaf to touches, the phone unlocked underneath. After a lock it says from when to when the location
+was missing. Before iOS 18.4 a Home Screen website can't keep the phone awake: the dark screen then asks the rider to set
+Auto-Lock to *Never*. The live page offers it in the Android app too, because a club ride's sharing is foreground only there.
+
 ## Later: the native app (Apple Developer Program)
 
 The native iPhone/iPad app is the same .NET MAUI app as the Android one (`src/Mobile/BBG.Mobile`): the same

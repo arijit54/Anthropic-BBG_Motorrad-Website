@@ -38,9 +38,15 @@
             {
                 <button type="button" class="btn primary block" @onclick="() => _finishing = true"><Icon Name="finish" Size="18" StrokeWidth="2" /> Finish ride</button>
             }
-            <p class="small muted" style="margin:12px 0 0">@(Recorder.WorksInBackground
-                ? "You can lock the phone or open another app: recording goes on."
-                : "Keep the screen on and BBG Motorrad open. With the screen off, the phone stops the GPS and the ride gets gaps.")</p>
+            @if (Recorder.WorksInBackground)
+            {
+                <p class="small muted" style="margin:12px 0 0">You can lock the phone or open another app: recording goes on.</p>
+            }
+            else
+            {
+                <div style="margin-top:10px"><PocketScreen Problem="@Recorder.Problem" Says="@($"{RideText.Km(Recorder.Meter.Km)} km{(Sharer.IsSharing ? " · others can see you" : " · recording")}")"
+                    WhatWasMissed="@(Sharer.IsSharing ? "Others couldn't see you move in that time, and that part of your ride is a straight line." : "That part of your ride is a straight line.")" /></div>
+            }
         }
         else if (Recorder.IsUnfinished)
         {
@@ -64,7 +70,7 @@
             <p class="small muted" style="margin:12px 0 0">
                 Any ride, even the way to work. @(Recorder.WorksInBackground
                     ? "You can lock the phone or open another app while it records."
-                    : "Keep the phone on the handlebar with the screen on: with the screen off, it stops the GPS.")
+                    : "Don't lock the phone: that stops its GPS. Once you have started, use the dark screen instead.")
                 Your route stays on this phone.
             </p>
         }

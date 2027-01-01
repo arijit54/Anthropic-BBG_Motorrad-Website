@@ -1695,6 +1695,24 @@ html.home-screen .get-app-link { display: none !important; }
 .log-form { margin: 4px 0 18px; }
 .log-list .log-form { margin: 16px 0 0; }
 .log-form:not(.card) { padding: 18px; border: 1px solid var(--bbg-border); border-radius: 20px; background: rgb(var(--bbg-lift) / .03); }
+/* Used instead of locking a phone whose GPS stops when locked. Black in every theme: dark pixels cost no battery. */
+.pocket { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: max(24px, env(safe-area-inset-top)) 24px max(32px, env(safe-area-inset-bottom));
+    background: #000; color: #8a8a8a; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overflow: hidden; }
+.pocket[open] { display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
+.pocket::backdrop { background: #000; }
+/* Moves a little every minute, so that nothing burns into the screen. */
+.pocket-drift { margin-top: 12vh; animation: pocket-drift 8min steps(8) infinite alternate; }
+@keyframes pocket-drift { to { transform: translateY(16vh); } }
+.pocket p { margin: 0 0 14px; color: inherit; }
+.pocket .pocket-clock { font: 700 64px/1 var(--bbg-font-display); color: #b5b5b5; font-variant-numeric: tabular-nums; }
+.pocket .pocket-says { font-size: 18px; }
+.pocket .pocket-warn { max-width: 34ch; color: #c9a24a; font-size: 15px; }
+.pocket .pocket-tip { font-size: 14px; }
+.pocket-hold { position: relative; overflow: hidden; min-height: 76px; width: min(100%, 320px); border: 1px solid #3d3d3d; border-radius: 999px; background: #0c0c0c; color: #b5b5b5; font: 600 18px var(--bbg-font-condensed); touch-action: none; }
+.pocket-hold::before { content: ""; position: absolute; inset: 0; background: #4a3f00; transform: scaleX(0); transform-origin: left; }
+.pocket-hold.holding::before { transform: none; transition: transform 1.2s linear; }
+.pocket-hold span { position: relative; }
+.pocket-away { margin: 0 0 14px; }
 .picture-options { margin: 0 0 16px; }
 .picture-options:empty { display: none; }
 .log-form .check, .picture-options .check { display: flex; align-items: center; gap: 10px; }
