@@ -82,9 +82,11 @@ by the Tracking service (REST writes, SignalR hub pushes); see docs/ARCHITECTURE
 ## Themes: Dark and Light
 
 Dark is the default. Light ("Himalayan Snow") is each rider's choice for the device they are on: the top bar on
-computers, the menu on phones, or Profile. It is kept in `localStorage` (`bbg-theme`), set before the first paint by
+computers, the menu on phones, Profile, or the Themes page (`/themes`). In Light the rider also picks the colour of the
+top bar and footer: Midnight Black (default), Himalayan Pine, Night Sky Blue, Badge Maroon, Mountain Slate or Off-white
+("Bar colours" in `tokens.css`, `<html data-bar>`). Both are kept in `localStorage` (`bbg-theme`, `bbg-bar`), set before the first paint by
 both `index.html` files and switched by `js/chrome.js`, which acts on any element with
-`data-theme-set="dark|light|toggle"` (`Components/ThemeToggle.razor`, `Components/ThemeCard.razor`).
+`data-theme-set="dark|toggle|<bar colour>"` (`Components/ThemeToggle.razor`, `Components/ThemeCard.razor`).
 
 Rules for new styles (values in `wwwroot/css/tokens.css`, under "Themes"):
 
@@ -93,10 +95,10 @@ Rules for new styles (values in `wwwroot/css/tokens.css`, under "Themes"):
 - Yellow (`--bbg-accent`, black text on it) is for fills and routes. Words, icons and thin lines use `--bbg-ink`:
   yellow in Dark, dark gold `#7A5C00` in Light, because yellow on white is only 1.4:1.
 - The logo and the name BBG MOTORRAD never change colour: the yellow stays `#FFD400`, plain.
-  The top bar, footer and opening screen behind it are therefore black (`#0A0A0A`) in Light as well.
+  Behind it are the top bar, footer and opening screen in the rider's bar colour (`--bbg-bar`, `--bbg-bar-foot`), which
+  use the dark theme's text colours. A new dark bar colour needs 7:1 or more against the yellow.
 - Everything else follows the theme: menus, tab bar, heroes, cards. Shades between a picture and its words use
   `rgb(var(--bbg-scrim) / …)`; the mountain artwork has a daylight set (`--art-*`). Map pins and captions lying
   on riders' own photos also keep the dark colours (the second selector list in `tokens.css`).
-- The phone's status bar is black with white icons in both themes, like the top bar. Android's navigation bar follows
-  the theme, through `IPhoneBars`.
+- The phone's status bar has the top bar's colour. Android's navigation bar follows the theme, through `IPhoneBars`.
 - Maps: the online tiles are turned dark in Dark; the saved offline map, drawn dark, is turned light in Light.

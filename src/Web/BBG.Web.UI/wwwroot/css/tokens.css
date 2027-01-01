@@ -68,8 +68,8 @@
    Every colour below has a dark and a light value. Dark is the default; <html data-theme="light"> (set before the
    first paint by index.html, switched by js/chrome.js, remembered on the device) brings the light one.
    Everything follows the theme, photos' shades and the mountain artwork included, but for the second selector list:
-   the top bar, the footer and the opening screen are black in both, so the name BBG MOTORRAD keeps its own yellow and
-   reads well; the map's pins stand out on a light map. Captions lying on riders' own photos stay dark as well. */
+   the top bar, the footer and the opening screen are dark in both, so the name BBG MOTORRAD keeps its own yellow and
+   reads well (in Light the rider picks their colour, see "Bar colours" below); the map's pins stand out on a light map. Captions lying on riders' own photos stay dark as well. */
 :root,
 .topbar, .footer, .boot, .tile-button, .map-pin, .route-pin, .timeline-badge, .mini-avatar.leader {
   color-scheme: dark;
@@ -115,10 +115,20 @@
 
 .topbar, .footer, .boot, .tile-button { color: var(--bbg-text); }
 
+/* Bar colours: the top bar and footer in Light, the rider's pick (<html data-bar>, next to data-theme). Every dark one
+   keeps the brand yellow at 8:1 or more. Off-white is light all over, so there the yellow name is faint by choice.
+   The names are also in Components/ThemeCard.razor. */
+:root, .theme-sample.black { --bbg-bar: #0A0A0A; --bbg-bar-foot: #0A0A0A; }
+:root[data-bar="pine"], .theme-sample.pine { --bbg-bar: #12342B; --bbg-bar-foot: #0D2720; }
+:root[data-bar="blue"], .theme-sample.blue { --bbg-bar: #14253D; --bbg-bar-foot: #0F1C30; }
+:root[data-bar="maroon"], .theme-sample.maroon { --bbg-bar: #561517; --bbg-bar-foot: #431012; }
+:root[data-bar="slate"], .theme-sample.slate { --bbg-bar: #30343A; --bbg-bar-foot: #25282D; }
+:root[data-bar="snow"], .theme-sample.snow { --bbg-bar: #F4F0E6; --bbg-bar-foot: #ECEAE2; }
+
 /* Light: "Himalayan Snow". Yellow stays the fill of buttons and routes; as words it would vanish on white (1.4:1),
    so words wear a dark gold of the same hue. All text here is at least 4.5:1 on the page and on cards. */
 /* The account menu opens from the black top bar, and is light itself. */
-:root[data-theme="light"], [data-theme="light"] .account-menu {
+:root[data-theme="light"], [data-theme="light"] .account-menu, [data-theme="light"][data-bar="snow"] :is(.topbar, .footer) {
   color-scheme: light;
   --bbg-bg-base: #F6F5F1;
   --bbg-bg-raised: #FFFFFF;

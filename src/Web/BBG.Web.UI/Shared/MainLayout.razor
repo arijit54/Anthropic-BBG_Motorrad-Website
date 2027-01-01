@@ -52,6 +52,7 @@
                         <a href="leaderboard"><Icon Name="trophy" Size="18" /> Leaderboard</a>
                         <a href="garage"><Icon Name="bike" Size="18" /> My garage</a>
                         <a href="profile"><Icon Name="profile" Size="18" /> Profile</a>
+                        <a href="themes"><Icon Name="sun" Size="18" /> Themes</a>
                         <a href="gear/mine"><Icon Name="helmet" Size="18" /> My gear</a>
                         <AuthorizeView Roles="admin" Context="admin">
                             <a href="admin/rides/new"><Icon Name="route" Size="18" /> Plan a ride</a>
@@ -107,7 +108,7 @@
             <a class="btn block" href="login" style="margin-top:12px">Sign in</a>
         </NotAuthorized>
     </AuthorizeView>
-    <ThemeToggle Class="drawer-theme" Size="20" Words="true" />
+    <div class="drawer-look"><ThemeToggle Class="drawer-theme" Size="20" Words="true" /> <a href="themes">All themes</a></div>
     @if (ShowGetApp) { <a class="drawer-app get-app-link" href="app"><Icon Name="mobile" Size="18" StrokeWidth="2" /> Get the app for your phone</a> }
     @if (AppUpdates.CurrentVersion is { } version) { <a class="drawer-version" href="app">App version @version</a> }
     <p class="drawer-foot">Ride beyond <span>the ordinary.</span></p>
@@ -165,6 +166,7 @@
                 <li><a href="login">Sign in</a></li>
                 <li><a href="my-rides">My rides</a></li>
                 <li><a href="live">Live map &amp; SOS</a></li>
+                <li><a href="themes">Themes</a></li>
                 @if (ShowGetApp) { <li class="get-app-link"><a href="app">Get the app (iPhone &amp; Android)</a></li> }
             </ul>
         </div>

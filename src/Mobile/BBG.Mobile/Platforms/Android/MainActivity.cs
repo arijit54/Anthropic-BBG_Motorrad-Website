@@ -23,7 +23,7 @@ public class MainActivity : MauiAppCompatActivity
         if (savedInstanceState is null) PushLinks.Publish(Intent?.GetStringExtra(BbgMessagingService.LinkExtra));
     }
 
-    /// <summary>The status bar is black with white icons, like the top bar below it; the navigation bar follows the theme.</summary>
+    /// <summary>The status bar goes with the top bar below it, in the rider's colour; the navigation bar follows the theme.</summary>
     internal void PaintSystemBars()
     {
         if (Window is not { } window) return;
@@ -33,13 +33,13 @@ public class MainActivity : MauiAppCompatActivity
             // From Android 15 apps draw behind transparent system bars, and these colours no longer apply.
             // Dark icons on the navigation bar need Android 8; before that it stays black.
             var page = global::Android.Graphics.Color.ParseColor(light ? "#F6F5F1" : "#0A0A0A");
-            window.SetStatusBarColor(global::Android.Graphics.Color.ParseColor("#0A0A0A"));
+            window.SetStatusBarColor(global::Android.Graphics.Color.ParseColor(OperatingSystem.IsAndroidVersionAtLeast(23) ? AndroidPhoneBars.BarColour : "#0A0A0A"));
             window.SetNavigationBarColor(OperatingSystem.IsAndroidVersionAtLeast(26) ? page : global::Android.Graphics.Color.ParseColor("#0A0A0A"));
         }
 
         if (WindowCompat.GetInsetsController(window, window.DecorView) is { } bars)
         {
-            bars.AppearanceLightStatusBars = false;
+            bars.AppearanceLightStatusBars = AndroidPhoneBars.LightBar;
             bars.AppearanceLightNavigationBars = light;
         }
     }

@@ -16,35 +16,47 @@
         dismiss: key => { try { localStorage.setItem("bbg-hint-" + key, "1"); } catch { } },
     };
 
-    // Dark or light: this device's own choice, kept here and set before the first paint by index.html. Any element with
-    // data-theme-set="dark", "light" or "toggle" switches it; the ones naming a theme get aria-pressed.
+    // Dark, or Light with the rider's colour for the top bar and footer: this device's own choice, kept here and set before
+    // the first paint by index.html. Any element with data-theme-set="dark", a bar colour's name (css/tokens.css) or
+    // "toggle" switches it: a toggle to light brings back the last colour. The ones naming a look get aria-pressed.
     const isLight = () => root.dataset.theme === "light";
-    function showTheme(light) {
+    const bar = () => root.dataset.bar || "black";
+    function showTheme(light, colour) {
         if (light) root.dataset.theme = "light"; else delete root.dataset.theme;
+        root.dataset.bar = colour || "black";
         markTheme();
         tellPhone();
     }
-    // The browser's own bar stays black, like the top bar (the meta in index.html); in the app, the phone's navigation bar follows.
+    // The browser's own bar takes the top bar's colour; in the app, so do the phone's bars.
     let phone = null;
     function tellPhone() {
-        phone?.invokeMethodAsync("ShowTheme", isLight()).catch(() => { });
+        const colour = (isLight() && getComputedStyle(root).getPropertyValue("--bbg-bar").trim()) || "#0A0A0A";
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colour);
+        phone?.invokeMethodAsync("ShowTheme", isLight(), colour, isLight() && bar() === "snow").catch(() => { });
     }
     window.bbgPhoneBars = { follow: ref => { phone = ref; tellPhone(); }, stop: () => { phone = null; } };
     tellPhone();
     function markTheme() {
-        for (const el of document.querySelectorAll('[data-theme-set="dark"], [data-theme-set="light"]')) {
-            el.setAttribute("aria-pressed", String((el.dataset.themeSet === "light") === isLight()));
+        const now = isLight() ? bar() : "dark";
+        for (const el of document.querySelectorAll('[data-theme-set]:not([data-theme-set="toggle"])')) {
+            el.setAttribute("aria-pressed", String(el.dataset.themeSet === now));
         }
     }
     document.addEventListener("click", e => {
         const wanted = e.target.closest && e.target.closest("[data-theme-set]")?.dataset.themeSet;
         if (!wanted) return;
-        const light = wanted === "toggle" ? !isLight() : wanted === "light";
-        showTheme(light);
-        try { localStorage.setItem("bbg-theme", light ? "light" : "dark"); } catch { /* private browsing: for this visit only */ }
+        const light = wanted === "toggle" ? !isLight() : wanted !== "dark";
+        showTheme(light, wanted === "toggle" || wanted === "dark" ? bar() : wanted);
+        try {
+            localStorage.setItem("bbg-bar", bar());
+            localStorage.setItem("bbg-theme", light ? "light" : "dark");
+        } catch { /* private browsing: for this visit only */ }
     });
     // Another tab of the site changed it.
-    window.addEventListener("storage", e => { if (e.key === "bbg-theme") showTheme(e.newValue === "light"); });
+    window.addEventListener("storage", e => {
+        if (e.key === "bbg-theme") showTheme(e.newValue === "light", bar());
+        else if (e.key === "bbg-bar") showTheme(isLight(), e.newValue);
+    });
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 

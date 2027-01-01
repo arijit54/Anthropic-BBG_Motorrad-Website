@@ -15,8 +15,8 @@
             if (standalone) root.classList.add("app", "home-screen");
         })();
     </script>
-    <!-- The rider's dark or light theme, before the first paint (see js/chrome.js). -->
-    <script>try { if (localStorage.getItem("bbg-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) { }</script>
+    <!-- The rider's dark or light theme and bar colour, before the first paint (see js/chrome.js). -->
+    <script>try { if (localStorage.getItem("bbg-theme") === "light") document.documentElement.dataset.theme = "light"; document.documentElement.dataset.bar = localStorage.getItem("bbg-bar") || "black"; } catch (e) { }</script>
     <title>BBG Motorrad</title>
     <!-- The page has more files than browsers list by default; the script at the end needs them all. -->
     <script>performance.setResourceTimingBufferSize(2000);</script>

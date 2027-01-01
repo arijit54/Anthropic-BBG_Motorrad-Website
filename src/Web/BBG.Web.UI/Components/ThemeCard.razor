@@ -1,15 +1,35 @@
-@* Dark or light, for this device only (see js/chrome.js, which also sets aria-pressed). *@
+@* Dark, or Light with a colour for the top bar and footer, for this device only (see js/chrome.js, which also sets
+   aria-pressed). The colours are in css/tokens.css, "Bar colours". *@
 <section class="card" id="theme">
     <h2>Theme</h2>
     <p class="muted" style="margin:8px 0 0">For this device only. Dark is easier on the eyes at night, Light is easier to read in the sun.</p>
-    <div class="theme-options" role="group" aria-label="Theme">
-        <button type="button" data-theme-set="dark">
-            <span class="theme-sample" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="name"><Icon Name="moon" Size="18" /> Dark <span class="tick"><Icon Name="check" Size="18" StrokeWidth="2.4" /></span></span>
-        </button>
-        <button type="button" data-theme-set="light">
-            <span class="theme-sample light" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="name"><Icon Name="sun" Size="18" /> Light <span class="tick"><Icon Name="check" Size="18" StrokeWidth="2.4" /></span></span>
-        </button>
+    <h3 class="theme-kind"><Icon Name="moon" Size="18" /> Dark</h3>
+    <div class="theme-options" role="group" aria-label="Dark theme">
+        @Option(new("dark", "night", "Dark", "Black all over"))
+    </div>
+    <h3 class="theme-kind"><Icon Name="sun" Size="18" /> Light, with your colour</h3>
+    <div class="theme-options" role="group" aria-label="Light themes">
+        @foreach (var look in LightLooks) { @Option(look) }
     </div>
 </section>
+
+@code {
+    private sealed record Look(string Id, string Sample, string Name, string About);
+
+    private static readonly Look[] LightLooks =
+    [
+        new("black", "black", "Midnight Black", "Original black and yellow"),
+        new("pine", "pine", "Himalayan Pine", "Green, like the mountains in our badge"),
+        new("blue", "blue", "Night Sky Blue", "Deep navy"),
+        new("maroon", "maroon", "Badge Maroon", "Red, like the lettering in our badge"),
+        new("slate", "slate", "Mountain Slate", "Dark grey, softer than black"),
+        new("snow", "snow", "Off-white", "Light all over, with a fainter club name"),
+    ];
+
+    private static RenderFragment Option(Look look) =>
+        @<button type="button" data-theme-set="@look.Id">
+            <span class="theme-sample @look.Sample" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="name">@look.Name <span class="tick"><Icon Name="check" Size="18" StrokeWidth="2.4" /></span></span>
+            <small>@look.About</small>
+        </button>;
+}

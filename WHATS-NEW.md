@@ -4,7 +4,7 @@ What riders are told about each new version of the app: in the alert, in the Inb
 Newest first, one short line per change that a rider notices, in plain words. Never edit or remove old lines: a
 release announces the lines that were not here at the release before it (`deploy/whats-new.sh`).
 
-- New: a light theme, easier to read in the sun. Switch between Dark and Light in the menu or in Profile, for each device
+- New: light themes, easier to read in the sun. Keep Dark, or pick one of six light looks under Themes in the menu
 - Riders out now is on the home page too, with a map of everyone sharing their ride
 - Start ride now lets you pick where you're riding to, on the map or by search, and shows how far is left
 - New: let other riders see where you are on your own rides. You choose for each ride, and it ends when you finish

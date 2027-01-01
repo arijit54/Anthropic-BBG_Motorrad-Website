@@ -15,7 +15,7 @@
         catch (JSException) { /* The bars keep their colours; the page is unaffected. */ }
     }
 
-    [JSInvokable] public void ShowTheme(bool light) => _bars?.Show(light);
+    [JSInvokable] public void ShowTheme(bool light, string barColour, bool lightBar) => _bars?.Show(light, barColour, lightBar);
 
     public async ValueTask DisposeAsync()
     {
