@@ -1618,13 +1618,14 @@ html.home-screen .get-app-link { display: none !important; }
 
 /* A rider on the road while the servers wake */
 .warming { overflow: hidden; margin: 0 0 24px; border: 1px solid var(--bbg-border); border-radius: var(--bbg-radius-card-web); background: linear-gradient(180deg, #0D0D0D, #17130A 62%, #0D0D0D); animation: warming-in .5s ease-out both; }
-.warming-road { display: block; width: 100%; height: 170px; }
+.warming-road { display: block; width: 100%; height: 170px; overflow: visible; }
+.warming-text { position: relative; }
 .warming .ridge { animation: warming-by 40s linear infinite; }
 .warming .ridge.far { fill: #1C1A15; }
 .warming .ridge.near { fill: #12110E; animation-duration: 18s; }
 .warming .tar { fill: #0A0A0A; }
 .warming .dashes { stroke: var(--bbg-yellow); stroke-width: 2.5; stroke-dasharray: 22 18; opacity: .75; animation: warming-dash .55s linear infinite; }
-.warming .beam { fill: var(--bbg-yellow); opacity: .1; }
+.warming .beam { opacity: .16; }
 .warming .bike { animation: warming-bob .5s ease-in-out infinite alternate; }
 .warming .wheel { fill: #0A0A0A; stroke: #8C8C8C; stroke-width: 1; animation: warming-spin .7s linear infinite; }
 .warming .wheel circle { stroke: #3A3A3A; stroke-width: 5; }
