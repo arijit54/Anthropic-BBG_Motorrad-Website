@@ -106,10 +106,15 @@ jobs:
           cat dist/whats-new.txt
           # The tag carries the version code: the app compares it with its own to offer the update.
           install='**Install:** open this page on your Android phone, tap *BBG-Motorrad.apk*, then *Open*. Allow your browser to install apps if Android asks. Updates install over the old version; nothing is lost.'
-          gh release create "android-$VERSION_CODE" dist/BBG-Motorrad.apk dist/whats-new.txt \
-            --title "BBG Motorrad ${{ inputs.version }} (build $VERSION_CODE)" \
-            --notes "$(cat dist/whats-new.txt)"$'\n\n'"$install" \
-            --latest
+          release() {
+            gh release create "android-$VERSION_CODE" dist/BBG-Motorrad.apk dist/whats-new.txt \
+              --title "BBG Motorrad ${{ inputs.version }} (build $VERSION_CODE)" \
+              --notes "$(cat dist/whats-new.txt)"$'\n\n'"$install" \
+              --latest "$@"
+          }
+          # Tag what was built, not what was pushed meanwhile: the next release's changes count from here. GitHub can
+          # refuse that when a workflow file changed in between; the release matters more.
+          release --target "$GITHUB_SHA" || release
 
       # Riders' phones get "Update available". The release is out either way, so a problem here is only a warning.
       - name: Tell riders' phones

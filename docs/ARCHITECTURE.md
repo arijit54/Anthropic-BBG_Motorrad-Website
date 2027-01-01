@@ -376,9 +376,9 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
   backplane (Redis or Azure SignalR Service) so a push reaches clients connected to any instance.
 - **Roster freshness.** A rider confirmed or withdrawn a moment ago is seen by Tracking within 30 s.
   A rider who withdraws keeps receiving pushes for a ride they already joined until they reconnect.
-- **Foreground location only.** Live positions are shared while the live page is open (the screen is kept on).
-  Recording a ride does go on with the screen off in the Android app (`RideRecordingService`, a foreground
-  service); live sharing could move onto it. Browsers, iPhones included, stop the GPS with the screen.
+- **Location with the phone locked.** In the Android app live sharing (`LiveLocationService`) and recording
+  (`RideRecordingService`) go on, each as a foreground service with its notification. Live positions are shared while
+  the live page is the one open in the app. Browsers, iPhones included, stop the GPS with the screen; see docs/IOS.md.
 - **Recorded rides.** An `IRideTape` writes the GPS readings on the phone (IndexedDB, or a file in the Android app),
   `RideMeter` adds them up, `RideBook` keeps the finished rides. Members (`ride_logs`) gets only their numbers: tracks,
   top speed and g-force stay on the phone, unless the rider puts them on a picture (`ride-picture.js`) and shares it. The leaderboard (opt-in, `Member.OnLeaderboard`) comes from Members, its club

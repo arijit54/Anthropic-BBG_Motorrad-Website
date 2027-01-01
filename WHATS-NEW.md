@@ -4,7 +4,7 @@ What riders are told about each new version of the app: in the alert, in the Inb
 Newest first, one short line per change that a rider notices, in plain words. Never edit or remove old lines: a
 release announces the lines that were not here at the release before it (`deploy/whats-new.sh`).
 
-- On a live club ride, a dark screen for your pocket: use it instead of locking the phone, and your group keeps seeing you
+- On a live club ride you can lock the phone now: your group keeps seeing you move
 - Ride pictures now show your route on a real map, with more numbers. You choose if your top speed and g-force are on it
 - My garage and the Inbox are easier to read on a phone, with a bigger photo of your bike
 - Planning a ride: the distance and ride time no longer cover the map, so searching and picking places is easier

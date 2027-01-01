@@ -50,7 +50,8 @@ iPhones stop a website's GPS as soon as they are locked or another app is opened
 native app may go on. So while a ride is recorded or shared, the pages offer a **dark screen** (`Components/PocketScreen.razor`,
 `js/pocket.js`): black, deaf to touches, the phone unlocked underneath. After a lock it says from when to when the location
 was missing. Before iOS 18.4 a Home Screen website can't keep the phone awake: the dark screen then asks the rider to set
-Auto-Lock to *Never*. The live page offers it in the Android app too, because a club ride's sharing is foreground only there.
+Auto-Lock to *Never*. The Android app doesn't need it: see
+`RideRecordingService` and `LiveLocationService`.
 
 ## Later: the native app (Apple Developer Program)
 

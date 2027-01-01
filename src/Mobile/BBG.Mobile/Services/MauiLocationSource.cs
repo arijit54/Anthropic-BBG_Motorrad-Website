@@ -5,8 +5,8 @@ namespace BBG.Mobile.Services;
 
 /// <summary>
 /// <see cref="ILocationSource"/> over the phone's own location services. Inside the app the web view
-/// has no geolocation of its own, so the live map gets its fixes from here. Foreground only: the app
-/// keeps the screen on while sharing, so it stays in the foreground on the handlebar.
+/// has no geolocation of its own, so the live map gets its fixes from here. The app keeps
+/// the screen on while sharing, for the handlebar; on Android it also goes on when the rider locks the phone.
 /// </summary>
 internal sealed class MauiLocationSource : ILocationSource
 {
@@ -14,6 +14,10 @@ internal sealed class MauiLocationSource : ILocationSource
 
     /// <summary>Sharing a position and a waiting SOS can listen at once: the GPS runs from the first until the last. Main thread only.</summary>
     private static int _watching;
+
+#if ANDROID
+    public bool WorksWhenLocked => !Platforms.Android.Tracking.LiveLocationService.Refused;
+#endif
 
     public async Task<GeoFix?> GetCurrentAsync(TimeSpan timeout)
     {
@@ -52,6 +56,9 @@ internal sealed class MauiLocationSource : ILocationSource
             {
                 _watching++;
                 DeviceDisplay.Current.KeepScreenOn = true;
+#if ANDROID
+                Platforms.Android.Tracking.LiveLocationService.Start(Android.App.Application.Context);
+#endif
                 if (!Geolocation.Default.IsListeningForeground)
                     await Geolocation.Default.StartListeningForegroundAsync(new GeolocationListeningRequest(GeolocationAccuracy.Best, Interval));
             });
@@ -92,6 +99,9 @@ internal sealed class MauiLocationSource : ILocationSource
                 if (_watching > 0) return;
                 Geolocation.Default.StopListeningForeground();
                 DeviceDisplay.Current.KeepScreenOn = false;
+#if ANDROID
+                Platforms.Android.Tracking.LiveLocationService.Stop(Android.App.Application.Context);
+#endif
             });
         }
     }

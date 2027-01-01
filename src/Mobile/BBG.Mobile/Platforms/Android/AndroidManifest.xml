@@ -15,11 +15,11 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- SOS push alerts (Android 13+ asks the rider). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Recording a ride goes on with the screen off, in a service the rider starts and whose notification stays visible. -->
+    <!-- Recording a ride and sharing on a live ride go on with the screen off, in a service the rider starts and whose notification stays visible. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Live ride map, SOS and recording: position while the app is open or recording (no background location). -->
+    <!-- Live ride map, SOS and recording: position while the app is open, sharing or recording (no background location). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
