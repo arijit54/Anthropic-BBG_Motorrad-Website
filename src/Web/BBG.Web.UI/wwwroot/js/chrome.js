@@ -27,7 +27,7 @@
     // The browser's own bar takes the page's colour; in the app, the phone's clock and battery icons turn dark or light.
     let phone = null;
     function tellPhone() {
-        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isLight() ? "#F6F5F1" : "#0A0A0A");
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isLight() ? "#F4F0E6" : "#0A0A0A");
         phone?.invokeMethodAsync("ShowTheme", isLight()).catch(() => { });
     }
     window.bbgPhoneBars = { follow: ref => { phone = ref; tellPhone(); }, stop: () => { phone = null; } };

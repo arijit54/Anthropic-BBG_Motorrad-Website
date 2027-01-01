@@ -1811,5 +1811,7 @@ html:not([data-theme="light"]) .theme-toggle .to-dark, [data-theme="light"] .the
 [data-theme="light"] .contact-band { background: radial-gradient(ellipse at 100% 0%, rgb(255 212 0 / .2), transparent 60%), #fff; }
 [data-theme="light"] .gallery-grid .tile { background: var(--bbg-frame); }
 [data-theme="light"] .live-route { stroke-opacity: 1; }
-/* The name BBG MOTORRAD keeps the brand yellow in both themes; on light, a thin dark edge keeps it readable. */
-[data-theme="light"] :is(.brand-name span, .boot strong em) { -webkit-text-stroke: 1.6px #141414; paint-order: stroke fill; }
+/* The name BBG MOTORRAD keeps its brand yellow and plain style in both themes. On light the bar behind it is a warm
+   off-white, solid from the start, heroes included: a darker shade would make the yellow fade, not stand out. */
+[data-theme="light"] .topbar::before, [data-theme="light"].app .topbar::before { background: var(--bbg-bar); opacity: 1; }
+[data-theme="light"].app.over-hero:not(.scrolled) .topbar { background: none; }

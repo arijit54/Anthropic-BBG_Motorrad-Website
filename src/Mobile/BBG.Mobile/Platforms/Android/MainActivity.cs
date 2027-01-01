@@ -33,7 +33,7 @@ public class MainActivity : MauiAppCompatActivity
             // From Android 15 apps draw behind transparent system bars, and these colours no longer apply.
             // Dark icons on the navigation bar need Android 8; before that it stays black.
             var page = global::Android.Graphics.Color.ParseColor(light ? "#F6F5F1" : "#0A0A0A");
-            window.SetStatusBarColor(page);
+            window.SetStatusBarColor(global::Android.Graphics.Color.ParseColor(light ? "#F4F0E6" : "#0A0A0A")); // the top bar's
             window.SetNavigationBarColor(OperatingSystem.IsAndroidVersionAtLeast(26) ? page : global::Android.Graphics.Color.ParseColor("#0A0A0A"));
         }
 
