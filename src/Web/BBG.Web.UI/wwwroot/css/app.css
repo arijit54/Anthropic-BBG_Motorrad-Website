@@ -1769,14 +1769,14 @@ html.home-screen .get-app-link { display: none !important; }
    The colours of both themes are in tokens.css. js/chrome.js acts on [data-theme-set] and keeps aria-pressed true. */
 [data-theme="light"] .leaflet-hills-pane { opacity: .55; }
 [data-theme="light"] .tabbar { box-shadow: var(--bbg-glass-highlight), 0 14px 34px -12px rgb(40 34 16 / .4); }
-[data-theme="light"] .account-menu { background: #fff; box-shadow: 0 24px 60px -20px rgb(40 34 16 / .45); }
+[data-theme="light"] .account-menu { color: var(--bbg-text); background: #fff; box-shadow: 0 24px 60px -20px rgb(40 34 16 / .45); }
 /* Posters and riders' photos behind words are washed with light instead of darkened; a photo on its own stays clear. */
 [data-theme="light"] .hero.has-poster .poster-backdrop { filter: blur(28px) saturate(1.1); opacity: .22; }
 [data-theme="light"] .ride-art .ride-poster-backdrop { filter: blur(22px); opacity: .3; }
 [data-theme="light"] .rider-media::after { background: none; }
 [data-theme="light"] .rider-hero::after { background: linear-gradient(to top, var(--bbg-bg-base) 4%, rgb(var(--bbg-scrim) / .85) 45%, rgb(var(--bbg-scrim) / .35) 75%, rgb(var(--bbg-scrim) / .75)); }
-/* An iPhone app on the Home Screen always gets white clock and battery icons: keep a dark strip behind them. */
-html.ios.home-screen[data-theme="light"] body::after { content: ""; position: fixed; z-index: 300; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #0A0A0A; pointer-events: none; }
+/* The phone's clock and battery icons are white in both themes, as on the black top bar: keep black behind them on full-screen pages too. */
+html:is(.app, .home-screen)[data-theme="light"] body::after { content: ""; position: fixed; z-index: 300; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #0A0A0A; pointer-events: none; }
 [data-theme="light"] .warming { background: linear-gradient(180deg, #E3EAEC, #FDF1CC 70%, #F6F5F1); }
 [data-theme="light"] .warming .ridge.far { fill: #C4CCCC; }
 [data-theme="light"] .warming .ridge.near { fill: #A9B1AD; }
@@ -1811,7 +1811,8 @@ html:not([data-theme="light"]) .theme-toggle .to-dark, [data-theme="light"] .the
 [data-theme="light"] .contact-band { background: radial-gradient(ellipse at 100% 0%, rgb(255 212 0 / .2), transparent 60%), #fff; }
 [data-theme="light"] .gallery-grid .tile { background: var(--bbg-frame); }
 [data-theme="light"] .live-route { stroke-opacity: 1; }
-/* The name BBG MOTORRAD keeps its brand yellow and plain style in both themes. On light the bar behind it is a warm
-   off-white, solid from the start, heroes included: a darker shade would make the yellow fade, not stand out. */
-[data-theme="light"] .topbar::before, [data-theme="light"].app .topbar::before { background: var(--bbg-bar); opacity: 1; }
+/* Black top bar, footer and opening screen in Light too ("Midnight Black"): the name BBG MOTORRAD keeps its brand yellow
+   and plain style. The bar is solid from the start, heroes included. */
+[data-theme="light"] .topbar::before, [data-theme="light"].app .topbar::before { background: #0A0A0A; opacity: 1; }
+[data-theme="light"] :is(.footer, .boot) { background-color: #0A0A0A; }
 [data-theme="light"].app.over-hero:not(.scrolled) .topbar { background: none; }

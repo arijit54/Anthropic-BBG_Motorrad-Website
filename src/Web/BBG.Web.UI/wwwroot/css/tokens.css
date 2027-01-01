@@ -67,10 +67,11 @@
 /* ================= Themes =================
    Every colour below has a dark and a light value. Dark is the default; <html data-theme="light"> (set before the
    first paint by index.html, switched by js/chrome.js, remembered on the device) brings the light one.
-   Everything follows the theme, photos' shades and the mountain artwork included. Only the map's pins (the second
-   selector list) keep the dark colours, to stand out on a light map, and captions lying on riders' own photos. */
+   Everything follows the theme, photos' shades and the mountain artwork included, but for the second selector list:
+   the top bar, the footer and the opening screen are black in both, so the name BBG MOTORRAD keeps its own yellow and
+   reads well; the map's pins stand out on a light map. Captions lying on riders' own photos stay dark as well. */
 :root,
-.tile-button, .map-pin, .route-pin, .timeline-badge, .mini-avatar.leader {
+.topbar, .footer, .boot, .tile-button, .map-pin, .route-pin, .timeline-badge, .mini-avatar.leader {
   color-scheme: dark;
   --bbg-bg-base: var(--bbg-black);
   --bbg-bg-raised: var(--bbg-charcoal);
@@ -112,11 +113,12 @@
   --bbg-line-edge: none;           /* outline of yellow lines on the live map */
 }
 
-.tile-button { color: var(--bbg-text); }
+.topbar, .footer, .boot, .tile-button { color: var(--bbg-text); }
 
 /* Light: "Himalayan Snow". Yellow stays the fill of buttons and routes; as words it would vanish on white (1.4:1),
    so words wear a dark gold of the same hue. All text here is at least 4.5:1 on the page and on cards. */
-:root[data-theme="light"] {
+/* The account menu opens from the black top bar, and is light itself. */
+:root[data-theme="light"], [data-theme="light"] .account-menu {
   color-scheme: light;
   --bbg-bg-base: #F6F5F1;
   --bbg-bg-raised: #FFFFFF;
@@ -152,8 +154,6 @@
   --bbg-saved-map-filter: invert(1) hue-rotate(180deg);
   --bbg-scrim: 246 245 241;
   --bbg-sheet: rgb(246 245 241 / .96);
-  --bbg-footer: #ECEAE2;
-  --bbg-bar: #F4F0E6;              /* the top bar; js/chrome.js and the Android app give the phone's bar the same */
   --bbg-hero-line: linear-gradient(180deg, #141414 40%, #3A3833);
   --bbg-hero-alt: #5C5A55;
   --bbg-line-edge: drop-shadow(0 0 1px rgb(0 0 0 / .9)) drop-shadow(0 0 1px rgb(0 0 0 / .7));

@@ -92,11 +92,11 @@ Rules for new styles (values in `wwwroot/css/tokens.css`, under "Themes"):
   `--bbg-card-fill`, `--bbg-border`, and `rgb(var(--bbg-lift) / .06)` for a tint.
 - Yellow (`--bbg-accent`, black text on it) is for fills and routes. Words, icons and thin lines use `--bbg-ink`:
   yellow in Dark, dark gold `#7A5C00` in Light, because yellow on white is only 1.4:1.
-- The logo and the name BBG MOTORRAD never change colour: the yellow stays `#FFD400`, plain,
-  on a warm off-white top bar (`--bbg-bar`) in Light.
-- Everything follows the theme, bars, heroes and footer included. Shades between a picture and its words use
-  `rgb(var(--bbg-scrim) / …)`; the mountain artwork has a daylight set (`--art-*`). Only map pins and captions lying
-  on riders' own photos keep the dark colours (the second selector list in `tokens.css`).
-- The phone's status bar icons follow too: on Android through `IPhoneBars`; an iPhone Home Screen app always gets
-  white ones, so a dark strip stays behind them.
+- The logo and the name BBG MOTORRAD never change colour: the yellow stays `#FFD400`, plain.
+  The top bar, footer and opening screen behind it are therefore black (`#0A0A0A`) in Light as well.
+- Everything else follows the theme: menus, tab bar, heroes, cards. Shades between a picture and its words use
+  `rgb(var(--bbg-scrim) / …)`; the mountain artwork has a daylight set (`--art-*`). Map pins and captions lying
+  on riders' own photos also keep the dark colours (the second selector list in `tokens.css`).
+- The phone's status bar is black with white icons in both themes, like the top bar. Android's navigation bar follows
+  the theme, through `IPhoneBars`.
 - Maps: the online tiles are turned dark in Dark; the saved offline map, drawn dark, is turned light in Light.
