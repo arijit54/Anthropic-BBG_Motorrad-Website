@@ -1,0 +1,10 @@
+@* A rider's own choice, for this ride only, to be seen by others. Always off at first. *@
+<label class="check share-ride">
+    <input type="checkbox" checked="@On" @onchange="e => OnChanged.InvokeAsync((bool)e.Value!)" />
+    <span><strong>Let other riders see where I am</strong><br /><span class="small muted">Every signed-in BBG Motorrad rider can see your name, position and destination on the map, until you finish the ride or switch this off. Never your speed or the way you came.</span></span>
+</label>
+
+@code {
+    [Parameter] public bool On { get; set; }
+    [Parameter] public EventCallback<bool> OnChanged { get; set; }
+}

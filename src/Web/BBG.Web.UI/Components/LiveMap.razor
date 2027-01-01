@@ -49,6 +49,8 @@
     [Parameter] public TrailWords? Guidance { get; set; }
     /// <summary>Trail mode: this phone's own position, the way back to the route when off it, and the recorded track.</summary>
     [Parameter] public GeoFix? Fix { get; set; }
+    /// <summary>Keeps the map on this rider from their first reading on, until they move it.</summary>
+    [Parameter] public bool StartOnMe { get; set; }
     [Parameter] public double[]? BackTo { get; set; }
     [Parameter] public IReadOnlyList<TrackPoint> Track { get; set; } = [];
     [Parameter] public int TrackVersion { get; set; }
@@ -58,7 +60,7 @@
     private ElementReference _element;
     private IJSObjectReference? _module;
     private IJSObjectReference? _map;
-    private bool _failed, _hasSaved, _savedOn, _big;
+    private bool _failed, _hasSaved, _savedOn, _big, _onMe;
     private (int Version, int Points) _track;
     private GeoFix? _fix;
     private (string?, IReadOnlyList<RouteStop>?) _drawn;
@@ -153,6 +155,11 @@
         {
             _fix = Fix;
             await _module!.InvokeVoidAsync("me", _map, Fix, Fix is { } f && BackTo is { } to ? new[] { new[] { f.Latitude, f.Longitude }, to } : null);
+            if (StartOnMe && !_onMe && Fix is not null)
+            {
+                _onMe = true;
+                await FollowAsync();
+            }
         }
         var openBy = Alerts.Select(a => a.MemberId).ToHashSet();
         await _module!.InvokeVoidAsync("update", _map,

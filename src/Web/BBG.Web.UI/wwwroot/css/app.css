@@ -1726,3 +1726,26 @@ html.home-screen .get-app-link { display: none !important; }
 .ride-picture { display: block; width: min(100%, 360px); margin: 0 0 16px; border-radius: 20px; border: 1px solid var(--bbg-border); }
 @media (min-width: 720px) { .ride-numbers { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
+
+/* ---------- A rider's own ride: destination, map and who else is out ---------- */
+.head-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.ride-start > h2, .under-way > h2 { margin: 0 0 4px; }
+.ride-start > p { margin: 0 0 14px; }
+.planner-map.pick-map { min-height: 0; height: min(420px, 56vh); isolation: isolate; }
+.picked, .way-head { display: flex; align-items: center; gap: 12px; }
+.picked { padding: 12px 0 0; }
+.picked > svg, .way-head > svg { flex: none; color: var(--bbg-accent); }
+.picked .grow, .way-head .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.way-head { flex-wrap: wrap; margin-bottom: 14px; }
+.way-head .grow { flex-basis: 150px; }
+.share-ride { display: flex; align-items: flex-start; gap: 12px; margin: 18px 0; cursor: pointer; }
+.share-ride input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 2px 0 0; accent-color: var(--bbg-yellow); }
+.under-way .share-ride { margin-bottom: 0; }
+.share-state { margin: 10px 0 0 34px; color: var(--bbg-accent); }
+.share-state.off { color: var(--bbg-warning); }
+.under-way .live-map:not(.big), .riders-out .live-map:not(.big) { position: relative; top: 0; height: 52vh; min-height: 300px; max-height: 560px; }
+.out-list { list-style: none; margin: 16px 0; padding: 8px 20px; }
+.out-list li { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--bbg-border); }
+.out-list li:last-child { border-bottom: 0; }
+.out-list .rider-row { flex: 1; min-width: 0; border: 0; text-align: left; }
+.out-list .rider-row strong { overflow-wrap: anywhere; }

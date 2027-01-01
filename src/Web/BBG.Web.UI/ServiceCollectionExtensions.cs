@@ -45,6 +45,7 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IGearApi, GearApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<IBikeLogApi, BikeLogApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<IRidingApi, RidingApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<IRidersOutApi, RidersOutApi>(Gateway).AddHttpMessageHandler<WakeUpRetryHandler>().AddHttpMessageHandler<BearerTokenHandler>();
         services.AddSingleton(new GalleryImages(gatewayBaseAddress));
 
         // Live map: SignalR hub on the gateway, the host's GPS, and map tiles (hosts may Configure<LiveMapOptions>).
@@ -70,6 +71,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<RideBook>();
         services.AddScoped<RidePictures>();
         services.AddScoped(sp => new RideRecorder(sp.GetRequiredService<IRideTape>(), sp.GetRequiredService<RideBook>()));
+        services.AddScoped(sp => new RideSharer(sp.GetRequiredService<RideRecorder>(), sp.GetRequiredService<IDeviceStore>(), sp.GetRequiredService<IRidersOutApi>()));
+        services.AddTransient<RidersOutWatch>();
 
         // SOS alerts as push notifications.
         services.AddScoped<IPushRegistrar, TPushRegistrar>();

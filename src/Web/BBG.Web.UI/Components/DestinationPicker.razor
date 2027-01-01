@@ -1,0 +1,234 @@
+@using BBG.Web.UI.Tracking
+@using Microsoft.Extensions.Options
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject IRidesApi Rides
+@inject ILocationSource Location
+@inject IOptions<LiveMapOptions> MapOptions
+
+@* One place on the map: tap it, or search. Shows the road there from where the rider is. *@
+<div class="planner-map pick-map" role="region" aria-label="Map. Tap the place you are riding to, or search for it.">
+    <div @ref="_canvas" class="planner-canvas"></div>
+    <div class="planner-search" @onfocusout="CloseResultsSoon">
+        <div class="planner-search-box">
+            <Icon Name="search" Size="18" StrokeWidth="2" />
+            <input type="search" placeholder="Search a place" aria-label="Search the place you are riding to, or paste a Google Maps link" autocomplete="off"
+                   @bind="_query" @bind:event="oninput" @bind:after="QueryChanged" @onkeydown="SearchKey" />
+            @if (_searching) { <span class="spinner" aria-hidden="true"></span> }
+        </div>
+        @if (_showResults && _results.Count > 0)
+        {
+            <ul class="planner-results" role="listbox" aria-label="Places">
+                @foreach (var place in _results)
+                {
+                    <li role="option" aria-selected="false">
+                        <button type="button" @onmousedown:preventDefault @onclick="() => PickPlace(place)">
+                            <Icon Name="pin" Size="18" /><span><strong>@place.Name</strong><small>@place.Address</small></span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+        else if (_showResults && _searchNote is not null) { <div class="planner-results empty" role="status"><p>@_searchNote</p></div> }
+    </div>
+    <div class="planner-map-tools">
+        <button type="button" class="map-tool" @onclick="GoToMeAsync" title="Where I am" aria-label="Show where I am"><Icon Name="locate" Size="20" StrokeWidth="1.9" /></button>
+    </div>
+    @if (_failed) { <div class="planner-hint"><p>The map couldn't be loaded. Search for the place above.</p></div> }
+    else if (_to is null) { <div class="planner-hint"><span class="planner-hint-dot"></span><p>Tap where you're riding to</p></div> }
+</div>
+@if (_to is { } to)
+{
+    <div class="picked" role="status">
+        <Icon Name="finish" Size="20" />
+        <div class="grow"><strong>@to.Name</strong><span class="muted small">@About</span></div>
+        <button type="button" class="icon-btn" @onclick="Clear" aria-label="@($"Remove {to.Name}")"><Icon Name="close" Size="18" StrokeWidth="2" /></button>
+    </div>
+}
+
+@code {
+    /// <summary>The destination with the road to it as far as known; Share and RideId are the caller's. Raised again when the name or road arrives.</summary>
+    [Parameter] public EventCallback<RidePlan> OnPicked { get; set; }
+    /// <summary>Where the rider is, when the caller knows.</summary>
+    [Parameter] public GeoFix? Here { get; set; }
+
+    private ElementReference _canvas;
+    private IJSObjectReference? _module, _map;
+    private DotNetObjectReference<DestinationPicker>? _self;
+    private bool _failed, _measuring, _gone;
+    private RouteStop? _from, _to;
+    private RoutePlan? _road;
+    private CancellationTokenSource? _way, _search;
+    private Task? _locating;
+
+    private string _query = string.Empty;
+    private List<Place> _results = [];
+    private bool _searching, _showResults;
+    private string? _searchNote;
+
+    private string About => _road is { } r ? $"{RideText.Km(r.DistanceKm)} km{(r.IsRoad ? "" : " in a straight line")}{(r.DurationMinutes is { } m ? $" · about {RideText.Time(TimeSpan.FromMinutes(m))}" : "")}"
+        : _measuring ? "Finding the road there…"
+        : _from is null ? "The distance shows once your phone knows where you are." : "The road couldn't be found right now. You can ride there all the same.";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        try
+        {
+            var o = MapOptions.Value;
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/BBG.Web.UI/js/route-map.js");
+            _map = await _module.InvokeAsync<IJSObjectReference>("create", _canvas, new
+            {
+                o.TileUrl, o.Attribution, o.MaxZoom, HomeLatitude = Here?.Latitude ?? o.HomeLatitude, HomeLongitude = Here?.Longitude ?? o.HomeLongitude, Editable = true
+            }, _self);
+        }
+        catch (JSException) { _failed = true; StateHasChanged(); }
+        await (_locating = LocateAsync());
+    }
+
+    private async Task LocateAsync()
+    {
+        var here = Here ?? await Location.GetCurrentAsync(TimeSpan.FromSeconds(15));
+        if (here is null || _gone) return;
+        _from = new RouteStop("You", here.Latitude, here.Longitude);
+        if (_to is null) { if (_map is not null) await _module!.InvokeVoidAsync("focus", _map, here.Latitude, here.Longitude); }
+        else await MeasureAsync();
+    }
+
+    private async Task GoToMeAsync()
+    {
+        if (_from is null && _locating is null or { IsCompleted: true }) await (_locating = LocateAsync());
+        if (_from is { } at && _map is not null) await _module!.InvokeVoidAsync("focus", _map, at.Latitude, at.Longitude);
+    }
+
+    [JSInvokable]
+    public Task MapTapped(double latitude, double longitude) => PickAsync(new RouteStop(FormattableString.Invariant($"{latitude:0.0000}, {longitude:0.0000}"), latitude, longitude), name: true, fit: false);
+
+    [JSInvokable]
+    public Task StopDragged(int index, double latitude, double longitude) =>
+        index == Stops.Count - 1 && _to is not null ? MapTapped(latitude, longitude) : RedrawAsync(false); // where the rider is can't be dragged
+
+    [JSInvokable]
+    public Task StopSelected(int index) => Task.CompletedTask;
+
+    private Task PickPlace(Place place)
+    {
+        (_showResults, _query, _results) = (false, string.Empty, []);
+        return PickAsync(new RouteStop(place.Name, place.Latitude, place.Longitude), name: false, fit: true);
+    }
+
+    private async Task PickAsync(RouteStop to, bool name, bool fit)
+    {
+        (_to, _road) = (to, null);
+        await TellAsync(fit);
+        if (fit && _from is null && _map is not null) await _module!.InvokeVoidAsync("focus", _map, to.Latitude, to.Longitude);
+        await Task.WhenAll(name ? NameAsync(to) : Task.CompletedTask, MeasureAsync());
+    }
+
+    private async Task NameAsync(RouteStop at)
+    {
+        try
+        {
+            var place = await Rides.NamePlaceAsync(at.Latitude, at.Longitude);
+            if (place.Value is not { } named || _to is not { } to || (to.Latitude, to.Longitude) != (at.Latitude, at.Longitude)) return;
+            _to = to with { Name = named.Name };
+            await TellAsync(false);
+        }
+        catch (HttpRequestException) { /* its coordinates will do */ }
+    }
+
+    private async Task MeasureAsync()
+    {
+        _way?.Cancel();
+        if (_from is not { } from || _to is not { } to) return;
+        var cts = _way = new CancellationTokenSource();
+        _measuring = true;
+        StateHasChanged();
+        try
+        {
+            var road = await Rides.WayAsync(from, to, cts.Token);
+            if (cts.IsCancellationRequested) return;
+            _road = road.Value;
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested) { return; }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { /* without signal: no road */ }
+        _measuring = false;
+        await TellAsync(_road is not null);
+    }
+
+    private async Task Clear()
+    {
+        _way?.Cancel();
+        (_to, _road, _measuring) = (null, null, false);
+        await TellAsync(false);
+    }
+
+    private async Task TellAsync(bool fit)
+    {
+        if (_gone) return;
+        await OnPicked.InvokeAsync(new RidePlan(default, false, _from, _to, _road is { IsRoad: true } r ? r.Geometry : null, _road?.DistanceKm, _road?.DurationMinutes));
+        StateHasChanged();
+        await RedrawAsync(fit);
+    }
+
+    private List<RouteStop> Stops => [.. new[] { _to is null ? null : _from, _to }.OfType<RouteStop>()];
+
+    private async Task RedrawAsync(bool fit)
+    {
+        if (_map is null || _gone) return;
+        await _module!.InvokeVoidAsync("render", _map, Stops.Select(s => RoutePlanner.MapStop(s.Name, s.Latitude, s.Longitude, null)).ToList(), _road?.Geometry, -1, fit);
+    }
+
+    private async Task QueryChanged()
+    {
+        _search?.Cancel();
+        var text = _query.Trim();
+        (_showResults, _searchNote) = (text.Length >= 3, null);
+        if (text.Length < 3) { (_results, _searching) = ([], false); return; }
+        var cts = _search = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(450, cts.Token);
+            _searching = true;
+            StateHasChanged();
+            var found = await Rides.SearchPlacesAsync(text, _from?.Latitude, _from?.Longitude, cts.Token);
+            if (cts.IsCancellationRequested) return;
+            (_results, _searchNote) = (found.Value ?? [], found.Error ?? (found.Value is { Count: 0 } ? "Nothing found. Try another name, paste a Google Maps link, or tap the map." : null));
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested) { return; }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { _searchNote = "No connection. Tap the map instead."; }
+        _searching = false;
+        StateHasChanged();
+    }
+
+    private async Task SearchKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && _results.Count > 0) await PickPlace(_results[0]);
+        else if (e.Key == "Escape") _showResults = false;
+    }
+
+    private async Task CloseResultsSoon()
+    {
+        await Task.Delay(200);
+        _showResults = false;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
+        _way?.Cancel();
+        _search?.Cancel();
+        try
+        {
+            if (_map is not null)
+            {
+                await _module!.InvokeVoidAsync("dispose", _map);
+                await _map.DisposeAsync();
+            }
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+        _self?.Dispose();
+    }
+}

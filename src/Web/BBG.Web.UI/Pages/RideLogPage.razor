@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @implements IDisposable
 @inject RideRecorder Recorder
+@inject RideSharer Sharer
 @inject RideBook Book
 @inject IRidingApi Api
 @inject IRegistrationsApi Registrations
@@ -12,7 +13,10 @@
 <div class="container bike-log">
     <div class="page-head">
         <div><p class="eyebrow">Every ride counts</p><h1>Ride log</h1></div>
-        <a class="text-link" href="leaderboard">Leaderboard <Icon Name="arrow" Size="16" /></a>
+        <div class="head-links">
+            <a class="text-link" href="riders-out">Riders out now <Icon Name="arrow" Size="16" /></a>
+            <a class="text-link" href="leaderboard">Leaderboard <Icon Name="arrow" Size="16" /></a>
+        </div>
     </div>
 
     <section class="card recorder @(Recorder.IsOn ? "on" : "")" aria-label="Record a ride">
@@ -48,10 +52,14 @@
                 <button type="button" class="btn" disabled="@_busy" @onclick="Discard">@(_sure ? "Tap again to throw it away" : "Throw it away")</button>
             </div>
         }
+        else if (_choosing)
+        {
+            <RideStart Busy="_busy" OnStart="Start" OnCancel="() => _choosing = false" />
+        }
         else
         {
             @if (_note is not null) { <p role="status"><strong>@_note</strong></p> }
-            <button type="button" class="btn primary block" disabled="@_busy" @onclick="Start"><Icon Name="route" Size="18" StrokeWidth="2" /> @(_busy ? "Starting…" : "Start ride")</button>
+            <button type="button" class="btn primary block" @onclick="Choose"><Icon Name="route" Size="18" StrokeWidth="2" /> Start ride</button>
             <ErrorAlert Message="@Recorder.Problem" />
             <p class="small muted" style="margin:12px 0 0">
                 Any ride, even the way to work. @(Recorder.WorksInBackground
@@ -61,6 +69,8 @@
             </p>
         }
     </section>
+
+    @if (Recorder.IsOn) { <RideUnderWay MeId="_me" /> }
 
     @if (_riding is { } riding)
     {
@@ -129,7 +139,7 @@
     private IReadOnlyList<Badge> _badges = [];
     private List<DayRide>? _rides;
     private string? _error, _note;
-    private bool _busy, _finishing, _sure, _all;
+    private bool _busy, _finishing, _sure, _all, _choosing;
 
     protected override async Task OnInitializedAsync()
     {
@@ -137,6 +147,7 @@
         if (AuthState is null || (await AuthState).User.MemberId() is not { } me) return;
         _me = me;
         await Recorder.PickUpAsync(me);
+        await Sharer.PickUpAsync();
         await Book.OpenAsync(me);
         _riding = await Book.SeenAsync();
         await ShowAsync();
@@ -157,11 +168,14 @@
         if (_riding is not null) _badges = Badges.For(_riding, _clubRides);
     }
 
-    private async Task Start()
+    private void Choose() => (_choosing, _note) = (true, null);
+
+    private async Task Start(RidePlan plan)
     {
-        (_busy, _note) = (true, null);
+        _busy = true;
         await Recorder.StartAsync(_me);
-        _busy = false;
+        if (Recorder.IsOn) await Sharer.BeginAsync(plan);
+        (_busy, _choosing) = (false, false);
     }
 
     private async Task GoOn()

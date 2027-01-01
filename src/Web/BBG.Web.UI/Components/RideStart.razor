@@ -1,0 +1,19 @@
+@* After "Start ride": where to, and who may see it. Both are optional, so the big button works straight away. *@
+<div class="ride-start">
+    <h2 class="h3">Where are you riding to?</h2>
+    <p class="small muted">Tap the map or search. Just riding around? Leave it empty.</p>
+    <DestinationPicker OnPicked="p => _plan = p with { Share = _plan.Share }" />
+    <ShareRideSwitch On="_plan.Share" OnChanged="on => _plan = _plan with { Share = on }" />
+    <div class="actions" style="gap:8px">
+        <button type="button" class="btn primary" disabled="@Busy" @onclick="() => OnStart.InvokeAsync(_plan)"><Icon Name="route" Size="18" StrokeWidth="2" /> @(Busy ? "Starting…" : _plan.To is null ? "Start without a destination" : "Start recording")</button>
+        <button type="button" class="btn" disabled="@Busy" @onclick="OnCancel">Cancel</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<RidePlan> OnStart { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private RidePlan _plan = new(default, false);
+}

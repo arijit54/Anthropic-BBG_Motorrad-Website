@@ -1,0 +1,77 @@
+@page "/riders-out"
+@attribute [Authorize]
+@using BBG.Web.UI.Tracking
+@implements IDisposable
+@inject RidersOutWatch Out
+
+<PageTitle>Riders out now · BBG MOTORRAD</PageTitle>
+
+<div class="container riders-out">
+    <div class="page-head">
+        <div><p class="eyebrow">On the road</p><h1>Riders out now</h1></div>
+        <a class="text-link" href="ride-log">Ride log <Icon Name="arrow" Size="16" /></a>
+    </div>
+
+    @if (Out.Riders is null)
+    {
+        @if (Out.Problem is null) { <Placeholders Kind="row" Count="2" /> }
+        else { <ErrorAlert Message="@Out.Problem" /> }
+    }
+    else if (Out.Riders.Count == 0)
+    {
+        <div class="card empty">
+            <h3>Nobody is sharing their ride right now</h3>
+            <p>Riders appear here when they tap Start ride and let others see where they are. You can be the first.</p>
+            <a class="btn primary" href="ride-log">Go to the ride log</a>
+        </div>
+    }
+    else
+    {
+        @if (Out.Problem is not null) { <p class="updating" role="status"><span class="dot off" aria-hidden="true"></span><span>@Out.Problem Showing who was out a moment ago.</span></p> }
+        <LiveMap @ref="_map" Riders="_riders" MeId="_me" Now="_now" />
+        <ul class="card out-list" role="list">
+            @foreach (var r in Out.Riders)
+            {
+                var mine = r.MemberId == _me;
+                <li @key="r.MemberId">
+                    <button type="button" class="rider-row" @onclick="() => _map!.FocusAsync(r.Latitude, r.Longitude)" aria-label="@($"Show {r.DisplayName} on the map")">
+                        <span class="grow">
+                            <strong>@r.DisplayName@(mine ? " (you)" : "")</strong>
+                            <span class="muted small">@(r.DestinationName is { } to ? $"Riding to {to} · " : "")@Seen(r)</span>
+                        </span>
+                    </button>
+                    @if (!mine) { <a class="btn small-btn" href="@MapApps.GoogleTo(r.Latitude, r.Longitude)" target="_blank" rel="noopener" aria-label="@($"Directions to {r.DisplayName}")">Directions</a> }
+                </li>
+            }
+        </ul>
+    }
+    <p class="muted small">Riders choose this themselves for each ride. They disappear from here when they finish, switch it off, or haven't been heard from for an hour.</p>
+</div>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private LiveMap? _map;
+    private Guid? _me;
+    private DateTimeOffset _now = DateTimeOffset.UtcNow;
+    private IReadOnlyList<LiveRider> _riders = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null) _me = (await AuthState).User.MemberId();
+        _ = Out.RunAsync(() => InvokeAsync(() =>
+        {
+            (_now, _riders) = (DateTimeOffset.UtcNow, [.. (Out.Riders ?? []).Select(r => r.ToLiveRider())]);
+            StateHasChanged();
+        }));
+    }
+
+    private string Seen(RiderOut r) => (_now - r.RecordedAt).TotalMinutes switch
+    {
+        < 2 => "Seen just now",
+        < 60 and var m => $"Seen {(int)m} min ago",
+        _ => $"Seen at {r.RecordedAt.ToLocalTime():HH:mm}"
+    };
+
+    public void Dispose() => Out.Dispose();
+}

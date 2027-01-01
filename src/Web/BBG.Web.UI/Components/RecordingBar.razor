@@ -1,5 +1,6 @@
 @implements IDisposable
 @inject RideRecorder Recorder
+@inject RideSharer Sharer
 @inject RideBook Book
 @inject NavigationManager Nav
 
@@ -8,7 +9,7 @@
 {
     <a class="recording-bar @(Recorder.Problem is null && Recorder.IsOn ? "" : "off")" href="ride-log">
         <span class="rec-dot" aria-hidden="true"></span>
-        <span class="grow">@(!Recorder.IsOn ? "You have an unfinished ride" : Recorder.Problem ?? $"Recording your ride · {RideText.Km(Recorder.Meter.Km)} km")</span>
+        <span class="grow">@(!Recorder.IsOn ? "You have an unfinished ride" : Recorder.Problem ?? $"Recording your ride · {RideText.Km(Recorder.Meter.Km)} km{(Sharer.IsSharing ? " · Others can see you" : "")}")</span>
         <Icon Name="arrow" Size="16" />
     </a>
 }
@@ -27,6 +28,7 @@
         try
         {
             await Recorder.PickUpAsync(me);
+            await Sharer.PickUpAsync();
             await Book.OpenAsync(me);
             if ((await Book.ListAsync()).Exists(r => !r.Sent && r.NotCounted is null)) await Book.SyncAsync();
         }

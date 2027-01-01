@@ -18,6 +18,9 @@ public sealed class RideRecorder(IRideTape tape, RideBook book, TimeProvider? ti
     private int _read;
 
     public RideMeter Meter => _meter;
+    public Guid RideId => _ride;
+    /// <summary>The newest reading: where the rider is now.</summary>
+    public RideFix? LastFix { get; private set; }
     public bool IsOn { get; private set; }
     /// <summary>A ride from earlier that was never finished; <see cref="IsOn"/> is false.</summary>
     public bool IsUnfinished { get; private set; }
@@ -44,7 +47,7 @@ public sealed class RideRecorder(IRideTape tape, RideBook book, TimeProvider? ti
     public async Task StartAsync(Guid memberId)
     {
         if (IsOn) return;
-        (_member, _ride, _meter, _read) = (memberId, Guid.NewGuid(), new RideMeter(), 0);
+        (_member, _ride, _meter, _read, LastFix) = (memberId, Guid.NewGuid(), new RideMeter(), 0, null);
         await GoOnAsync();
     }
 
@@ -83,7 +86,7 @@ public sealed class RideRecorder(IRideTape tape, RideBook book, TimeProvider? ti
     {
         _reading?.Cancel();
         await tape.ClearAsync();
-        (IsOn, IsUnfinished, Problem, _meter, _read) = (false, false, null, new RideMeter(), 0);
+        (IsOn, IsUnfinished, Problem, _meter, _read, LastFix) = (false, false, null, new RideMeter(), 0, null);
         Changed?.Invoke();
     }
 
@@ -117,6 +120,7 @@ public sealed class RideRecorder(IRideTape tape, RideBook book, TimeProvider? ti
             while (await tape.ReadAsync(_read) is { Count: > 0 } fixes)
             {
                 foreach (var fix in fixes) _meter.Add(fix);
+                LastFix = fixes[^1];
                 _read += fixes.Count;
             }
         }

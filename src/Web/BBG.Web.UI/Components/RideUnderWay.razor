@@ -1,0 +1,102 @@
+@using BBG.Web.UI.Tracking
+@implements IDisposable
+@inject RideRecorder Recorder
+@inject RideSharer Sharer
+@inject RidersOutWatch Out
+
+@* The ride being recorded on a map: the rider, the way to go, and who else is out. *@
+<section class="card under-way" aria-label="Your ride on the map">
+    @if (_changing)
+    {
+        <h2 class="h3">Where are you riding to?</h2>
+        <DestinationPicker Here="Fix" OnPicked="p => _picked = p" />
+        <div class="actions" style="gap:8px;margin-top:14px">
+            <button type="button" class="btn primary" @onclick="Keep">@(_picked?.To is null ? "Ride without a destination" : "Ride there")</button>
+            <button type="button" class="btn" @onclick="() => _changing = false">Cancel</button>
+        </div>
+    }
+    else
+    {
+        <div class="way-head">
+            <Icon Name="finish" Size="20" />
+            @if (Sharer.Plan?.To is { } to)
+            {
+                <div class="grow"><strong>@to.Name</strong><span class="muted small">@Left</span></div>
+                <a class="btn small-btn" href="@MapApps.GoogleTo(to.Latitude, to.Longitude)" target="_blank" rel="noopener">Directions</a>
+            }
+            else { <div class="grow"><strong>No destination</strong></div> }
+            <button type="button" class="btn small-btn" @onclick="() => (_changing, _picked) = (true, null)">@(Sharer.Plan?.To is null ? "Choose" : "Change")</button>
+        </div>
+        <LiveMap Riders="_others" MeId="MeId" Now="DateTimeOffset.UtcNow" Fix="Fix" StartOnMe="true" Route="@Sharer.Plan?.Road" Stops="_stops"
+                 EmptyText="You show here as soon as the GPS knows where you are." />
+        @if (_others.Count > 0)
+        {
+            <p class="small muted">@RideText.Count(_others.Count, "other rider is", "other riders are") out now. <a href="riders-out">See who</a></p>
+        }
+    }
+    <ShareRideSwitch On="Sharer.Plan?.Share == true" OnChanged="on => Sharer.ChangeAsync(p => p with { Share = on })" />
+    @if (Sharer.IsSharing)
+    {
+        <p class="small share-state @(Sharer.Problem is null ? "" : "off")" role="status">@(Sharer.Problem ?? (Sharer.LastSentAt is null ? "Telling the others…" : "Other riders can see you now."))</p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Guid MeId { get; set; }
+
+    private bool _changing;
+    private RidePlan? _picked, _drawn;
+    private IReadOnlyList<LiveRider> _others = [];
+    private IReadOnlyList<RouteStop>? _stops;
+    private TrailGuide? _guide;
+    private GeoFix? _fix;
+    private string? _left;
+
+    private GeoFix? Fix => Recorder.LastFix is { } f ? new GeoFix(f.Latitude, f.Longitude, null, f.Heading, f.Accuracy, f.At) : null;
+    private string? Left => _left ?? (Sharer.Plan?.Km is { } km ? $"{RideText.Km(km)} km from the start" : null);
+
+    protected override void OnInitialized()
+    {
+        Recorder.Changed += Refresh;
+        Sharer.Changed += Refresh;
+        Look();
+        _ = Out.RunAsync(() => InvokeAsync(() =>
+        {
+            _others = [.. (Out.Riders ?? []).Where(r => r.MemberId != MeId).Select(r => r.ToLiveRider())];
+            StateHasChanged();
+        }));
+    }
+
+    private void Refresh() => InvokeAsync(() => { Look(); StateHasChanged(); });
+
+    /// <summary>What is left of the way: along the road while on it, otherwise as the crow flies.</summary>
+    private void Look()
+    {
+        var plan = Sharer.Plan;
+        if (plan?.Road != _drawn?.Road || plan?.To != _drawn?.To || plan is null)
+        {
+            _stops = plan is { To: { } end } ? plan.From is { } start ? [start with { Name = "Start" }, end] : [end, end] : null;
+            _guide = TrailGuide.ForRoute(plan?.Road, _stops);
+            (_drawn, _fix, _left) = (plan, null, null);
+        }
+        if (plan?.To is not { } to || Fix is not { } fix || fix == _fix) return;
+        _fix = fix;
+        if (_guide?.Locate(fix).KmToEnd is { } km) { _left = km < 0.2 ? "You're there" : $"{RideText.Km(km)} km to go"; return; }
+        var straight = RiderDistances.StraightKm(fix.Latitude, fix.Longitude, to.Latitude, to.Longitude);
+        _left = straight < 0.2 ? "You're there" : $"{RideText.Km(straight)} km away in a straight line";
+    }
+
+    private async Task Keep()
+    {
+        var picked = _picked;
+        _changing = false;
+        await Sharer.ChangeAsync(p => p with { From = picked?.From, To = picked?.To, Road = picked?.Road, Km = picked?.Km, Minutes = picked?.Minutes });
+    }
+
+    public void Dispose()
+    {
+        Recorder.Changed -= Refresh;
+        Sharer.Changed -= Refresh;
+        Out.Dispose();
+    }
+}

@@ -51,6 +51,8 @@ public interface IRidesApi
     /// <summary>Uploads the poster chosen in the form, or removes the current one, if the captain changed it.</summary>
     Task<ApiResult> SavePosterAsync(Guid rideId, RideForm form, CancellationToken ct = default);
     Task<ApiResult<RoutePlan>> PreviewRouteAsync(IReadOnlyList<RouteStop> stops, CancellationToken ct = default);
+    /// <summary>The road from here to one place.</summary>
+    Task<ApiResult<RoutePlan>> WayAsync(RouteStop from, RouteStop to, CancellationToken ct = default);
     Task<ApiResult<List<Place>>> SearchPlacesAsync(string text, double? nearLatitude, double? nearLongitude, CancellationToken ct = default);
     Task<ApiResult<Place>> NamePlaceAsync(double latitude, double longitude, CancellationToken ct = default);
     Task<ApiResult> CancelAsync(Guid rideId, string reason, CancellationToken ct = default);
@@ -191,6 +193,10 @@ internal sealed class RidesApi(HttpClient http, IJSRuntime js) : IRidesApi
 
     public async Task<ApiResult<RoutePlan>> PreviewRouteAsync(IReadOnlyList<RouteStop> stops, CancellationToken ct = default) =>
         await ApiResponseReader.ReadAsync<RoutePlan>(await http.PostAsJsonAsync("api/rides/route-preview", new { stops }, ct), ct);
+
+    public async Task<ApiResult<RoutePlan>> WayAsync(RouteStop from, RouteStop to, CancellationToken ct = default) =>
+        await ApiResponseReader.ReadAsync<RoutePlan>(await http.GetAsync(FormattableString.Invariant(
+            $"api/rides/way?fromLat={from.Latitude:0.######}&fromLon={from.Longitude:0.######}&toLat={to.Latitude:0.######}&toLon={to.Longitude:0.######}"), ct), ct);
 
     public async Task<ApiResult<List<Place>>> SearchPlacesAsync(string text, double? nearLatitude, double? nearLongitude, CancellationToken ct = default)
     {
