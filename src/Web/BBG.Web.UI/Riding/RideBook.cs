@@ -4,7 +4,8 @@ using BBG.Web.UI.Offline;
 
 namespace BBG.Web.UI.Riding;
 
-/// <summary>A finished ride as its rider sees it. The numbers from <see cref="TopSpeedKmh"/> on, and the track, stay on the phone.</summary>
+/// <summary>A finished ride as its rider sees it. The numbers from <see cref="TopSpeedKmh"/> on, and the track, stay on the phone,
+/// unless the rider puts them on a picture and shares it.</summary>
 /// <param name="Sent">The club's server has it, so it counts for totals, badges and the leaderboard.</param>
 /// <param name="NotCounted">Why the server didn't take it.</param>
 public sealed record DayRide(
@@ -132,7 +133,7 @@ public sealed class RideBook(IDeviceStore store, IRidingApi api)
     public async Task ClearAsync()
     {
         foreach (var ride in await ListAsync()) await store.RemoveAsync(LineKey(ride.Id));
-        foreach (var key in new[] { RidesKey, SquaresKey, SeenKey, BadgesKey, RemovedKey, OwnerKey }) await store.RemoveAsync(key);
+        foreach (var key in new[] { RidesKey, SquaresKey, SeenKey, BadgesKey, RemovedKey, OwnerKey, "bbg.riding.picture" }) await store.RemoveAsync(key);
     }
 
     private async Task ChangeAsync(Guid id, Func<DayRide, DayRide> change)

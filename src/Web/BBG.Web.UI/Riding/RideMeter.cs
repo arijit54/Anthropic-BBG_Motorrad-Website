@@ -158,8 +158,8 @@ public sealed class RideClimbMeter
 }
 
 /// <summary>
-/// Top speed, the hardest braking, pull-away and cornering, and how smooth the ride was. For the rider alone: none of it
-/// leaves the phone.
+/// Top speed, the hardest braking, pull-away and cornering, and how smooth the ride was. For the rider alone: it
+/// leaves the phone only on a picture the rider shares.
 /// </summary>
 public sealed class RideForces
 {

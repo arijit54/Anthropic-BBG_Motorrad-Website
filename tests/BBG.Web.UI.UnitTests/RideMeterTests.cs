@@ -161,4 +161,17 @@ public class RideMeterTests
             Math.Abs(a.Item1 - b.Item1) < 1e-4 && Math.Abs(a.Item2 - b.Item2) < 1e-4 && Math.Abs(a.Item3 - b.Item3) < 1e-4;
         public int GetHashCode((double, double, double) x) => 0;
     }
+
+    [Fact]
+    public void A_picture_shows_what_the_rider_chose_and_nothing_empty()
+    {
+        var ride = new DayRide(Guid.NewGuid(), "Afternoon ride", T0, T0.AddMinutes(70), 37.6, 57, 0, 0, 12, 5,
+            TopSpeedKmh: 78, Braking: 0.31, Pull: 0.22, Cornering: 0.4, Smoothness: 92);
+        string[] Labels(DayRide r, bool mine) => [.. RidePictures.Numbers(r, mine).Select(n => n[0])];
+
+        Assert.Equal(["Riding time", "Average", "Top speed", "Smoothness", "Hardest braking", "Hardest cornering", "Hardest pull-away", "New places", "Total time"], Labels(ride, true));
+        Assert.Equal(["Riding time", "Average", "New places", "Total time"], Labels(ride, false));
+        Assert.Equal(["Riding time", "Average", "Climbed", "Highest point", "New places", "Stops", "Total time"], Labels(ride with { ClimbMetres = 1400, HighestMetres = 3900, Stops = 2 }, false));
+        Assert.Equal(9, Labels(ride with { ClimbMetres = 1400, HighestMetres = 3900, Stops = 2 }, true).Length);
+    }
 }

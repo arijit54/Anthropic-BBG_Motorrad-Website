@@ -381,7 +381,7 @@ BBG.<Service>.Api             ← composition root: endpoints, Program.cs, DI wi
   service); live sharing could move onto it. Browsers, iPhones included, stop the GPS with the screen.
 - **Recorded rides.** An `IRideTape` writes the GPS readings on the phone (IndexedDB, or a file in the Android app),
   `RideMeter` adds them up, `RideBook` keeps the finished rides. Members (`ride_logs`) gets only their numbers: tracks,
-  top speed and g-force stay on the phone. The leaderboard (opt-in, `Member.OnLeaderboard`) comes from Members, its club
+  top speed and g-force stay on the phone, unless the rider puts them on a picture (`ride-picture.js`) and shares it. The leaderboard (opt-in, `Member.OnLeaderboard`) comes from Members, its club
   rides from Registrations. G-force and the smoothness score are on trial (derived from GPS speed and heading, see
   `RideForces`); once tuned on real bikes, the score could join the leaderboard. "New places" are counted by the
   phone, so they start over after signing out.

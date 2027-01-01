@@ -4,6 +4,7 @@ What riders are told about each new version of the app: in the alert, in the Inb
 Newest first, one short line per change that a rider notices, in plain words. Never edit or remove old lines: a
 release announces the lines that were not here at the release before it (`deploy/whats-new.sh`).
 
+- Ride pictures now show your route on a real map, with more numbers. You choose if your top speed and g-force are on it
 - My garage and the Inbox are easier to read on a phone, with a bigger photo of your bike
 - Planning a ride: the distance and ride time no longer cover the map, so searching and picking places is easier
 - Signing in and joining now show what is happening while the club's servers wake up, and the wait is shorter

@@ -5,6 +5,8 @@
 @inject RidePictures Pictures
 @inject IRegistrationsApi Registrations
 @inject ICommunityApi Community
+@inject IMembersApi Members
+@inject BBG.Web.UI.Offline.IDeviceStore Store
 @inject NavigationManager Nav
 
 <PageTitle>@(_ride?.Name ?? "Ride") · BBG MOTORRAD</PageTitle>
@@ -38,15 +40,21 @@
             <h2 id="share-title">Share it</h2>
             @if (_picture is null)
             {
-                <p class="muted">A picture with your numbers@(_line is null ? "" : " and the shape of your route"), for WhatsApp, Instagram or the club's gallery.@(_line is null ? "" : " The first and last kilometre are left out, so it doesn't lead to your home.")</p>
+                <p class="muted">A picture with your numbers@(_line is null ? "" : " and your route on the map"), for WhatsApp, Instagram or the club's gallery.@(_line is null ? "" : " The first and last kilometre are left out, so it doesn't lead to your home.")</p>
+                @PictureOptions
                 <button type="button" class="btn primary" disabled="@_busy" @onclick="Draw"><Icon Name="share" Size="18" StrokeWidth="2" /> @(_busy ? "Drawing…" : "Make the picture")</button>
             }
             else
             {
                 <img class="ride-picture" src="@_picture.PreviewUrl" alt="@($"Your ride as a picture: {_ride.Name}, {RideText.Km(_ride.Km)} km")" />
+                @if (!_busy && _show.Map && !_picture.Mapped && _line is not null)
+                {
+                    <p class="security-note" role="note">The map couldn't be loaded. <button type="button" class="link" disabled="@_busy" @onclick="Draw">Try again</button></p>
+                }
+                @PictureOptions
                 <div class="actions" style="gap:8px">
-                    <button type="button" class="btn primary" @onclick="Share"><Icon Name="share" Size="18" StrokeWidth="2" /> Share</button>
-                    @if (!_posted) { <button type="button" class="btn" disabled="@_busy" @onclick="Post"><Icon Name="gallery" Size="18" /> @(_busy ? "Posting…" : "Post to the club's gallery")</button> }
+                    <button type="button" class="btn primary" disabled="@_busy" @onclick="Share"><Icon Name="share" Size="18" StrokeWidth="2" /> Share</button>
+                    @if (!_posted) { <button type="button" class="btn" disabled="@_busy" @onclick="Post"><Icon Name="gallery" Size="18" /> @(_posting ? "Posting…" : "Post to the club's gallery")</button> }
                 </div>
             }
             @if (_said is not null) { <p role="status" style="margin:12px 0 0">@_said</p> }
@@ -56,7 +64,7 @@
         @if (_ride.TopSpeedKmh is { } fast)
         {
             <section class="card" aria-labelledby="mine-title">
-                <div class="log-head"><h2 id="mine-title">Only for you</h2><span class="muted small"><Icon Name="lock" Size="14" /> Stays on this phone</span></div>
+                <div class="log-head"><h2 id="mine-title">Only for you</h2><span class="muted small"><Icon Name="lock" Size="14" /> Stays on this phone, unless you put it on a picture</span></div>
                 <dl class="log-stats" style="margin-top:0">
                     @if (_ride.Smoothness is { } smooth) { <div class="main"><dt>Smoothness</dt><dd>@smooth <small>of 100</small></dd></div> }
                     <div><dt>Top speed</dt><dd>@fast <small>km/h</small></dd></div>
@@ -97,13 +105,18 @@
     private IReadOnlyList<Badge> _new = [];
     private RidePicture? _picture;
     private string? _line, _name, _rider, _said, _error;
-    private bool _loaded, _mine, _busy, _posted, _renaming, _sure;
+    private bool _loaded, _mine, _busy, _posting, _posted, _renaming, _sure;
+    private PictureChoices _show = new();
+    private Task<string?>? _bike;
+    private const string ShowKey = "bbg.riding.picture";
 
     protected override async Task OnParametersSetAsync()
     {
         if (AuthState is null || _ride?.Id == RideId || (await AuthState).User is not { } user || user.MemberId() is not { } me) return;
         _rider = user.Identity?.Name;
         await Book.OpenAsync(me);
+        _show = await Store.GetAsync<PictureChoices>(ShowKey) ?? new();
+        _bike ??= BikeAsync();
         await FindAsync();
         _loaded = true;
         if (_ride is not null)
@@ -132,10 +145,28 @@
         _ride = RideBook.Together(here, await Book.SeenAsync()).Find(r => r.Id == RideId);
     }
 
+    /// <summary>The rider's bike, when there is only one it could have been.</summary>
+    private async Task<string?> BikeAsync()
+    {
+        try { return (await Members.GetMyProfileAsync()).Value is { Motorcycles: [var only] } ? only.Name : null; }
+        catch (HttpRequestException) { return null; }
+    }
+
+    private async Task Choose(PictureChoices show)
+    {
+        _show = show;
+        await Store.SetAsync(ShowKey, show);
+        if (_picture is not null) await Draw();
+    }
+
     private async Task Draw()
     {
         (_busy, _error, _said) = (true, null, null);
-        _picture = await Pictures.DrawAsync(_ride!, _line, _rider);
+        await Task.WhenAny(_bike!, Task.Delay(TimeSpan.FromSeconds(2)));
+        var bike = _bike!.IsCompletedSuccessfully ? _bike.Result : null;
+        var before = _picture;
+        _picture = await Pictures.DrawAsync(_ride!, _line, string.Join(" · ", new[] { _rider, bike }.Where(s => !string.IsNullOrEmpty(s))), _show);
+        if (before is not null) await Pictures.DiscardAsync(before);
         if (_picture is null) _error = "The picture couldn't be drawn. Check your connection and try again.";
         _busy = false;
     }
@@ -148,6 +179,7 @@
 
     private async Task Post()
     {
+        _posting = true;
         (_busy, _error, _said) = (true, null, null);
         try
         {
@@ -158,7 +190,7 @@
             if (_posted) _said = result!.Value is { Status: "Published" } ? "It's in the gallery." : "Sent. It appears in the gallery once a captain approves it.";
         }
         catch (Exception ex) when (ex is HttpRequestException or JSException) { _error = "No connection. Try again when you have signal."; }
-        _busy = false;
+        _busy = _posting = false;
     }
 
     private async Task Rename()
@@ -176,6 +208,17 @@
         await Book.RemoveAsync(RideId);
         Nav.NavigateTo("ride-log");
     }
+
+    private RenderFragment PictureOptions => @<div class="picture-options" role="group" aria-label="What the picture shows">
+        @if (_line is not null)
+        {
+            <label class="check"><input type="checkbox" checked="@_show.Map" disabled="@_busy" @onchange="e => Choose(_show with { Map = (bool)e.Value! })" /> <span>The map</span></label>
+        }
+        @if (_ride!.TopSpeedKmh is not null)
+        {
+            <label class="check"><input type="checkbox" checked="@_show.Mine" disabled="@_busy" @onchange="e => Choose(_show with { Mine = (bool)e.Value! })" /> <span>My top speed, smoothness and g&#8209;force</span></label>
+        }
+    </div>;
 
     public async ValueTask DisposeAsync()
     {
