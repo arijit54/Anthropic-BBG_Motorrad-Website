@@ -154,7 +154,7 @@ export function fit(state) {
     if (points.length === 1) state.map.setView(points[0], Math.max(state.map.getZoom(), 12));
     // Leave room for the search box above and the distance card below, so no pin hides behind them.
     else if (points.length > 1) state.map.fitBounds(L.latLngBounds(points), state.editable
-        ? { paddingTopLeft: [48, 96], paddingBottomRight: [72, 150], maxZoom: 14 }
+        ? { paddingTopLeft: [48, 96], paddingBottomRight: [72, 48], maxZoom: 14 }
         : { padding: [48, 48], maxZoom: 14 });
 }
 

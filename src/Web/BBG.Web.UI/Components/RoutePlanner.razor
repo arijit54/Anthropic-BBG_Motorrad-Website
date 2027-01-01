@@ -62,26 +62,6 @@
                 <p>@(Stops.Count == 0 ? "Tap the map where the ride starts" : "Now tap where the ride finishes")</p>
             </div>
         }
-
-        <div class="planner-stats @(Stops.Count >= 2 ? "show" : "")" aria-live="polite">
-            <div class="stat main">
-                <span class="label">Total distance</span>
-                <strong>@(_plan is null ? "–" : Km(_plan.DistanceKm))<small> km</small></strong>
-            </div>
-            <div class="stat">
-                <span class="label">Ride time</span>
-                <strong>@Duration(_plan?.DurationMinutes)</strong>
-            </div>
-            <div class="stat">
-                <span class="label">Stops</span>
-                <strong>@Stops.Count</strong>
-            </div>
-            @if (_planning) { <span class="planner-measuring" aria-label="Measuring the route"></span> }
-            @if (_plan is { IsRoad: false } && !_planning)
-            {
-                <p class="planner-note">Straight-line estimate: road routing is unavailable right now. Roads are usually longer.</p>
-            }
-        </div>
     </div>
 
     <section class="planner-stops" aria-labelledby="stops-title">
@@ -94,6 +74,20 @@
                 <Icon Name="route" Size="16" StrokeWidth="2" /> Reverse
             </button>
         </header>
+
+        @* Beside the map, never on it: the map stays free for searching and tapping. *@
+        @if (Stops.Count >= 2)
+        {
+            <div class="planner-totals" aria-live="polite">
+                <p><span class="label">Distance</span><strong>@(_plan is null ? "–" : Km(_plan.DistanceKm)) km</strong></p>
+                <p><span class="label">Ride time</span><strong>@Duration(_plan?.DurationMinutes)</strong></p>
+                @if (_planning) { <span class="planner-measuring" aria-label="Measuring the route"></span> }
+                @if (_plan is { IsRoad: false } && !_planning)
+                {
+                    <p class="planner-note">Straight-line estimate: road routing is unavailable right now. Roads are usually longer.</p>
+                }
+            </div>
+        }
 
         @if (Stops.Count == 0)
         {
