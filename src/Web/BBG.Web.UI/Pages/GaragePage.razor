@@ -41,12 +41,17 @@
         }
 
         <section class="card log-bike" aria-label="@bike.Name">
-            @if (bike.PhotoId is { } photo) { <img src="@Images.BikeThumb(photo)" alt="" /> }
-            <div class="grow">
-                <strong>@bike.Name</strong>
-                <p class="muted small">@(log.OdometerKm is { } km ? $"{BikeText.Km(km)} on {BikeText.Date(log.OdometerOn!.Value)}" : "Odometer not entered yet")</p>
+            @if (bike.PhotoId is { } photo) { <img src="@Images.BikeThumb(photo)" srcset="@Images.BikeThumb(photo) 640w, @Images.BikeLarge(photo) 1920w" sizes="(min-width: 640px) 340px, 100vw" alt="" /> }
+            <div class="log-bike-text">
+                <h2>@bike.Name</h2>
+                <div class="log-odo">
+                    <p><span class="muted small">Odometer</span>
+                        @if (log.OdometerKm is { } km) { <strong>@BikeText.Km(km)</strong> <span class="muted small">@BikeText.Date(log.OdometerOn!.Value)</span> }
+                        else { <strong>Not entered yet</strong> }
+                    </p>
+                    <button type="button" class="btn" aria-expanded="@(_open == "odometer" ? "true" : "false")" @onclick='() => Open("odometer")'>@(log.OdometerKm is null ? "Add" : "Update")<span class="sr-only"> odometer</span></button>
+                </div>
             </div>
-            <button type="button" class="link small" aria-expanded="@(_open == "odometer" ? "true" : "false")" @onclick='() => Open("odometer")'>Update odometer</button>
         </section>
         @if (_open == "odometer")
         {
