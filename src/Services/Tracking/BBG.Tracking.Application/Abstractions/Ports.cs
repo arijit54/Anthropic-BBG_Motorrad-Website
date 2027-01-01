@@ -42,6 +42,16 @@ public interface IRiderPositionRepository
     Task DeleteForRideAsync(Guid rideId, CancellationToken cancellationToken);
 }
 
+/// <summary>Riders on rides of their own who let others see them. Independent of club rides.</summary>
+public interface IRiderOutRepository
+{
+    Task<RiderOut?> GetAsync(Guid memberId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<RiderOut>> ListHeardSinceAsync(DateTimeOffset since, CancellationToken cancellationToken);
+    void Add(RiderOut rider);
+    Task DeleteAsync(Guid memberId, CancellationToken cancellationToken);
+    Task DeleteSilentSinceAsync(DateTimeOffset since, CancellationToken cancellationToken);
+}
+
 public interface ISosAlertRepository
 {
     Task<SosAlert?> GetAsync(Guid alertId, CancellationToken cancellationToken);

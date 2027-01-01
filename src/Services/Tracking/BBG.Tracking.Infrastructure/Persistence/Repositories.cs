@@ -50,3 +50,20 @@ internal sealed class SosAlertRepository(TrackingDbContext db) : ISosAlertReposi
 
     public void Add(SosAlert alert) => db.Alerts.Add(alert);
 }
+
+internal sealed class RiderOutRepository(TrackingDbContext db) : IRiderOutRepository
+{
+    public Task<RiderOut?> GetAsync(Guid memberId, CancellationToken cancellationToken) =>
+        db.RidersOut.SingleOrDefaultAsync(r => r.MemberId == memberId, cancellationToken);
+
+    public async Task<IReadOnlyList<RiderOut>> ListHeardSinceAsync(DateTimeOffset since, CancellationToken cancellationToken) =>
+        await db.RidersOut.AsNoTracking().Where(r => r.ReceivedAt > since).OrderBy(r => r.DisplayName).ToListAsync(cancellationToken);
+
+    public void Add(RiderOut rider) => db.RidersOut.Add(rider);
+
+    public Task DeleteAsync(Guid memberId, CancellationToken cancellationToken) =>
+        db.RidersOut.Where(r => r.MemberId == memberId).ExecuteDeleteAsync(cancellationToken);
+
+    public Task DeleteSilentSinceAsync(DateTimeOffset since, CancellationToken cancellationToken) =>
+        db.RidersOut.Where(r => r.ReceivedAt <= since).ExecuteDeleteAsync(cancellationToken);
+}

@@ -11,6 +11,7 @@ internal sealed class MemberDataEraser(TrackingDbContext db) : IMemberDataEraser
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.Positions.Where(x => x.MemberId == memberId).ExecuteDeleteAsync(cancellationToken);
         await db.Alerts.Where(x => x.MemberId == memberId).ExecuteDeleteAsync(cancellationToken);
+        await db.RidersOut.Where(x => x.MemberId == memberId).ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 }

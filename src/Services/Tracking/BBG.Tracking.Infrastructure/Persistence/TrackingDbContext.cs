@@ -10,6 +10,7 @@ public sealed class TrackingDbContext(DbContextOptions<TrackingDbContext> option
     public DbSet<RideSession> Sessions => Set<RideSession>();
     public DbSet<RiderPosition> Positions => Set<RiderPosition>();
     public DbSet<SosAlert> Alerts => Set<SosAlert>();
+    public DbSet<RiderOut> RidersOut => Set<RiderOut>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -33,6 +34,16 @@ public sealed class TrackingDbContext(DbContextOptions<TrackingDbContext> option
             b.HasKey(x => new { x.RideId, x.MemberId });
             b.Property(x => x.DisplayName).HasMaxLength(80).IsRequired();
             b.Property<uint>("Version").IsRowVersion();
+        });
+
+        modelBuilder.Entity<RiderOut>(b =>
+        {
+            b.ToTable("riders_out");
+            b.HasKey(x => x.MemberId);
+            b.Property(x => x.MemberId).ValueGeneratedNever();
+            b.Property(x => x.DisplayName).HasMaxLength(80).IsRequired();
+            b.Property(x => x.DestinationName).HasMaxLength(RiderOut.MaxDestinationLength);
+            b.HasIndex(x => x.ReceivedAt);
         });
 
         modelBuilder.Entity<SosAlert>(b =>

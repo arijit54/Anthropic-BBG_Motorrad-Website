@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<IRideSessionRepository, RideSessionRepository>();
         services.AddScoped<IRiderPositionRepository, RiderPositionRepository>();
         services.AddScoped<ISosAlertRepository, SosAlertRepository>();
+        services.AddScoped<IRiderOutRepository, RiderOutRepository>();
         services.AddEfCoreOutbox<TrackingDbContext>(configuration);
 
         services.TryAddSingleton(TimeProvider.System);
@@ -33,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IRideRosterProvider, RideRosterProvider>();
         services.Configure<OverdueOptions>(configuration.GetSection(OverdueOptions.SectionName));
         services.AddHostedService<OverdueWatch>();
+        services.AddHostedService<ForgetSilentRiders>();
         return services;
     }
 }

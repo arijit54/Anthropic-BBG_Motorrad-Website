@@ -19,6 +19,9 @@ public static class DependencyInjection
         services.AddScoped<ICommandHandler<AcknowledgeSosCommand, SosAlertDto>, AcknowledgeSosHandler>();
         services.AddScoped<ICommandHandler<ResolveSosCommand, SosAlertDto>, ResolveSosHandler>();
         services.AddScoped<IQueryHandler<GetLiveRideQuery, LiveRideDto>, GetLiveRideHandler>();
+        services.AddScoped<ICommandHandler<ShareMyRideCommand>, ShareMyRideHandler>();
+        services.AddScoped<ICommandHandler<StopSharingMyRideCommand>, StopSharingMyRideHandler>();
+        services.AddScoped<IQueryHandler<GetRidersOutQuery, IReadOnlyList<RiderOutDto>>, GetRidersOutHandler>();
         return services;
     }
 }

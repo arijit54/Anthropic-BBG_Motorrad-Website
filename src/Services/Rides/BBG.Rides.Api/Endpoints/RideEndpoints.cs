@@ -59,13 +59,19 @@ internal sealed class RideEndpoints : IEndpointModule
                 (await handler.HandleAsync(new PreviewRouteQuery(body.Stops ?? []), ct)).ToHttpResult(r => Results.Ok(r)))
             .RequireAuthorization(Policies.Admin);
 
+        // Finding a place is for every rider: also to choose where a ride of their own goes.
         rides.MapGet("/places", async (string? q, double? lat, double? lon, IQueryHandler<SearchPlacesQuery, IReadOnlyList<PlaceDto>> handler, CancellationToken ct) =>
                 (await handler.HandleAsync(new SearchPlacesQuery(q ?? string.Empty, lat, lon), ct)).ToHttpResult(r => Results.Ok(r)))
-            .RequireAuthorization(Policies.Admin);
+            .RequireAuthorization();
 
         rides.MapGet("/places/at", async (double lat, double lon, IQueryHandler<NamePlaceQuery, PlaceDto> handler, CancellationToken ct) =>
                 (await handler.HandleAsync(new NamePlaceQuery(lat, lon), ct)).ToHttpResult(r => Results.Ok(r)))
-            .RequireAuthorization(Policies.Admin);
+            .RequireAuthorization();
+
+        // The road from here to one place, for a rider's own ride.
+        rides.MapGet("/way", async (double fromLat, double fromLon, double toLat, double toLon, IQueryHandler<PreviewRouteQuery, RoutePlanDto> handler, CancellationToken ct) =>
+                (await handler.HandleAsync(new PreviewRouteQuery([new RouteStopDto("Start", fromLat, fromLon), new RouteStopDto("Destination", toLat, toLon)]), ct)).ToHttpResult(r => Results.Ok(r)))
+            .RequireAuthorization();
 
         rides.MapPost("/{rideId:guid}/cancel", async (Guid rideId, CancelRideRequest body, ICommandHandler<CancelRideCommand> handler, CancellationToken ct) =>
                 (await handler.HandleAsync(new CancelRideCommand(rideId, body.Reason), ct)).ToHttpResult(Results.NoContent))

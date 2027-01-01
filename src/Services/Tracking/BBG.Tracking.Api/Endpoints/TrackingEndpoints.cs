@@ -12,6 +12,8 @@ internal sealed class TrackingEndpoints : IEndpointModule
     public sealed record ReportPositionsRequest(IReadOnlyList<PositionReport> Positions);
     public sealed record RaiseSosRequest(double? Latitude, double? Longitude, string? Message, Guid? AlertId = null, DateTimeOffset? PressedAt = null);
 
+    public sealed record ShareMyRideRequest(Guid RideId, PositionReport? Position, DestinationReport? Destination = null);
+
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
         var rides = app.MapGroup("/api/tracking/rides/{rideId:guid}").WithTags("Live tracking").RequireAuthorization();
@@ -38,6 +40,18 @@ internal sealed class TrackingEndpoints : IEndpointModule
                 ICommandHandler<RaiseSosCommand, SosAlertDto> handler, CancellationToken ct) =>
             (await handler.HandleAsync(new RaiseSosCommand(rideId, user.ToCaller(), body.Latitude, body.Longitude, body.Message, body.AlertId, body.PressedAt), ct))
                 .ToHttpResult(r => Results.Created($"/api/tracking/sos/{r.Id}", r)));
+
+        // Riders on rides of their own who let other signed-in riders see them (the ride log's "Start ride").
+        var ridersOut = app.MapGroup("/api/tracking/riders-out").WithTags("Riders out").RequireAuthorization();
+
+        ridersOut.MapGet("/", async (IQueryHandler<GetRidersOutQuery, IReadOnlyList<RiderOutDto>> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(new GetRidersOutQuery(), ct)).ToHttpResult(r => Results.Ok(r)));
+
+        ridersOut.MapPut("/me", async (ShareMyRideRequest body, ClaimsPrincipal user, ICommandHandler<ShareMyRideCommand> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(new ShareMyRideCommand(body.RideId, user.ToCaller(), body.Position, body.Destination), ct)).ToHttpResult(() => Results.NoContent()));
+
+        ridersOut.MapDelete("/me", async (ClaimsPrincipal user, ICommandHandler<StopSharingMyRideCommand> handler, CancellationToken ct) =>
+            (await handler.HandleAsync(new StopSharingMyRideCommand(user.ToCaller()), ct)).ToHttpResult(() => Results.NoContent()));
 
         var sos = app.MapGroup("/api/tracking/sos/{alertId:guid}").WithTags("SOS").RequireAuthorization();
 
