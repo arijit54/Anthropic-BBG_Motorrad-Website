@@ -78,3 +78,20 @@ the other rides (Ajodhya Hills, Mandarmani, Dooars) are sample content.
 The design is stack-agnostic and is implemented in this repo's C# stack (Blazor WebAssembly
 website, .NET MAUI Blazor Hybrid app), not React / React Native. Live tracking and SOS are served
 by the Tracking service (REST writes, SignalR hub pushes); see docs/ARCHITECTURE.md §3.
+
+## Themes: Dark and Light
+
+Dark is the default. Light ("Himalayan Snow") is each rider's choice for the device they are on: the top bar on
+computers, the menu on phones, or Profile. It is kept in `localStorage` (`bbg-theme`), set before the first paint by
+both `index.html` files and switched by `js/chrome.js`, which acts on any element with
+`data-theme-set="dark|light|toggle"` (`Components/ThemeToggle.razor`, `Components/ThemeCard.razor`).
+
+Rules for new styles (values in `wwwroot/css/tokens.css`, under "Themes"):
+
+- Use the themed names, never a fixed colour: `--bbg-text`, `--bbg-strong`, `--bbg-silver`, `--bbg-bg-card`,
+  `--bbg-card-fill`, `--bbg-border`, and `rgb(var(--bbg-lift) / .06)` for a tint.
+- Yellow (`--bbg-accent`, black text on it) is for fills and routes. Words, icons and thin lines use `--bbg-ink`:
+  yellow in Dark, dark gold `#7A5C00` in Light, because yellow on white is only 1.4:1.
+- The bars, menus, footer, heroes and anything lying on a photo stay dark in both themes: add such a block to the
+  "stays dark" selector list in `tokens.css` and everything inside it gets the dark colours.
+- Maps: the online tiles are turned dark in Dark; the saved offline map, drawn dark, is turned light in Light.

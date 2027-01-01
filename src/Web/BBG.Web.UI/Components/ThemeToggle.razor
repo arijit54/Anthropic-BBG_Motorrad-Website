@@ -1,0 +1,13 @@
+@* One tap between the dark and the light theme. No .NET code: js/chrome.js acts on data-theme-set, the style sheet
+   shows the theme a tap leads to. *@
+<button type="button" class="theme-toggle @Class" data-theme-set="toggle">
+    <span class="theme-toggle to-light"><Icon Name="sun" Size="@Size" />@if (Words) { <text>Light theme</text> } else { <span class="sr-only">Switch to the light theme</span> }</span>
+    <span class="theme-toggle to-dark"><Icon Name="moon" Size="@Size" />@if (Words) { <text>Dark theme</text> } else { <span class="sr-only">Switch to the dark theme</span> }</span>
+</button>
+
+@code {
+    [Parameter] public string Class { get; set; } = string.Empty;
+    [Parameter] public int Size { get; set; } = 22;
+    /// <summary>Show the words too, in a menu; otherwise just the icon.</summary>
+    [Parameter] public bool Words { get; set; }
+}

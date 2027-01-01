@@ -34,6 +34,7 @@
     </nav>
 
     <div class="nav-actions">
+        <ThemeToggle Class="icon-link desktop-only" />
         <AuthorizeView>
             <Authorized>
                 <a class="icon-link" href="notifications" aria-label="@(_updateWaiting ? "Inbox: an app update is available" : "Inbox")"><Icon Name="bell" Size="22" />@if (_updateWaiting) { <span class="icon-dot" aria-hidden="true"></span> }</a>
@@ -105,6 +106,7 @@
             <a class="btn block" href="login" style="margin-top:12px">Sign in</a>
         </NotAuthorized>
     </AuthorizeView>
+    <ThemeToggle Class="drawer-theme" Size="20" Words="true" />
     @if (ShowGetApp) { <a class="drawer-app get-app-link" href="app"><Icon Name="mobile" Size="18" StrokeWidth="2" /> Get the app for your phone</a> }
     @if (AppUpdates.CurrentVersion is { } version) { <a class="drawer-version" href="app">App version @version</a> }
     <p class="drawer-foot">Ride beyond <span>the ordinary.</span></p>

@@ -1,0 +1,15 @@
+@* Dark or light, for this device only (see js/chrome.js, which also sets aria-pressed). *@
+<section class="card" id="theme">
+    <h2>Theme</h2>
+    <p class="muted" style="margin:8px 0 0">For this device only. Dark is easier on the eyes at night, Light is easier to read in the sun.</p>
+    <div class="theme-options" role="group" aria-label="Theme">
+        <button type="button" data-theme-set="dark">
+            <span class="theme-sample" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="name"><Icon Name="moon" Size="18" /> Dark <span class="tick"><Icon Name="check" Size="18" StrokeWidth="2.4" /></span></span>
+        </button>
+        <button type="button" data-theme-set="light">
+            <span class="theme-sample light" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="name"><Icon Name="sun" Size="18" /> Light <span class="tick"><Icon Name="check" Size="18" StrokeWidth="2.4" /></span></span>
+        </button>
+    </div>
+</section>

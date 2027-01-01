@@ -15,6 +15,29 @@
         seen: key => { try { return localStorage.getItem("bbg-hint-" + key) === "1"; } catch { return false; } },
         dismiss: key => { try { localStorage.setItem("bbg-hint-" + key, "1"); } catch { } },
     };
+
+    // Dark or light: this device's own choice, kept here and set before the first paint by index.html. Any element with
+    // data-theme-set="dark", "light" or "toggle" switches it; the ones naming a theme get aria-pressed.
+    const isLight = () => root.dataset.theme === "light";
+    function showTheme(light) {
+        if (light) root.dataset.theme = "light"; else delete root.dataset.theme;
+        markTheme();
+    }
+    function markTheme() {
+        for (const el of document.querySelectorAll('[data-theme-set="dark"], [data-theme-set="light"]')) {
+            el.setAttribute("aria-pressed", String((el.dataset.themeSet === "light") === isLight()));
+        }
+    }
+    document.addEventListener("click", e => {
+        const wanted = e.target.closest && e.target.closest("[data-theme-set]")?.dataset.themeSet;
+        if (!wanted) return;
+        const light = wanted === "toggle" ? !isLight() : wanted === "light";
+        showTheme(light);
+        try { localStorage.setItem("bbg-theme", light ? "light" : "dark"); } catch { /* private browsing: for this visit only */ }
+    });
+    // Another tab of the site changed it.
+    window.addEventListener("storage", e => { if (e.key === "bbg-theme") showTheme(e.newValue === "light"); });
+
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     let ticking = false;
@@ -48,6 +71,7 @@
             el.setAttribute("data-watched", "");
             if (io && !reduce.matches) io.observe(el); else el.classList.add("in");
         }
+        markTheme();
         onScroll();
     }
 
