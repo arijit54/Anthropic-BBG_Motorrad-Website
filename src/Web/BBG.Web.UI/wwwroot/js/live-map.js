@@ -70,7 +70,7 @@ function pin(classes, text, heading) {
 
 export async function create(element, options) {
     await loadLeaflet();
-    const map = L.map(element, { zoomControl: true, attributionControl: true })
+    const map = L.map(element, { zoomControl: true, attributionControl: true, dragging: !options.still, scrollWheelZoom: !options.still })
         .setView([options.homeLatitude, options.homeLongitude], 11);
     const online = L.tileLayer(options.tileUrl, { maxZoom: options.maxZoom, attribution: options.attribution }).addTo(map);
     const state = { map, online, saved: null, attribution: options.attribution, trackLayer: L.layerGroup().addTo(map), backLayer: L.layerGroup().addTo(map), track: null, me: null, follow: false, riders: new Map(), alerts: new Map(), gaps: [], routeLayer: L.layerGroup().addTo(map), aheadLayer: L.layerGroup().addTo(map), gapLayer: L.layerGroup().addTo(map), userMoved: false, fitting: false };
@@ -233,7 +233,13 @@ export function focus(state, latitude, longitude) {
     programmatic(state, () => state.map.setView([latitude, longitude], Math.max(state.map.getZoom(), 15)));
 }
 
-export function resize(state) { requestAnimationFrame(() => state.map.invalidateSize({ animate: false })); }
+export function resize(state, free = true) {
+    for (const way of [state.map.dragging, state.map.scrollWheelZoom]) free ? way.enable() : way.disable();
+    requestAnimationFrame(() => {
+        state.map.invalidateSize({ animate: false });
+        if (!free) fit(state); // can't be dragged back, so everyone is in view again
+    });
+}
 
 export function dispose(state) {
     state.map._animatingZoom = false; // or Leaflet finishes a zoom under way on the map that is gone

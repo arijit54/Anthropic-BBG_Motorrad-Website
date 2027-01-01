@@ -160,7 +160,7 @@ sequenceDiagram
 ### Riders out (rides of one's own)
 
 Recording a ride (`/ride-log`) can have a destination and, if the rider ticks it for that ride, be seen by every signed-in member
-at `/riders-out`. It shares nothing with club rides: no session, no SOS, its own table `riders_out` with one row per member.
+at `/riders-out` and on the home page (`RidersOutNow`). It shares nothing with club rides: no session, no SOS, its own table `riders_out` with one row per member.
 `RideSharer` sends the recorder's newest reading every 10 s (in the Android app with the screen off too), without speed. The row
 goes on finishing, switching off or signing out (`DELETE`, tried until it succeeds, also at the next start), and an hour after the last report
 (`ForgetSilentRiders`). Pages that show it ask every 15 s, only while visible, so nobody keeps the service awake by accident.

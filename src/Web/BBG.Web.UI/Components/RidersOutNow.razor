@@ -1,0 +1,59 @@
+@using BBG.Web.UI.Tracking
+@implements IDisposable
+@inject RidersOutWatch Out
+
+@* The home page's look at who is out riding, for signed-in riders. The map comes only when there is someone to show. *@
+<section class="home-out" aria-labelledby="out-title">
+    <header class="section-head">
+        <div>
+            <p class="eyebrow">On the road</p>
+            <h2 id="out-title">Riders out now</h2>
+        </div>
+        @if (_riders.Count > 0) { <a class="text-link" href="riders-out">See everyone <Icon Name="arrow" Size="16" /></a> }
+    </header>
+    @if (_riders.Count > 0)
+    {
+        <LiveMap @ref="_map" Riders="_riders" MeId="_me" Now="_now" Still="true" />
+        <ul class="out-names" role="list">
+            @foreach (var r in Out.Riders!.Take(Names))
+            {
+                <li @key="r.MemberId"><button type="button" class="out-name" @onclick="() => _map!.FocusAsync(r.Latitude, r.Longitude)" aria-label="@($"Show {r.DisplayName} on the map")">
+                    <strong>@r.DisplayName@(r.MemberId == _me ? " (you)" : "")</strong>@if (r.DestinationName is { } to) { <span class="muted small">to @to</span> }
+                </button></li>
+            }
+            @if (_riders.Count > Names) { <li><a class="out-name" href="riders-out"><strong>+@(_riders.Count - Names) more</strong></a></li> }
+        </ul>
+    }
+    else
+    {
+        <div class="card out-none">
+            <Icon Name="locate" Size="26" />
+            <p class="grow" role="status">@(Out.Riders is not null ? "Nobody is sharing their ride right now. When someone does, you see them here on a map."
+                : Out.Problem is null ? "Looking for riders on the road…" : "Couldn't check who is out riding. Trying again in a moment.")</p>
+            <a class="btn" href="ride-log"><Icon Name="route" Size="18" StrokeWidth="2" /> Start a ride</a>
+        </div>
+    }
+</section>
+
+@code {
+    private const int Names = 6;
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private LiveMap? _map;
+    private Guid? _me;
+    private DateTimeOffset _now = DateTimeOffset.UtcNow;
+    private IReadOnlyList<LiveRider> _riders = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null) _me = (await AuthState).User.MemberId();
+        _ = Out.RunAsync(() => InvokeAsync(() =>
+        {
+            (_now, _riders) = (DateTimeOffset.UtcNow, [.. (Out.Riders ?? []).Select(r => r.ToLiveRider())]);
+            StateHasChanged();
+        }));
+    }
+
+    public void Dispose() => Out.Dispose();
+}

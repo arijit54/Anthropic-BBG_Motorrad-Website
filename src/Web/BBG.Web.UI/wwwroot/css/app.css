@@ -1750,3 +1750,15 @@ html.home-screen .get-app-link { display: none !important; }
 .out-list li:last-child { border-bottom: 0; }
 .out-list .rider-row { flex: 1; min-width: 0; border: 0; text-align: left; }
 .out-list .rider-row strong { overflow-wrap: anywhere; }
+
+/* Home: who is out riding */
+.home-out { padding-top: clamp(24px, 4vw, 56px); }
+.home-out .live-map:not(.big) { position: relative; top: 0; height: clamp(280px, 42vh, 420px); min-height: 0; }
+.out-none { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; margin: 0; }
+.out-none > svg { flex: none; color: var(--bbg-accent); }
+.out-none p { flex: 1 1 200px; margin: 0; }
+.out-names { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; }
+.out-names li { min-width: 0; max-width: 100%; }
+.out-name { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; max-width: 100%; min-height: 44px; padding: 10px 16px; align-content: center; border: 1px solid var(--bbg-border); border-radius: 22px;
+    background: var(--bbg-bg-raised); color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
+.out-name:hover { border-color: var(--bbg-accent); }

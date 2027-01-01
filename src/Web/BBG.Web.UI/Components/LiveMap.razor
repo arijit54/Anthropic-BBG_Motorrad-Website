@@ -49,6 +49,8 @@
     [Parameter] public TrailWords? Guidance { get; set; }
     /// <summary>Trail mode: this phone's own position, the way back to the route when off it, and the recorded track.</summary>
     [Parameter] public GeoFix? Fix { get; set; }
+    /// <summary>On a page people scroll through: a finger or the wheel scrolls the page, not the map. Filling the screen sets the map free.</summary>
+    [Parameter] public bool Still { get; set; }
     /// <summary>Keeps the map on this rider from their first reading on, until they move it.</summary>
     [Parameter] public bool StartOnMe { get; set; }
     [Parameter] public double[]? BackTo { get; set; }
@@ -101,7 +103,7 @@
         _big = !_big;
         StateHasChanged();
         await Task.Yield();
-        if (_map is not null) await _module!.InvokeVoidAsync("resize", _map);
+        if (_map is not null) await _module!.InvokeVoidAsync("resize", _map, !Still || _big);
     }
 
     private async Task SwitchAsync()
@@ -132,7 +134,7 @@
                 _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/BBG.Web.UI/js/live-map.js");
                 _map = await _module.InvokeAsync<IJSObjectReference>("create", _element, new
                 {
-                    o.TileUrl, o.Attribution, o.MaxZoom, o.HomeLatitude, o.HomeLongitude
+                    o.TileUrl, o.Attribution, o.MaxZoom, o.HomeLatitude, o.HomeLongitude, Still
                 });
             }
             catch (JSException)

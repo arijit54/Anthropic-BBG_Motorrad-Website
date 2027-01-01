@@ -6,7 +6,7 @@ namespace BBG.Web.UI.Riding;
 /// <summary>Who is out riding now, asked again every few seconds while a page shows it and the screen is on.</summary>
 public sealed class RidersOutWatch(IRidersOutApi api, IJSRuntime js) : IDisposable
 {
-    private static readonly TimeSpan Every = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan Every = TimeSpan.FromSeconds(15), WhenNobody = TimeSpan.FromSeconds(30);
     private readonly CancellationTokenSource _stop = new();
 
     /// <summary>Null until the first answer.</summary>
@@ -26,6 +26,7 @@ public sealed class RidersOutWatch(IRidersOutApi api, IJSRuntime js) : IDisposab
                 if (_stop.IsCancellationRequested) return;
                 (Riders, Problem) = (answer.Value ?? Riders, answer.Error);
                 changed();
+                timer.Period = Riders is { Count: 0 } ? WhenNobody : Every;
             } while (await timer.WaitForNextTickAsync(_stop.Token));
         }
         catch (Exception ex) when (ex is OperationCanceledException or JSException or JSDisconnectedException) { }
