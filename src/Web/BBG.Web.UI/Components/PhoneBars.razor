@@ -1,0 +1,27 @@
+@implements IAsyncDisposable
+@inject IServiceProvider Services
+@inject IJSRuntime JS
+
+@* Draws nothing: passes the rider's theme (js/chrome.js) on to the phone's status bar, in the installed app. *@
+@code {
+    private BBG.Web.UI.Apps.IPhoneBars? _bars;
+    private DotNetObjectReference<PhoneBars>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || (_bars = Services.GetService(typeof(BBG.Web.UI.Apps.IPhoneBars)) as BBG.Web.UI.Apps.IPhoneBars) is null) return;
+        _self = DotNetObjectReference.Create(this);
+        try { await JS.InvokeVoidAsync("bbgPhoneBars.follow", _self); }
+        catch (JSException) { /* The bars keep their colours; the page is unaffected. */ }
+    }
+
+    [JSInvokable] public void ShowTheme(bool light) => _bars?.Show(light);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_self is null) return;
+        try { await JS.InvokeVoidAsync("bbgPhoneBars.stop"); }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException) { }
+        _self.Dispose();
+    }
+}

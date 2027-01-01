@@ -67,11 +67,10 @@
 /* ================= Themes =================
    Every colour below has a dark and a light value. Dark is the default; <html data-theme="light"> (set before the
    first paint by index.html, switched by js/chrome.js, remembered on the device) brings the light one.
-   The second selector list stays dark in both themes: the bars and menus, anything lying on a photo, the map's pins. */
+   Everything follows the theme, photos' shades and the mountain artwork included. Only the map's pins (the second
+   selector list) keep the dark colours, to stand out on a light map, and captions lying on riders' own photos. */
 :root,
-.topbar, .drawer, .tabbar, .footer, .hero, .rider-hero, .manifesto, .lightbox, .warming,
-.ride-art, .story-media, .rider-media, .showcase-media, .tile-button,
-.map-pin, .route-pin, .timeline-badge, .mini-avatar.leader {
+.tile-button, .map-pin, .route-pin, .timeline-badge, .mini-avatar.leader {
   color-scheme: dark;
   --bbg-bg-base: var(--bbg-black);
   --bbg-bg-raised: var(--bbg-charcoal);
@@ -105,12 +104,15 @@
   --bbg-map-bg: #0F0F0F;
   --bbg-map-filter: invert(1) hue-rotate(180deg) grayscale(1) brightness(.72) contrast(1.12);
   --bbg-saved-map-filter: none;
+  --bbg-scrim: 10 10 10;           /* the shade between a picture and the words on it */
+  --bbg-sheet: rgb(8 8 8 / .92);   /* the full-screen menu */
+  --bbg-footer: #070707;
+  --bbg-hero-line: linear-gradient(180deg, #fff 40%, #BDBDBD);
+  --bbg-hero-alt: #A8A8A8;
   --bbg-line-edge: none;           /* outline of yellow lines on the live map */
 }
 
-/* Text inside them starts from their own colours, not the page's. */
-.topbar, .drawer, .tabbar, .footer, .hero, .rider-hero, .manifesto, .lightbox, .warming,
-.ride-art, .story-media, .rider-media, .showcase-media, .tile-button { color: var(--bbg-text); }
+.tile-button { color: var(--bbg-text); }
 
 /* Light: "Himalayan Snow". Yellow stays the fill of buttons and routes; as words it would vanish on white (1.4:1),
    so words wear a dark gold of the same hue. All text here is at least 4.5:1 on the page and on cards. */
@@ -148,5 +150,24 @@
   --bbg-map-bg: #E9E7E0;
   --bbg-map-filter: saturate(.7);
   --bbg-saved-map-filter: invert(1) hue-rotate(180deg);
+  --bbg-scrim: 246 245 241;
+  --bbg-sheet: rgb(246 245 241 / .96);
+  --bbg-footer: #ECEAE2;
+  --bbg-hero-line: linear-gradient(180deg, #141414 40%, #3A3833);
+  --bbg-hero-alt: #5C5A55;
   --bbg-line-edge: drop-shadow(0 0 1px rgb(0 0 0 / .9)) drop-shadow(0 0 1px rgb(0 0 0 / .7));
+  /* The mountain artwork by daylight; MountainScene.razor has the night colours as its defaults. */
+  --art-sky: #D9E3E8;
+  --art-haze: #EEF0EC;
+  --art-warm: #FFE9A8;
+  --art-glow: #FBF0CF;
+  --art-base: #F6F5F1;
+  --art-fog: #FFFFFF;
+  --art-fog-strength: .55;
+  --art-far: #BFC8CA;
+  --art-mid: #A3ADAB;
+  --art-near: #C9CBBF;
+  --art-snow: #FFFFFF;
+  --art-snow-strength: 1;
+  --art-road: #8A877E;
 }

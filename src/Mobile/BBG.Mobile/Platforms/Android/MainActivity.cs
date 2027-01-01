@@ -3,6 +3,7 @@ using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 using AndroidX.Core.View;
+using BBG.Mobile.Platforms.Android;
 using BBG.Mobile.Platforms.Android.Push;
 using BBG.Mobile.Services;
 
@@ -22,22 +23,24 @@ public class MainActivity : MauiAppCompatActivity
         if (savedInstanceState is null) PushLinks.Publish(Intent?.GetStringExtra(BbgMessagingService.LinkExtra));
     }
 
-    /// <summary>Black status and navigation bars with light icons, so the app's black pages run edge to edge.</summary>
-    private void PaintSystemBars()
+    /// <summary>Status and navigation bars in the page's own colour, with icons that show on it, so pages run edge to edge.</summary>
+    internal void PaintSystemBars()
     {
         if (Window is not { } window) return;
+        var light = AndroidPhoneBars.Light;
         if (!OperatingSystem.IsAndroidVersionAtLeast(35))
         {
             // From Android 15 apps draw behind transparent system bars, and these colours no longer apply.
-            var black = Android.Graphics.Color.ParseColor("#0A0A0A");
-            window.SetStatusBarColor(black);
-            window.SetNavigationBarColor(black);
+            // Dark icons on the navigation bar need Android 8; before that it stays black.
+            var page = global::Android.Graphics.Color.ParseColor(light ? "#F6F5F1" : "#0A0A0A");
+            window.SetStatusBarColor(page);
+            window.SetNavigationBarColor(OperatingSystem.IsAndroidVersionAtLeast(26) ? page : global::Android.Graphics.Color.ParseColor("#0A0A0A"));
         }
 
         if (WindowCompat.GetInsetsController(window, window.DecorView) is { } bars)
         {
-            bars.AppearanceLightStatusBars = false;
-            bars.AppearanceLightNavigationBars = false;
+            bars.AppearanceLightStatusBars = light;
+            bars.AppearanceLightNavigationBars = light;
         }
     }
 

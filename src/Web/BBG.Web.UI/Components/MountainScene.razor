@@ -1,14 +1,15 @@
 @* Designed artwork: layered Himalayan ridges at golden hour, valley fog and (optionally) a winding road with a
    rider's headlight. It fills every photo slot until the club's own photographs are added (see Photo.razor),
-   and varies by Seed so a row of cards never shows the same picture twice. Pure SVG: a few KB, no network. *@
+   and varies by Seed so a row of cards never shows the same picture twice. Pure SVG: a few KB, no network.
+   Night by default; the light theme sets the --art-* colours for daylight (tokens.css). *@
 <svg class="@Class" aria-hidden="true" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false">
     <defs>
         <linearGradient id="@Id("sky")" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#070707" />
-            <stop offset=".42" stop-color="#141210" />
-            <stop offset=".6" stop-color="@Warm(.55)" />
-            <stop offset=".7" stop-color="#2A1F08" />
-            <stop offset="1" stop-color="#0A0A0A" />
+            <stop offset="0" style="stop-color:var(--art-sky, #070707)" />
+            <stop offset=".42" style="stop-color:var(--art-haze, #141210)" />
+            <stop offset=".6" style="stop-color:var(--art-warm, @Warm(.55))" />
+            <stop offset=".7" style="stop-color:var(--art-glow, #2A1F08)" />
+            <stop offset="1" style="stop-color:var(--art-base, #0A0A0A)" />
         </linearGradient>
         <radialGradient id="@Id("sun")" cx="@SunX" cy=".6" r=".42">
             <stop offset="0" stop-color="#FFE15A" stop-opacity=".95" />
@@ -17,9 +18,9 @@
             <stop offset="1" stop-color="#C9A600" stop-opacity="0" />
         </radialGradient>
         <linearGradient id="@Id("fog")" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#D1D1D1" stop-opacity="0" />
-            <stop offset=".6" stop-color="#D1D1D1" stop-opacity=".1" />
-            <stop offset="1" stop-color="#D1D1D1" stop-opacity="0" />
+            <stop offset="0" style="stop-color:var(--art-fog, #D1D1D1)" stop-opacity="0" />
+            <stop offset=".6" style="stop-color:var(--art-fog, #D1D1D1);stop-opacity:var(--art-fog-strength, .1)" />
+            <stop offset="1" style="stop-color:var(--art-fog, #D1D1D1)" stop-opacity="0" />
         </linearGradient>
         <linearGradient id="@Id("rim")" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#FFD400" stop-opacity=".55" />
@@ -30,8 +31,8 @@
             <stop offset="1" stop-color="#FFE680" stop-opacity="0" />
         </linearGradient>
         <linearGradient id="@Id("shade")" x1="0" y1="0" x2="0" y2="1">
-            <stop offset=".45" stop-color="#0A0A0A" stop-opacity="0" />
-            <stop offset="1" stop-color="#0A0A0A" />
+            <stop offset=".45" style="stop-color:var(--art-base, #0A0A0A)" stop-opacity="0" />
+            <stop offset="1" style="stop-color:var(--art-base, #0A0A0A)" />
         </linearGradient>
     </defs>
 
@@ -40,26 +41,26 @@
 
     @* Far range, snow caps catching the light *@
     <g transform="translate(@Shift(0) 0)">
-        <path d="M-200 560 L40 400 L170 470 L360 300 L520 430 L690 330 L860 470 L1040 270 L1210 420 L1380 330 L1560 430 L1800 360 V1000 H-200Z" fill="#1A1814" />
+        <path d="M-200 560 L40 400 L170 470 L360 300 L520 430 L690 330 L860 470 L1040 270 L1210 420 L1380 330 L1560 430 L1800 360 V1000 H-200Z" style="fill:var(--art-far, #1A1814)" />
         <path d="M-200 560 L40 400 L170 470 L360 300 L520 430 L690 330 L860 470 L1040 270 L1210 420 L1380 330 L1560 430 L1800 360 V1000 H-200Z" fill="url(#@Id("rim"))" />
-        <path d="M348 312 L360 300 L404 344 L380 338Z M1028 282 L1040 270 L1094 320 L1066 312Z M682 338 L690 330 L722 362 L704 358Z" fill="#D1D1D1" opacity=".5" />
+        <path d="M348 312 L360 300 L404 344 L380 338Z M1028 282 L1040 270 L1094 320 L1066 312Z M682 338 L690 330 L722 362 L704 358Z" style="fill:var(--art-snow, #D1D1D1);opacity:var(--art-snow-strength, .5)" />
     </g>
     <rect y="430" width="1600" height="190" fill="url(#@Id("fog"))" />
 
     @* Middle range *@
     <g transform="translate(@Shift(1) 0)">
-        <path d="M-200 650 L60 540 L250 610 L470 490 L680 600 L900 520 L1110 620 L1320 540 L1560 610 L1800 560 V1000 H-200Z" fill="#11100E" />
+        <path d="M-200 650 L60 540 L250 610 L470 490 L680 600 L900 520 L1110 620 L1320 540 L1560 610 L1800 560 V1000 H-200Z" style="fill:var(--art-mid, #11100E)" />
         <path d="M-200 650 L60 540 L250 610 L470 490 L680 600 L900 520 L1110 620 L1320 540 L1560 610 L1800 560 V1000 H-200Z" fill="url(#@Id("rim"))" opacity=".6" />
     </g>
     <rect y="560" width="1600" height="160" fill="url(#@Id("fog"))" opacity=".8" />
 
     @* Near slopes *@
-    <path d="M0 780 L260 690 L520 750 L790 670 L1080 760 L1340 690 L1600 740 V1000 H0Z" fill="#0B0B0A" />
+    <path d="M0 780 L260 690 L520 750 L790 670 L1080 760 L1340 690 L1600 740 V1000 H0Z" style="fill:var(--art-near, #0B0B0A)" />
 
     @if (Road)
     {
         @* A switchback road climbing into the light, with a rider's headlight on it *@
-        <path d="M880 1000 C 980 900, 700 870, 820 800 S 1020 740, 960 700 S 880 668, 930 650" fill="none" stroke="#2C2A26" stroke-width="30" stroke-linecap="round" />
+        <path d="M880 1000 C 980 900, 700 870, 820 800 S 1020 740, 960 700 S 880 668, 930 650" fill="none" style="stroke:var(--art-road, #2C2A26)" stroke-width="30" stroke-linecap="round" />
         <path d="M880 1000 C 980 900, 700 870, 820 800 S 1020 740, 960 700 S 880 668, 930 650" fill="none" stroke="#FFD400" stroke-opacity=".7" stroke-width="2.5" stroke-dasharray="14 18" stroke-linecap="round" />
         <path d="M842 812 L760 700 L900 700Z" fill="url(#@Id("beam"))" opacity=".55" />
         <circle cx="842" cy="812" r="5" fill="#FFF3B0" />

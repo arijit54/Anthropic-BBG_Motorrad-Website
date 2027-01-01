@@ -92,6 +92,9 @@ Rules for new styles (values in `wwwroot/css/tokens.css`, under "Themes"):
   `--bbg-card-fill`, `--bbg-border`, and `rgb(var(--bbg-lift) / .06)` for a tint.
 - Yellow (`--bbg-accent`, black text on it) is for fills and routes. Words, icons and thin lines use `--bbg-ink`:
   yellow in Dark, dark gold `#7A5C00` in Light, because yellow on white is only 1.4:1.
-- The bars, menus, footer, heroes and anything lying on a photo stay dark in both themes: add such a block to the
-  "stays dark" selector list in `tokens.css` and everything inside it gets the dark colours.
+- Everything follows the theme, bars, heroes and footer included. Shades between a picture and its words use
+  `rgb(var(--bbg-scrim) / …)`; the mountain artwork has a daylight set (`--art-*`). Only map pins and captions lying
+  on riders' own photos keep the dark colours (the second selector list in `tokens.css`).
+- The phone's status bar icons follow too: on Android through `IPhoneBars`; an iPhone Home Screen app always gets
+  white ones, so a dark strip stays behind them.
 - Maps: the online tiles are turned dark in Dark; the saved offline map, drawn dark, is turned light in Light.
